@@ -86,7 +86,8 @@ function renderImage(node: DocNode, options: RenderOptions, key: string): ReactN
 
 function renderText(node: DocNode, key: string): ReactNode {
   let out: ReactNode = node.text ?? "";
-  for (const mark of node.marks ?? []) out = applyMark(mark, out);
+  // The first mark is the outermost element (ProseMirror order), so wrap from the last one inward.
+  for (const mark of [...(node.marks ?? [])].reverse()) out = applyMark(mark, out);
   return h(Fragment, { key }, out);
 }
 
