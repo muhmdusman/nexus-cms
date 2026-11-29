@@ -83,7 +83,9 @@ describe("validateDocument: XSS and structure attacks are rejected", () => {
 
   it("rejects a link mark without href", () => bad(doc(p(text("x", [{ type: "link" }])))));
   it("rejects unknown node types (script, iframe, html)", () => {
-    for (const type of ["script", "iframe", "html", "rawHtml", "style", "embed"]) bad(doc({ type, content: [] }), /not allowed/);
+    for (const type of ["script", "iframe", "html", "rawHtml", "style", "object"]) bad(doc({ type, content: [] }), /not allowed/);
+    // "embed" is an allow-listed node since v1 gained embeds, but only with a valid provider and id.
+    bad(doc({ type: "embed", content: [] }), /attrs/);
   });
   it("rejects unknown marks", () => bad(doc(p(text("x", [{ type: "highlightWithStyle", attrs: { style: "x" } }]))), /unknown mark/));
   it("treats HTML inside text as plain data (the renderer escapes it)", () => {

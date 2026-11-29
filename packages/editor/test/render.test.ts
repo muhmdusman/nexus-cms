@@ -34,7 +34,8 @@ describe("renderDocument", () => {
     assert.match(out, /<strong><em>b<\/em><\/strong>/);
     assert.match(out, /<a href="https:\/\/example\.com\/x" rel="noopener noreferrer nofollow ugc">site<\/a>/);
     assert.match(out, /<ol start="3"><li><p>i<\/p><\/li><\/ol>/);
-    assert.match(out, /<pre><code class="language-ts" data-language="ts">a &lt; b<\/code><\/pre>/);
+    // "ts" is a known language, so the block is highlighted (the hljs class is added).
+    assert.match(out, /<pre><code class="hljs language-ts" data-language="ts">a &lt; b<\/code><\/pre>/);
     assert.match(out, /<hr\/>/);
   });
 
@@ -74,18 +75,23 @@ describe("renderDocument", () => {
   });
 });
 
+const ALLOWED_NODES = [
+  "doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "text",
+  "table", "tableRow", "tableHeader", "tableCell", "callout", "embed", "video", "attachment", "block", "reusableBlock",
+];
+
 describe("Tiptap schema agrees with the allow-list", () => {
   const schema = getSchema(createExtensions());
 
   it("every node and mark the validator allows exists in the editor schema", () => {
-    for (const n of ["doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "text"]) {
+    for (const n of ALLOWED_NODES) {
       assert.ok(schema.nodes[n], `node ${n}`);
     }
     for (const m of ["bold", "italic", "strike", "underline", "code", "link"]) assert.ok(schema.marks[m], `mark ${m}`);
   });
 
   it("the editor schema has no node or mark outside the allow-list (so the editor cannot produce unvalidatable content)", () => {
-    const allowedNodes = new Set(["doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "text"]);
+    const allowedNodes = new Set(ALLOWED_NODES);
     const allowedMarks = new Set(["bold", "italic", "strike", "underline", "code", "link"]);
     for (const name of Object.keys(schema.nodes)) assert.ok(allowedNodes.has(name), `unexpected editor node: ${name}`);
     for (const name of Object.keys(schema.marks)) assert.ok(allowedMarks.has(name), `unexpected editor mark: ${name}`);
