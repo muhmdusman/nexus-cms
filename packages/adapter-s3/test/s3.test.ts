@@ -93,6 +93,17 @@ if (!endpoint) {
         assert.ok(res.status >= 400, `expired URL was accepted with HTTP ${res.status}`);
       }));
 
+    it("stores and returns objects larger than the metadata-inline size (real volume writes)", () =>
+      withTempBucket(async (storage) => {
+        for (const size of [64 * 1024, 3 * 1024 * 1024]) {
+          const body = randomBytes(size);
+          await storage.put(`processed/big/${size}.bin`, body, { contentType: "application/octet-stream" });
+          const got = await storage.get(`processed/big/${size}.bin`);
+          assert.equal(got?.size, size);
+          assert.ok(Buffer.from(got!.body).equals(body), `content of ${size} byte object`);
+        }
+      }));
+
     it("keys with spaces and unicode round-trip", () =>
       withTempBucket(async (storage) => {
         const key = "processed/o/s/m/original/my photo ü.png";
