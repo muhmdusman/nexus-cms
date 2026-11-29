@@ -22,6 +22,8 @@ const prod = {
   S3_SECRET_ACCESS_KEY: "a-real-secret",
   SCANNER_DRIVER: "clamav",
   AUTH_REQUIRE_EMAIL_VERIFICATION: "true",
+  EMAIL_DRIVER: "smtp",
+  SMTP_URL: "smtps://user:pass@smtp.example.com:465",
 };
 const problems = (env: Record<string, string>) => {
   try {
@@ -83,5 +85,7 @@ describe("loadConfig", () => {
     assert.match(problems({ ...prod, STORAGE_DRIVER: "local-fs" }), /development/);
     assert.match(problems({ ...prod, NEXUS_APP_URL: "http://cms.example.com" }), /https/);
     assert.match(problems({ ...prod, AUTH_REQUIRE_EMAIL_VERIFICATION: "false" }), /verify email/);
+    assert.match(problems({ ...prod, EMAIL_DRIVER: "console" }), /only prints emails/);
+    assert.match(problems({ ...dev, EMAIL_DRIVER: "smtp" }), /SMTP_URL is required/);
   });
 });

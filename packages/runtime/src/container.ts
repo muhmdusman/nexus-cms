@@ -1,6 +1,7 @@
 import { join, resolve } from "node:path";
 import { PgDatabase, PostgresAuthStore, PostgresJobQueue } from "@nexus-cms/adapter-postgres";
 import { S3ObjectStorage } from "@nexus-cms/adapter-s3";
+import { SmtpEmailSender } from "@nexus-cms/adapter-smtp";
 import {
   ClamAvScanner,
   ConsoleEmailSender,
@@ -46,7 +47,7 @@ export interface Container {
  */
 export function createContainer(config: NexusConfig): Container {
   const db = new PgDatabase({ connectionString: config.DATABASE_URL, max: 10 });
-  const email = new ConsoleEmailSender();
+  const email: EmailSender = config.EMAIL_DRIVER === "smtp" ? new SmtpEmailSender({ url: config.SMTP_URL!, from: config.EMAIL_FROM }) : new ConsoleEmailSender();
   const auth = new LocalAuthProvider({
     store: new PostgresAuthStore({ db }),
     email,

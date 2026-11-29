@@ -87,6 +87,15 @@ jobs:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
         run: pnpm --filter @nexus-cms/content test
+      - name: Start Mailpit and test the SMTP adapter
+        env:
+          SMTP_TEST_URL: smtp://127.0.0.1:1025
+          MAILPIT_API_URL: http://127.0.0.1:8025
+          NEXUS_REQUIRE_SMTP: "1"
+        run: |
+          docker compose --profile mail up -d mailpit
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8025/api/v1/info >/dev/null && break; sleep 1; done
+          pnpm --filter @nexus-cms/adapter-smtp test
       - name: S3 adapter contract tests (real S3-compatible server)
         env:
           S3_ENDPOINT: http://127.0.0.1:8333
