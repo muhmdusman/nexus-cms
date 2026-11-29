@@ -22,14 +22,14 @@ export interface S3StorageOptions {
   bucket: string;
   region: string;
   /** Empty for AWS S3. Set for SeaweedFS, Cloudflare R2 (`https://<account>.r2.cloudflarestorage.com`), etc. */
-  endpoint?: string;
+  endpoint?: string | undefined;
   /**
    * Origin that browsers use to reach the storage server, when it differs from `endpoint`
    * (e.g. the app reaches `http://s3:8333` inside Docker but browsers use `http://localhost:8333`).
    * Used only to sign upload targets.
    */
-  publicEndpoint?: string;
-  forcePathStyle?: boolean;
+  publicEndpoint?: string | undefined;
+  forcePathStyle?: boolean | undefined;
   credentials: { accessKeyId: string; secretAccessKey: string };
 }
 
@@ -55,7 +55,8 @@ export class S3ObjectStorage implements ObjectStorage {
     };
     this.#client = new S3Client({ ...base, ...(options.endpoint ? { endpoint: options.endpoint } : {}) });
     const publicEndpoint = options.publicEndpoint ?? options.endpoint;
-    this.#presignClient = publicEndpoint === options.endpoint ? this.#client : new S3Client({ ...base, endpoint: publicEndpoint });
+    this.#presignClient =
+      publicEndpoint === options.endpoint ? this.#client : new S3Client({ ...base, ...(publicEndpoint ? { endpoint: publicEndpoint } : {}) });
   }
 
   async put(key: string, body: Uint8Array, options: PutOptions = {}): Promise<void> {
