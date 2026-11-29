@@ -171,7 +171,7 @@ describe("media pipeline", () => {
 
     it("file larger than the policy limit", async () => {
       const rec = await upload(await png());
-      await expectRejected(rec, deps({ policy: { maxBytes: 100 } }), /larger than/);
+      await expectRejected(rec, deps({ policy: { maxBytes: 100 } }), /at most 100 bytes/);
     });
 
     it("decompression bomb: too many pixels", async () => {

@@ -259,18 +259,18 @@ export async function getPublicBlocks(db: Database, input: { orgSlug: string; si
 }
 
 /** Public (non-original) variants and documents of assets, for videos and file attachments too. */
-export async function getPublicMedia(db: Database, assetIds: string[]): Promise<Map<string, { kind: string; filename: string; mimeType: string | null; sizeBytes: number | null; alt: string | null; variants: PublicVariantInfo[] }>> {
+export async function getPublicMedia(db: Database, assetIds: string[], siteId: string): Promise<Map<string, { kind: string; filename: string; mimeType: string | null; sizeBytes: number | null; alt: string | null; variants: PublicVariantInfo[] }>> {
   const out = new Map<string, { kind: string; filename: string; mimeType: string | null; sizeBytes: number | null; alt: string | null; variants: PublicVariantInfo[] }>();
   const ids = assetIds.filter((i) => /^[0-9a-f-]{36}$/i.test(i));
   if (!ids.length) return out;
   const r = await db.asAnonymous(async (tx) => {
     const assets = await tx.query<{ id: string; kind: string; filename: string; mime_type: string | null; size_bytes: string | null; alt_text: string | null }>(
-      `select id, kind, filename, mime_type, size_bytes, alt_text from public.media_assets where id = any($1::uuid[])`,
-      [ids],
+      `select id, kind, filename, mime_type, size_bytes, alt_text from public.media_assets where id = any($1::uuid[]) and site_id = $2`,
+      [ids, siteId],
     );
     const variants = await tx.query<{ asset_id: string; variant: string; format: string; width: number | null; height: number | null; storage_key: string }>(
-      `select asset_id, variant, format, width, height, storage_key from public.media_variants where asset_id = any($1::uuid[])`,
-      [ids],
+      `select asset_id, variant, format, width, height, storage_key from public.media_variants where asset_id = any($1::uuid[]) and site_id = $2`,
+      [ids, siteId],
     );
     return { assets: assets.rows, variants: variants.rows };
   });

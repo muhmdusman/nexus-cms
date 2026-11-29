@@ -503,10 +503,17 @@ function blockDataIds(doc: Document | null): string[] {
  * are kept only if they are media of this site.
  */
 async function syncMediaUsage(tx: Transaction, entryId: string, siteId: string, doc: Document | null, featured: string | null, og: string | null, fieldMedia: string[]): Promise<void> {
-  const wanted: Array<[string, string]> = doc ? extractAssetIds(doc).map((a): [string, string] => [a, "body"]) : [];
-  if (featured) wanted.push([featured, "featured"]);
-  if (og) wanted.push([og, "og"]);
-  for (const m of fieldMedia) wanted.push([m, "field"]);
+  const direct: Array<[string, string]> = doc ? extractAssetIds(doc).map((a): [string, string] => [a, "body"]) : [];
+  if (featured) direct.push([featured, "featured"]);
+  if (og) direct.push([og, "og"]);
+  for (const m of fieldMedia) direct.push([m, "field"]);
+  // Ids that no longer exist (deleted media) are ignored; the renderer omits them. Media of another site is refused.
+  const visible = direct.length
+    ? await tx.query<{ id: string; site_id: string }>(`select id, site_id from public.media_assets where id = any($1::uuid[])`, [direct.map((d) => d[0])])
+    : { rows: [] };
+  const siteOf = new Map(visible.rows.map((r) => [r.id, r.site_id]));
+  if (visible.rows.some((r) => r.site_id !== siteId)) throw Object.assign(new Error("media from another site"), { code: "23503" });
+  const wanted = direct.filter(([id]) => siteOf.has(id));
   const blockIds = blockDataIds(doc);
   if (blockIds.length) {
     const found = await tx.query<{ id: string }>(`select id from public.media_assets where site_id = $1 and id = any($2::uuid[])`, [siteId, blockIds]);
