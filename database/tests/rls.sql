@@ -249,5 +249,62 @@ begin
   perform t.expect_error('select public.accept_invitation(''tok-for-e'')', '22023', 'invitation cannot be reused');
 end $$;
 
+-- ---------------------------------------------------------------- entry-scoped authoring (migration 0003)
+do $$
+declare c uuid := '00000000-0000-0000-0000-00000000000c';
+        d uuid := '00000000-0000-0000-0000-00000000000d';
+        d_entry uuid; asset uuid;
+begin
+  perform t.as_super();
+  select id into d_entry from public.content_entries where slug = 'draft-d';
+  select id into asset from public.media_assets where filename = 'a.png' limit 1;
+
+  perform t.as_user(d);
+  insert into public.seo_metadata (entry_id, site_id, organization_id, seo_title, meta_description)
+    values (d_entry, t.get('site_a'), t.get('org_a'), 'My SEO title', 'My description');
+  insert into public.media_usage (asset_id, entry_id, site_id, organization_id, field_path)
+    values (asset, d_entry, t.get('site_a'), t.get('org_a'), 'body');
+  insert into public.content_revisions (entry_id, site_id, organization_id, revision_number, title, fields, created_by)
+    values (d_entry, t.get('site_a'), t.get('org_a'), 1, 'Draft D', '{}', d);
+  perform t.eq(1, 1, 'contributor can set SEO, media usage and revisions on their own entry');
+
+  perform t.expect_error(format('insert into public.seo_metadata (entry_id, site_id, organization_id, seo_title) values (%L, %L, %L, %L)', t.get('entry'), t.get('site_a'), t.get('org_a'), 'x'), '42501', 'contributor cannot set SEO on someone else''s entry');
+  perform t.expect_error(format('insert into public.media_usage (asset_id, entry_id, site_id, organization_id, field_path) values (%L, %L, %L, %L, %L)', asset, t.get('entry'), t.get('site_a'), t.get('org_a'), 'hijack'), '42501', 'contributor cannot attach media to someone else''s entry');
+  perform t.expect_error(format('insert into public.content_revisions (entry_id, site_id, organization_id, revision_number, title, fields) values (%L, %L, %L, 99, %L, %L)', t.get('entry'), t.get('site_a'), t.get('org_a'), 'x', '{}'), '42501', 'contributor cannot add revisions to someone else''s entry');
+end $$;
+
+-- ---------------------------------------------------------------- public reads and public media
+do $$
+declare c uuid := '00000000-0000-0000-0000-00000000000c';
+        asset uuid; ver2 uuid;
+begin
+  perform t.as_super();
+  select id into asset from public.media_assets where filename = 'a.png' limit 1;
+  insert into public.media_variants (asset_id, site_id, organization_id, variant, format, width, height, size_bytes, storage_key)
+    select asset, t.get('site_a'), t.get('org_a'), v.variant, 'webp', 10, 10, 100, 'processed/x/' || v.variant || '.webp'
+    from (values ('original'), ('small')) as v(variant);
+
+  perform t.as_anon();
+  perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'hello')), 0, 'unpublished entry is invisible to public reads');
+  perform t.eq((select count(*) from public.media_variants), 0, 'media of unpublished content is not public');
+
+  perform t.as_user(c);
+  update public.content_entries set featured_media_id = asset where id = t.get('entry');
+  ver2 := public.publish_entry(t.get('entry'));
+
+  perform t.as_anon();
+  perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'hello')), 1, 'published entry is readable via get_published_entry');
+  perform t.eq((select count(*) from public.get_published_entry('ORG-A', 'Site-A', 'post', 'hello')), 1, 'slug lookup is case-insensitive');
+  perform t.eq((select count(*) from public.get_published_entry('org-b', 'site-a', 'post', 'hello')), 0, 'org slug must match');
+  perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'draft-d')), 0, 'unpublished slug is invisible');
+  perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'hello') where title = 'Hello, edited draft'), 1, 'public read returns the published snapshot');
+  perform t.eq((select count(*) from public.list_published_entries('org-a', 'site-a', 'post')), 1, 'list_published_entries lists live entries only');
+  perform t.eq((select count(*) from public.list_published_entries('org-a', 'site-a', 'post') where featured_media_id = asset), 1, 'featured media is frozen into the snapshot');
+  perform t.eq((select count(*) from public.media_variants where asset_id = asset and variant = 'small'), 1, 'publishing makes referenced variants public');
+  perform t.eq((select count(*) from public.media_variants where asset_id = asset and variant = 'original'), 0, 'originals are never public, even for public assets');
+  perform t.eq((select count(*) from public.get_public_site('org-a', 'site-a')), 1, 'get_public_site resolves by slugs');
+  perform t.expect_error('select * from public.sites', '42501', 'anonymous still cannot read tables directly');
+end $$;
+
 do $$ begin raise notice 'ALL DATABASE TESTS PASSED'; end $$;
 rollback;
