@@ -1,0 +1,28 @@
+{
+  "name": "@nexus-cms/media",
+  "version": "0.0.0",
+  "description": "Media pipeline for NEXUS CMS: validation, scanning gate, Sharp variants, upload sessions",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nexus-cms/core": "workspace:*",
+    "sharp": "^0.34.0"
+  },
+  "devDependencies": {
+    "@nexus-cms/adapter-postgres": "workspace:*",
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.2",
+    "pg": "^8.13.0",
+    "@types/pg": "^8.11.0"
+  }
+}

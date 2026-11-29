@@ -23,6 +23,8 @@ export class LocalAssetDelivery implements AssetDelivery {
 
   publicUrl(key: string): string {
     this.#assertDeliverable(key);
+    // Originals are preserved privately (they may be unsanitized SVG, or carry GPS metadata).
+    if (key.split("/").includes("original")) throw new Error("Originals are private: use signedUrl()");
     return `${this.#base()}/assets/${encodeKey(key)}`;
   }
 

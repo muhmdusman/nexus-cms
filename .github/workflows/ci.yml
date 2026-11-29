@@ -31,6 +31,7 @@ jobs:
           if-no-files-found: warn
       - run: pnpm typecheck
       - run: pnpm --filter @nexus-cms/core test
+      - run: pnpm --filter @nexus-cms/media test
 
   local-stack:
     name: Local stack (Postgres + S3 server + migrations + DB tests)
@@ -67,6 +68,11 @@ jobs:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
         run: pnpm --filter @nexus-cms/adapter-postgres test
+      - name: Media pipeline end-to-end (real database)
+        env:
+          DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
+          NEXUS_REQUIRE_DB: "1"
+        run: pnpm --filter @nexus-cms/media test
       - name: S3 adapter contract tests (real S3-compatible server)
         env:
           S3_ENDPOINT: http://127.0.0.1:8333

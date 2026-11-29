@@ -93,6 +93,7 @@ describe("LocalAssetDelivery", () => {
     assert.equal(d.publicUrl("processed/o/s/m/webp/a b.webp"), "http://localhost:3000/assets/processed/o/s/m/webp/a%20b.webp");
     assert.throws(() => d.publicUrl("quarantine/o/u/a.png"));
     assert.throws(() => d.publicUrl("processed/../quarantine/x"));
+    assert.throws(() => d.publicUrl("processed/o/s/m/original/a.png"), /private/);
   });
 
   it("signs and verifies private URLs, rejecting tampering and expiry", async () => {
