@@ -897,6 +897,11 @@ grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 -- Credentials and identity rows are never reachable through user-facing roles.
 revoke all on public.users from authenticated, anon;
+-- Append-only and server-owned tables: defense in depth on top of "no policy". Writes happen only
+-- through SECURITY DEFINER functions or the service role.
+revoke insert, update, delete on public.content_versions, public.audit_logs,
+  public.media_variants, public.media_processing_jobs, public.background_jobs from authenticated;
+revoke update, delete on public.content_revisions from authenticated; -- users may append revisions only
 
 -- Column-level protection: clients can never edit server-owned media fields.
 revoke update on public.media_assets from authenticated;
