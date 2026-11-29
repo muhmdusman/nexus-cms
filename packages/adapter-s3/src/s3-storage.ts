@@ -18,6 +18,20 @@ import {
   type UploadTargetRequest,
 } from "@nexus-cms/core";
 
+/** An S3 call failed. The message names the operation, bucket and key, because the server's own message is often generic. */
+export class StorageError extends Error {
+  readonly operation: string;
+  readonly httpStatus: number | undefined;
+  constructor(operation: string, bucket: string, key: string, cause: unknown) {
+    const c = cause as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } } | null;
+    const status = c?.$metadata?.httpStatusCode;
+    super(`S3 ${operation} failed for ${bucket}/${key}: ${c?.name ?? "Error"}: ${c?.message ?? String(cause)}${status ? ` (HTTP ${status})` : ""}`, { cause });
+    this.name = "StorageError";
+    this.operation = operation;
+    this.httpStatus = status;
+  }
+}
+
 export interface S3StorageOptions {
   bucket: string;
   region: string;
@@ -59,17 +73,25 @@ export class S3ObjectStorage implements ObjectStorage {
       publicEndpoint === options.endpoint ? this.#client : new S3Client({ ...base, ...(publicEndpoint ? { endpoint: publicEndpoint } : {}) });
   }
 
+  async #run<T>(operation: string, key: string, fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (e) {
+      throw new StorageError(operation, this.#bucket, key, e);
+    }
+  }
+
   async put(key: string, body: Uint8Array, options: PutOptions = {}): Promise<void> {
     assertSafeKey(key);
-    await this.#client.send(
-      new PutObjectCommand({ Bucket: this.#bucket, Key: key, Body: body, ...(options.contentType ? { ContentType: options.contentType } : {}) }),
+    await this.#run("PutObject", key, () =>
+      this.#client.send(new PutObjectCommand({ Bucket: this.#bucket, Key: key, Body: body, ...(options.contentType ? { ContentType: options.contentType } : {}) })),
     );
   }
 
   async head(key: string): Promise<ObjectInfo | null> {
     assertSafeKey(key);
     try {
-      const r = await this.#client.send(new HeadObjectCommand({ Bucket: this.#bucket, Key: key }));
+      const r = await this.#run("HeadObject", key, () => this.#client.send(new HeadObjectCommand({ Bucket: this.#bucket, Key: key })));
       return {
         key,
         size: r.ContentLength ?? 0,
@@ -77,7 +99,7 @@ export class S3ObjectStorage implements ObjectStorage {
         ...(r.ContentType ? { contentType: r.ContentType } : {}),
       };
     } catch (e) {
-      if (isNotFound(e)) return null;
+      if (isNotFound(e instanceof StorageError ? e.cause : e)) return null;
       throw e;
     }
   }
@@ -85,8 +107,8 @@ export class S3ObjectStorage implements ObjectStorage {
   async get(key: string): Promise<StoredObject | null> {
     assertSafeKey(key);
     try {
-      const r = await this.#client.send(new GetObjectCommand({ Bucket: this.#bucket, Key: key }));
-      const body = r.Body ? await r.Body.transformToByteArray() : new Uint8Array();
+      const r = await this.#run("GetObject", key, () => this.#client.send(new GetObjectCommand({ Bucket: this.#bucket, Key: key })));
+      const body = r.Body ? await this.#run("GetObject(body)", key, () => r.Body!.transformToByteArray()) : new Uint8Array();
       return {
         key,
         size: body.byteLength,
@@ -95,21 +117,21 @@ export class S3ObjectStorage implements ObjectStorage {
         ...(r.ContentType ? { contentType: r.ContentType } : {}),
       };
     } catch (e) {
-      if (isNotFound(e)) return null;
+      if (isNotFound(e instanceof StorageError ? e.cause : e)) return null;
       throw e;
     }
   }
 
   async delete(key: string): Promise<void> {
     assertSafeKey(key);
-    await this.#client.send(new DeleteObjectCommand({ Bucket: this.#bucket, Key: key }));
+    await this.#run("DeleteObject", key, () => this.#client.send(new DeleteObjectCommand({ Bucket: this.#bucket, Key: key })));
   }
 
   async copy(fromKey: string, toKey: string): Promise<void> {
     assertSafeKey(fromKey);
     assertSafeKey(toKey);
     const source = `${this.#bucket}/${fromKey.split("/").map(encodeURIComponent).join("/")}`;
-    await this.#client.send(new CopyObjectCommand({ Bucket: this.#bucket, Key: toKey, CopySource: source }));
+    await this.#run("CopyObject", `${fromKey} -> ${toKey}`, () => this.#client.send(new CopyObjectCommand({ Bucket: this.#bucket, Key: toKey, CopySource: source })));
   }
 
   async list(prefix: string): Promise<ObjectInfo[]> {
@@ -117,8 +139,8 @@ export class S3ObjectStorage implements ObjectStorage {
     const out: ObjectInfo[] = [];
     let token: string | undefined;
     do {
-      const r = await this.#client.send(
-        new ListObjectsV2Command({ Bucket: this.#bucket, Prefix: prefix, ...(token ? { ContinuationToken: token } : {}) }),
+      const r = await this.#run("ListObjectsV2", prefix, () =>
+        this.#client.send(new ListObjectsV2Command({ Bucket: this.#bucket, Prefix: prefix, ...(token ? { ContinuationToken: token } : {}) })),
       );
       for (const o of r.Contents ?? []) {
         if (o.Key === undefined) continue;
