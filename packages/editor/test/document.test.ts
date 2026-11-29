@@ -19,7 +19,9 @@ const bad = (input: unknown, re?: RegExp) => {
 };
 
 describe("validateDocument: accepts normal content", () => {
-  it("accepts the empty document", () => ok(emptyDocument()));
+  it("accepts the empty document", () => {
+    ok(emptyDocument());
+  });
 
   it("accepts headings, lists, quotes, code, rules, links, marks and images", () => {
     const value = ok(
@@ -84,7 +86,9 @@ describe("validateDocument: XSS and structure attacks are rejected", () => {
     for (const type of ["script", "iframe", "html", "rawHtml", "style", "embed"]) bad(doc({ type, content: [] }), /not allowed/);
   });
   it("rejects unknown marks", () => bad(doc(p(text("x", [{ type: "highlightWithStyle", attrs: { style: "x" } }]))), /unknown mark/));
-  it("treats HTML inside text as plain data (the renderer escapes it)", () => ok(doc(p(text("<script>alert(1)</script>")))));
+  it("treats HTML inside text as plain data (the renderer escapes it)", () => {
+    ok(doc(p(text("<script>alert(1)</script>"))));
+  });
   it("rejects images with a non-uuid asset id (no URLs, no paths)", () => {
     bad(doc({ type: "image", attrs: { assetId: "https://evil.example/x.png" } }));
     bad(doc({ type: "image", attrs: { assetId: "../../etc/passwd" } }));
