@@ -24,6 +24,11 @@ jobs:
           version: 10
       # No lockfile is committed yet (generated on the first successful local install).
       - run: pnpm install --no-frozen-lockfile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pnpm-lock
+          path: pnpm-lock.yaml
+          if-no-files-found: warn
       - run: pnpm typecheck
       - run: pnpm --filter @nexus-cms/core test
 
