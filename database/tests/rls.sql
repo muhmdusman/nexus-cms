@@ -200,7 +200,7 @@ begin
   perform t.eq((select count(*) from public.content_versions where id = t.get('ver')), 1, 'anonymous can read the live published snapshot');
   perform t.expect_error('select count(*) from public.content_entries', '42501', 'anonymous cannot read content_entries (drafts live there)');
   perform t.expect_error('select count(*) from public.users', '42501', 'anonymous cannot read users');
-  perform t.eq((select count(*) from public.media_assets), 0, 'anonymous sees no non-public media');
+  perform t.eq((select count(*) from public.media_assets), 1, 'anonymous sees only media referenced by published content');
 
   -- Editing after publish must not leak into the public snapshot.
   perform t.as_user(c);
@@ -276,21 +276,23 @@ end $$;
 -- ---------------------------------------------------------------- public reads and public media
 do $$
 declare c uuid := '00000000-0000-0000-0000-00000000000c';
-        asset uuid; ver2 uuid;
+        asset uuid; asset2 uuid;
 begin
   perform t.as_super();
   select id into asset from public.media_assets where filename = 'a.png' limit 1;
+  insert into public.media_assets (site_id, organization_id, kind, status, filename)
+    values (t.get('site_a'), t.get('org_a'), 'image', 'READY', 'second.png') returning id into asset2;
   insert into public.media_variants (asset_id, site_id, organization_id, variant, format, width, height, size_bytes, storage_key)
-    select asset, t.get('site_a'), t.get('org_a'), v.variant, 'webp', 10, 10, 100, 'processed/x/' || v.variant || '.webp'
-    from (values ('original'), ('small')) as v(variant);
+    select x.a, t.get('site_a'), t.get('org_a'), v.variant, 'webp', 10, 10, 100, 'processed/x/' || x.a::text || '/' || v.variant || '.webp'
+    from (values (asset), (asset2)) as x(a), (values ('original'), ('small')) as v(variant);
 
   perform t.as_anon();
   perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'hello')), 0, 'unpublished entry is invisible to public reads');
-  perform t.eq((select count(*) from public.media_variants), 0, 'media of unpublished content is not public');
+  perform t.eq((select count(*) from public.media_variants where asset_id = asset2), 0, 'media not referenced by published content is not public');
 
   perform t.as_user(c);
-  update public.content_entries set featured_media_id = asset where id = t.get('entry');
-  ver2 := public.publish_entry(t.get('entry'));
+  update public.content_entries set featured_media_id = asset2 where id = t.get('entry');
+  perform public.publish_entry(t.get('entry'));
 
   perform t.as_anon();
   perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'hello')), 1, 'published entry is readable via get_published_entry');
@@ -299,9 +301,9 @@ begin
   perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'draft-d')), 0, 'unpublished slug is invisible');
   perform t.eq((select count(*) from public.get_published_entry('org-a', 'site-a', 'post', 'hello') where title = 'Hello, edited draft'), 1, 'public read returns the published snapshot');
   perform t.eq((select count(*) from public.list_published_entries('org-a', 'site-a', 'post')), 1, 'list_published_entries lists live entries only');
-  perform t.eq((select count(*) from public.list_published_entries('org-a', 'site-a', 'post') where featured_media_id = asset), 1, 'featured media is frozen into the snapshot');
-  perform t.eq((select count(*) from public.media_variants where asset_id = asset and variant = 'small'), 1, 'publishing makes referenced variants public');
-  perform t.eq((select count(*) from public.media_variants where asset_id = asset and variant = 'original'), 0, 'originals are never public, even for public assets');
+  perform t.eq((select count(*) from public.list_published_entries('org-a', 'site-a', 'post') where featured_media_id = asset2), 1, 'featured media is frozen into the snapshot');
+  perform t.eq((select count(*) from public.media_variants where asset_id = asset2 and variant = 'small'), 1, 'publishing makes the featured image variants public');
+  perform t.eq((select count(*) from public.media_variants where asset_id in (asset, asset2) and variant = 'original'), 0, 'originals are never public, even for public assets');
   perform t.eq((select count(*) from public.get_public_site('org-a', 'site-a')), 1, 'get_public_site resolves by slugs');
   perform t.expect_error('select * from public.sites', '42501', 'anonymous still cannot read tables directly');
 end $$;
