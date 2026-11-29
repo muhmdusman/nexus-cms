@@ -64,16 +64,26 @@ export async function generateVariants(
   const specs = options.specs ?? DEFAULT_VARIANTS;
   const formats = options.formats ?? (["webp", "avif"] as const);
   const out: GeneratedVariant[] = [];
+  const input = {
+    limitInputPixels: options.limitInputPixels,
+    failOn: "error" as const,
+    ...(options.svgDensity ? { density: options.svgDensity } : {}),
+  };
   try {
+    // Dimensions after EXIF orientation is applied (orientations 5-8 swap width and height).
+    const meta = await sharp(bytes, input).metadata();
+    const swap = (meta.orientation ?? 1) >= 5;
+    const srcW = (swap ? meta.pageHeight ?? meta.height : meta.width) ?? 0;
+    const srcH = (swap ? meta.width : meta.pageHeight ?? meta.height) ?? 0;
     for (const spec of specs) {
       for (const format of formats) {
-        const pipeline = sharp(bytes, {
-          limitInputPixels: options.limitInputPixels,
-          failOn: "error",
-          ...(options.svgDensity ? { density: options.svgDensity } : {}),
-        })
-          .rotate()
-          .resize({ width: spec.width, ...(spec.height ? { height: spec.height } : {}), fit: spec.fit, withoutEnlargement: true });
+        // "cover" produces a centered square crop, never larger than the source. (Sharp's
+        // withoutEnlargement skips the whole resize when either side is too small, so size it explicitly.)
+        const resize =
+          spec.fit === "cover"
+            ? { width: Math.min(spec.width, srcW, srcH), height: Math.min(spec.height ?? spec.width, srcW, srcH), fit: "cover" as const }
+            : { width: spec.width, fit: "inside" as const, withoutEnlargement: true };
+        const pipeline = sharp(bytes, input).rotate().resize(resize);
         const { data, info } = await (format === "webp" ? pipeline.webp({ quality: 80 }) : pipeline.avif({ quality: 50, effort: 2 })).toBuffer({
           resolveWithObject: true,
         });

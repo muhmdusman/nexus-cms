@@ -141,7 +141,7 @@ export async function processUpload(deps: MediaDeps, uploadId: string): Promise<
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Queue handler for `media.process`. On the last attempt a still-failing upload is marked FAILED. */
-export function createMediaProcessHandler(deps: MediaDeps): JobHandler<{ uploadId: string }> {
+export function createMediaProcessHandler(deps: MediaDeps): JobHandler {
   return async (job) => {
     const payload = job.payload as { uploadId?: unknown } | null;
     if (!payload || typeof payload.uploadId !== "string" || !UUID_RE.test(payload.uploadId)) {

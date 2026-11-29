@@ -77,14 +77,24 @@ describe("media pipeline", () => {
     assert.equal(await quarantine.head(rec.quarantineKey), null, "quarantine copy is removed after success");
   });
 
-  it("never upscales and respects thumbnail crop", async () => {
-    const rec = await upload(await png(200, 100));
-    await processUpload(deps(), rec.id);
-    const v = repo.assetForUpload(rec.id)!.variants;
-    const large = v.find((x) => x.variant === "large" && x.format === "webp")!;
-    assert.deepEqual([large.width, large.height], [200, 100]);
-    const thumb = v.find((x) => x.variant === "thumbnail" && x.format === "webp")!;
+  it("never upscales; thumbnails are centered squares no larger than the source", async () => {
+    const small = await upload(await png(200, 100));
+    await processUpload(deps(), small.id);
+    const sv = repo.assetForUpload(small.id)!.variants;
+    const large = sv.find((x) => x.variant === "large" && x.format === "webp")!;
+    assert.deepEqual([large.width, large.height], [200, 100], "large is not enlarged");
+    const thumbSmall = sv.find((x) => x.variant === "thumbnail" && x.format === "webp")!;
+    assert.deepEqual([thumbSmall.width, thumbSmall.height], [100, 100], "square, limited by the shorter side");
+
+    const big = await upload(await png(800, 600));
+    await processUpload(deps(), big.id);
+    const bv = repo.assetForUpload(big.id)!.variants;
+    const thumb = bv.find((x) => x.variant === "thumbnail" && x.format === "webp")!;
     assert.deepEqual([thumb.width, thumb.height], [160, 160]);
+    const medium = bv.find((x) => x.variant === "medium" && x.format === "webp")!;
+    assert.deepEqual([medium.width, medium.height], [800, 600], "medium (960) does not enlarge an 800px source");
+    const smallV = bv.find((x) => x.variant === "small" && x.format === "webp")!;
+    assert.deepEqual([smallV.width, smallV.height], [480, 360], "small keeps the aspect ratio");
   });
 
   it("preserves transparency in WebP and AVIF outputs", async () => {

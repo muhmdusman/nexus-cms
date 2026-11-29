@@ -155,9 +155,10 @@ if (!url) {
     });
 
     describe("session input validation", () => {
-      const base = { userId: ids.owner, siteId };
+      // siteId is assigned in before(); read it lazily, not while the suite is being collected.
+      const base = () => ({ userId: ids.owner, siteId });
       const code = async (over: { filename: string; mimeType: string; sizeBytes: number }) => {
-        const r = await createUploadSession(sessionDeps(), { ...base, ...over });
+        const r = await createUploadSession(sessionDeps(), { ...base(), ...over });
         return r.ok ? "ok" : r.error.code;
       };
       it("rejects unsupported types, mismatched MIME, zero/oversized files, bad site ids", async () => {
@@ -170,14 +171,14 @@ if (!url) {
       });
 
       it("a path-traversal filename cannot escape the upload's own quarantine folder", async () => {
-        const r = await createUploadSession(sessionDeps(), { ...base, filename: "../../../etc/evil.png", mimeType: "image/png", sizeBytes: 10 });
+        const r = await createUploadSession(sessionDeps(), { ...base(), filename: "../../../etc/evil.png", mimeType: "image/png", sizeBytes: 10 });
         assert.ok(r.ok);
         const key = new URL(r.value.target.url).searchParams.get("key")!;
         assert.equal(key, `quarantine/${orgId}/${r.value.uploadId}/evil.png`);
       });
 
       it("the browser upload target refuses a different size than declared", async () => {
-        const r = await createUploadSession(sessionDeps(), { ...base, filename: "a.png", mimeType: "image/png", sizeBytes: 10 });
+        const r = await createUploadSession(sessionDeps(), { ...base(), filename: "a.png", mimeType: "image/png", sizeBytes: 10 });
         assert.ok(r.ok);
         const up = await browserUpload(r.value.target, new Uint8Array(11), "image/png");
         assert.ok(!up.ok && up.error.code === "size_mismatch");
