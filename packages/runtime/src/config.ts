@@ -48,9 +48,11 @@ const PLACEHOLDER_CHECKS: Array<[keyof NexusConfig, (v: string) => boolean, stri
 ];
 
 export class ConfigError extends Error {
-  constructor(readonly problems: string[]) {
+  readonly problems: string[];
+  constructor(problems: string[]) {
     super(`Invalid NEXUS configuration:\n - ${problems.join("\n - ")}`);
     this.name = "ConfigError";
+    this.problems = problems;
   }
 }
 
