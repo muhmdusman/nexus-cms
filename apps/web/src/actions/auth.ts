@@ -7,7 +7,10 @@ import { allow } from "@/server/security";
 import { clearSessionCookie, clientIp, getCurrentUser, safeNextPath, SESSION_COOKIE, setSessionCookie } from "@/server/session";
 import { cookies } from "next/headers";
 
-export type FormState = { error?: string; message?: string } | null;
+/** `values` echoes non-secret fields back so React 19's automatic form reset does not erase what the user typed. */
+export type FormState = { error?: string; message?: string; values?: Record<string, string> } | null;
+
+const echoEmail = (form: FormData): Record<string, string> => ({ email: typeof form.get("email") === "string" ? (form.get("email") as string) : "" });
 
 const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
 const password = z.string().min(12, "Use at least 12 characters").max(256);
@@ -19,12 +22,12 @@ async function throttled(scope: string, who: string, limit: number): Promise<boo
 
 export async function signUpAction(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = z.object({ email, password }).safeParse({ email: form.get("email"), password: form.get("password") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again" };
-  if (await throttled("signup", parsed.data.email, 5)) return { error: "Too many attempts. Wait a minute and try again." };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again", values: echoEmail(form) };
+  if (await throttled("signup", parsed.data.email, 5)) return { error: "Too many attempts. Wait a minute and try again.", values: echoEmail(form) };
 
   const c = container();
   const result = await c.auth.signUp(parsed.data);
-  if (!result.ok) return { error: result.error.message };
+  if (!result.ok) return { error: result.error.message, values: echoEmail(form) };
 
   if (!c.config.AUTH_REQUIRE_EMAIL_VERIFICATION) {
     const signedIn = await c.auth.signIn(parsed.data);
@@ -38,11 +41,11 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
 
 export async function signInAction(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = z.object({ email, password: z.string().min(1).max(256) }).safeParse({ email: form.get("email"), password: form.get("password") });
-  if (!parsed.success) return { error: "Enter your email and password" };
-  if (await throttled("signin", parsed.data.email, 8)) return { error: "Too many attempts. Wait a minute and try again." };
+  if (!parsed.success) return { error: "Enter your email and password", values: echoEmail(form) };
+  if (await throttled("signin", parsed.data.email, 8)) return { error: "Too many attempts. Wait a minute and try again.", values: echoEmail(form) };
 
   const result = await container().auth.signIn(parsed.data);
-  if (!result.ok) return { error: result.error.message };
+  if (!result.ok) return { error: result.error.message, values: echoEmail(form) };
   await setSessionCookie(result.value.token, result.value.session.expiresAt);
   redirect(safeNextPath(form.get("next")));
 }
