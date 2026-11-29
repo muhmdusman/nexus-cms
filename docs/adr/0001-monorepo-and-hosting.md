@@ -1,6 +1,6 @@
 # ADR-0001: Monorepo and hosting split
 
-Status: Accepted (2026-11-29)
+Status: Accepted; hosting split partly superseded by ADR-0008 (Cloudflare and AWS are optional deployment targets)
 
 ## Context
 The brief requires a pnpm workspace, Cloudflare Workers for the app, Supabase as backend, and AWS for file infrastructure. It also says not to silently add a second hosting provider.

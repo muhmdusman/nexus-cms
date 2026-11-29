@@ -1,6 +1,6 @@
-# AWS infrastructure (CDK, TypeScript)
+# AWS deployment (optional, CDK, TypeScript)
 
-Status: **plan only.** No CDK code has been written or synthesized. Rationale: ADR-0005.
+Status: **plan only, optional deployment target (ADR-0008).** No CDK code has been written or synthesized. Not needed for local development. It provides the S3, SQS, Lambda, GuardDuty and CloudFront adapters' infrastructure.
 
 ## Stack: `NexusMediaStack`
 

@@ -1,6 +1,6 @@
 # ADR-0005: Media pipeline
 
-Status: Accepted design; malware scanner choice open
+Status: Generalized by ADR-0008 (ports for storage, queue, scanner). AWS S3/SQS/Lambda/GuardDuty are optional adapters. Scanner choice resolved: ClamAV default for self-hosting, GuardDuty optional, Noop dev-only.
 
 ## Flow
 1. Browser asks the web app for an upload session (Zod-validated: filename, MIME, size, site).

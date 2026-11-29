@@ -1,6 +1,6 @@
 # ADR-0004: Tenancy model and RLS
 
-Status: Accepted (2026-11-29). Implementation unexecuted.
+Status: Accepted. Implementation unexecuted. Updated by ADR-0008: caller identity comes from `private.current_user_id()`; no Supabase schema dependency.
 
 ## Decision
 - Hierarchy: `organizations` 1-N `sites`. Users join organizations (`organization_members`) and may receive extra grants on single sites (`site_members`).

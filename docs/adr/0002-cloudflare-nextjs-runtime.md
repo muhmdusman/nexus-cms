@@ -1,6 +1,6 @@
 # ADR-0002: Next.js runtime on Cloudflare
 
-Status: Proposed, gated by a spike (not yet run: package registry is blocked in the authoring sandbox)
+Status: Proposed. Scope narrowed by ADR-0008: Cloudflare is an optional deployment target; the baseline is a Node server. Spike still gates the Cloudflare target (registry blocked in the authoring sandbox).
 
 ## Context
 Options: vinext (Cloudflare's Vite-based reimplementation of the Next.js API) or the OpenNext Cloudflare adapter (runs real Next.js build output).

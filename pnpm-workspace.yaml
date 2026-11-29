@@ -1,4 +1,4 @@
 packages:
   - "apps/*"
   - "packages/*"
-  - "infrastructure/aws"
+  - "deployments/aws"
