@@ -30,7 +30,7 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
     const signedIn = await c.auth.signIn(parsed.data);
     if (signedIn.ok) {
       await setSessionCookie(signedIn.value.token, signedIn.value.session.expiresAt);
-      redirect("/dashboard");
+      redirect(safeNextPath(form.get("next")));
     }
   }
   return { message: "Account created. Check your email for a verification link, then sign in." };

@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       footer={
         <>
           New here?{" "}
-          <Link href="/sign-up" className="font-medium text-brand-700 hover:underline">
+          <Link href={`/sign-up?next=${encodeURIComponent(next)}`} className="font-medium text-brand-700 hover:underline">
             Create an account
           </Link>{" "}
           &middot;{" "}

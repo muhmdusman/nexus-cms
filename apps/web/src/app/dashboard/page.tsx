@@ -33,6 +33,9 @@ export default async function DashboardPage() {
           <h2 id={`org-${org.id}`} className="text-lg font-medium">
             {org.name} <span className="text-sm font-normal text-neutral-500">/{org.slug}</span>
           </h2>
+          <Link href={`/dashboard/orgs/${org.id}/members`} className="text-sm text-brand-700 hover:underline">
+            Members and invitations
+          </Link>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {org.sites.map((site) => (
               <Link key={site.id} href={`/dashboard/sites/${site.id}`} className="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs transition hover:border-brand-500">

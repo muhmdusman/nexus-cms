@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ok, type Database, type EmailSender } from "@nexus-cms/core";
 import { fail, pgCode, UUID_RE, type ContentResult } from "./errors.ts";
+import type { ContentError } from "./types.ts";
 
 /** Roles that can be assigned through the UI. SUPER_ADMIN is platform-level and never assignable here. */
 export const ASSIGNABLE_ROLES = ["ORGANIZATION_ADMIN", "SITE_ADMIN", "EDITOR", "AUTHOR", "CONTRIBUTOR", "VIEWER"] as const;
@@ -156,7 +157,7 @@ export async function removeMember(db: Database, userId: string, input: { organi
   }
 }
 
-function memberError(e: unknown): { ok: false; error: { code: "forbidden" | "invalid_input"; message: string } } {
+function memberError(e: unknown): { ok: false; error: ContentError } {
   if (pgCode(e) === "23514") return fail("invalid_input", "An organization must keep at least one organization admin");
   if (pgCode(e) === "42501") return fail("forbidden", "You cannot change a member with a higher role than yours");
   throw e;
