@@ -11,6 +11,7 @@ import type { Cache } from "../ports/cache.ts";
 import type { JobQueue } from "../ports/queue.ts";
 import type { MalwareScanner } from "../ports/scanner.ts";
 import type { ObjectStorage } from "../ports/storage.ts";
+import type { RateLimiter } from "../ports/rate-limit.ts";
 
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s);
 const text = (b: Uint8Array): string => new TextDecoder().decode(b);
@@ -469,6 +470,32 @@ export function authContract(
       try {
         await auth.requestPasswordReset("ghost@example.com");
         await auth.requestPasswordReset("not an email");
+      } finally {
+        await cleanup();
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------- RateLimiter
+
+/** `usesInjectedClock: false` for limiters that use their backend's clock (e.g. Postgres now()): the window-reset check is skipped. */
+export function rateLimiterContract(
+  name: string,
+  factory: (clock: { now: number }) => Promise<{ limiter: RateLimiter; cleanup(): Promise<void>; usesInjectedClock?: boolean }>,
+): void {
+  describe(`RateLimiter contract: ${name}`, () => {
+    it("allows up to the limit in a window, then refuses; keys are independent; the window resets", async () => {
+      const clock = { now: 1_000_000 };
+      const { limiter, cleanup, usesInjectedClock = true } = await factory(clock);
+      const key = `k-${Math.random().toString(36).slice(2)}`;
+      try {
+        for (let i = 0; i < 3; i++) assert.equal(await limiter.hit(key, 3, 60), true, `attempt ${i + 1}`);
+        assert.equal(await limiter.hit(key, 3, 60), false);
+        assert.equal(await limiter.hit(`${key}-other`, 3, 60), true);
+        if (!usesInjectedClock) return;
+        clock.now += 61_000;
+        assert.equal(await limiter.hit(key, 3, 60), true, "a new window starts");
       } finally {
         await cleanup();
       }

@@ -4,7 +4,9 @@
   "description": "Content services for NEXUS CMS: organizations, sites, articles, publishing, public reads",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
@@ -15,6 +17,8 @@
   "dependencies": {
     "@nexus-cms/core": "workspace:*",
     "@nexus-cms/editor": "workspace:*",
+    "@nexus-cms/seo": "workspace:*",
+    "@nexus-cms/themes": "workspace:*",
     "zod": "^4.0.0"
   },
   "devDependencies": {

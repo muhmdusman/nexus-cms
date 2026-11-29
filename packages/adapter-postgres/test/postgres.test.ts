@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import pg from "pg";
 import { LocalAuthProvider, MemoryEmailSender } from "@nexus-cms/core";
-import { authContract, queueContract } from "@nexus-cms/core/testing";
-import { PgDatabase, PostgresAuthStore, PostgresJobQueue } from "../src/index.ts";
+import { authContract, queueContract, rateLimiterContract } from "@nexus-cms/core/testing";
+import { PgDatabase, PostgresAuthStore, PostgresJobQueue, PostgresRateLimiter } from "../src/index.ts";
 
 const url = process.env.DATABASE_URL;
 
@@ -130,6 +130,21 @@ if (!url) {
       assert.equal(ids.length, 20);
       assert.equal(new Set(ids).size, 20);
       await db.asService((tx) => tx.query("delete from public.background_jobs"));
+    });
+  });
+
+  rateLimiterContract("postgres", async () => ({ limiter: new PostgresRateLimiter({ db }), cleanup: async () => {}, usesInjectedClock: false }));
+
+  describe("PostgresRateLimiter", () => {
+    it("is shared: two limiter instances count against the same budget", async () => {
+      const a = new PostgresRateLimiter({ db });
+      const b = new PostgresRateLimiter({ db });
+      const key = `shared-${Date.now()}`;
+      assert.equal(await a.hit(key, 2, 60), true);
+      assert.equal(await b.hit(key, 2, 60), true);
+      assert.equal(await a.hit(key, 2, 60), false);
+      const results = await Promise.all(Array.from({ length: 10 }, () => b.hit(`${key}-c`, 5, 60)));
+      assert.equal(results.filter(Boolean).length, 5, "concurrent hits never exceed the limit");
     });
   });
 
