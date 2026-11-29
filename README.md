@@ -27,7 +27,7 @@ docker compose --profile clamav up -d clamav   # malware scanning; then set SCAN
 docker compose --profile app up -d --build     # run web + worker in containers instead of pnpm dev
 ```
 
-The first start of an empty database applies everything in `database/migrations`. After pulling new migrations, run `pnpm db:reset` (this deletes local data; a non-destructive migration runner is on the roadmap).
+`pnpm infra:up` also applies database migrations. After pulling new migrations, run `pnpm db:migrate` (non-destructive; it records applied files with checksums and refuses to continue if an applied file was edited). `pnpm db:reset` deletes local data and starts clean.
 
 ## What is implemented
 

@@ -4,13 +4,16 @@
   "description": "PostgreSQL adapters for NEXUS CMS ports: Database, JobQueue, AuthStore",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "migrate": "node --env-file-if-exists=../../.env src/migrate-cli.ts ../../database/migrations"
   },
   "dependencies": {
     "@nexus-cms/core": "workspace:*",

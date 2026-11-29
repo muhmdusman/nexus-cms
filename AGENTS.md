@@ -35,5 +35,7 @@ Implementation exists, types pass, tests pass (including authorization-failure c
 ```
 pnpm install
 pnpm typecheck && pnpm test
-pnpm infra:up && pnpm db:reset
+pnpm infra:up      # starts services and applies migrations
+pnpm db:migrate    # apply new migrations (non-destructive)
+pnpm db:reset      # DESTROYS local data, then migrates
 ```

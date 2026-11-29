@@ -48,7 +48,18 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait postgres s3
           docker compose run --rm s3-init
-      - name: Migrations applied on first start
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations with the migration runner
+        run: pnpm db:migrate
+      - name: Migrations are recorded and re-running is a no-op
+        run: |
+          pnpm db:migrate | tee /tmp/second-run.txt
+          grep -q "database is up to date" /tmp/second-run.txt
+      - name: Schema is present
         run: |
           docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 \
             -c "select count(*) as roles from public.roles" \
@@ -61,11 +72,6 @@ jobs:
       - name: Tenant isolation, authorization and publishing tests
         run: |
           docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 < database/tests/rls.sql
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
       - name: Postgres adapter contract tests (real database)
         env:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
@@ -125,6 +131,7 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait postgres s3
           docker compose run --rm s3-init
+          pnpm db:migrate
       - name: Build the web app
         run: |
           set -a; . ./.env.example; set +a
