@@ -14,7 +14,7 @@ NEXUS CMS runs fully locally on open-source services and deploys to several prov
 | --- | --- | --- |
 | Database | PostgreSQL via `pg` | Any Postgres, including Supabase and managed services (connection string) |
 | Auth | Local password auth, DB sessions | Supabase Auth, OIDC/Google |
-| ObjectStorage | S3 API against MinIO | AWS S3, Cloudflare R2; filesystem for tests |
+| ObjectStorage | S3 API against SeaweedFS (MinIO is archived upstream) | AWS S3, Cloudflare R2; filesystem for tests |
 | JobQueue | Postgres (`FOR UPDATE SKIP LOCKED`) | SQS; memory for tests |
 | MalwareScanner | Noop (dev only) or ClamAV | GuardDuty (AWS) |
 | EmailSender | Console | SMTP, SES, Resend |

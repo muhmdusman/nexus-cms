@@ -1,7 +1,7 @@
 /**
  * Contract suites. Every adapter of a port must pass the suite for that port.
  * Usage (in an adapter's test file):
- *   storageContract("minio", async () => ({ storage, cleanup }));
+ *   storageContract("s3-seaweedfs", async () => ({ storage, cleanup }));
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

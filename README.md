@@ -1,6 +1,6 @@
 # NEXUS CMS
 
-Open-source, developer-first, SEO-first content management system. Runs locally on PostgreSQL and MinIO with no cloud account, and deploys to Docker, a VPS, Cloudflare, AWS, or Supabase-backed infrastructure through provider interfaces.
+Open-source, developer-first, SEO-first content management system. Runs locally on PostgreSQL and an S3-compatible server (SeaweedFS) with no cloud account, and deploys to Docker, a VPS, Cloudflare, AWS, or Supabase-backed infrastructure through provider interfaces.
 
 **Status: foundation. There is no runnable application yet.** [PROJECT.md](PROJECT.md) lists exactly what is verified and what is not.
 
@@ -16,7 +16,7 @@ node --test "test/**/*.test.ts"     # Node 22.18+, no install needed
 ```sh
 cp .env.example .env
 pnpm install
-pnpm infra:up        # Postgres + MinIO (add: docker compose --profile clamav up -d)
+pnpm infra:up        # Postgres + S3-compatible storage (add: docker compose --profile clamav up -d)
 # then start the web app and worker (scripts arrive with apps/web)
 ```
 

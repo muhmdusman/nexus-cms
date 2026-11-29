@@ -1032,6 +1032,7 @@ begin
   update public.content_entries
     set status = 'published', published_version_id = v, published_at = coalesce(published_at, now()), scheduled_for = null
     where id = p_entry;
+  perform set_config('nexus.publishing', 'off', true);
   insert into public.audit_logs (organization_id, site_id, actor_id, action, resource_type, resource_id, metadata)
     values (e.organization_id, e.site_id, private.current_user_id(), 'content.publish', 'content_entry', p_entry::text, jsonb_build_object('version', n));
   return v;
@@ -1043,19 +1044,19 @@ returns table (site_id uuid, organization_id uuid, default_locale text)
 language sql stable security definer set search_path = '' as $$
   select s.id, s.organization_id, s.default_locale
   from public.site_domains d join public.sites s on s.id = d.site_id
-  where d.hostname = lower(p_hostname)::citext and d.status = 'verified'
+  where lower(d.hostname::text) = lower(p_hostname) and d.status = 'verified'
 $$;
 
 -- Accept an invitation. Caller supplies the plaintext token from the email link.
 create function public.accept_invitation(p_token text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare inv public.invitations; u_email citext;
+declare inv public.invitations; u_email text;
 begin
   if private.current_user_id() is null then raise exception 'not authenticated' using errcode = '28000'; end if;
   select email into u_email from public.users where id = private.current_user_id() and email_verified_at is not null;
   select * into inv from public.invitations
-    where token_hash = digest(p_token, 'sha256') and status = 'pending' and expires_at > now() for update;
-  if not found or inv.email is distinct from u_email then
+    where token_hash = sha256(convert_to(p_token, 'UTF8')) and status = 'pending' and expires_at > now() for update;
+  if not found or u_email is null or lower(inv.email::text) <> lower(u_email) then
     raise exception 'invalid or expired invitation' using errcode = '22023';
   end if;
   -- The inviter's rank was checked when the invitation was created (invitations_enforce_rank).

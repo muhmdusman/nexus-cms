@@ -4,9 +4,9 @@ Every model runs the same application and the same ports (ADR-0008). Only the ad
 
 | # | Model | Database | Storage | Queue | Scanner | Delivery | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Fully local | Compose Postgres | Compose MinIO | Postgres | Noop or ClamAV | App `/assets` | Compose and `.env.example` written; app not yet built |
-| 2 | Docker self-host | Postgres container or managed | MinIO or any S3 API | Postgres | ClamAV | Reverse proxy or CDN URL | Not started (needs `Dockerfile` for web and worker) |
-| 3 | Traditional VPS | Postgres on host | MinIO or S3-compatible | Postgres | ClamAV | nginx/Caddy in front | Not started (systemd units and a guide) |
+| 1 | Fully local | Compose Postgres | Compose SeaweedFS (S3 API) | Postgres | Noop or ClamAV | App `/assets` | Compose and `.env.example` written; app not yet built |
+| 2 | Docker self-host | Postgres container or managed | any S3-compatible server | Postgres | ClamAV | Reverse proxy or CDN URL | Not started (needs `Dockerfile` for web and worker) |
+| 3 | Traditional VPS | Postgres on host | any S3-compatible server | Postgres | ClamAV | nginx/Caddy in front | Not started (systemd units and a guide) |
 | 4 | Cloudflare | External Postgres via Hyperdrive or a pooler | R2 | Postgres or Cloudflare Queues adapter | ClamAV service or GuardDuty | Cloudflare CDN | Not started; gated by the vinext spike (ADR-0002) |
 | 5 | AWS | RDS/Aurora Postgres | S3 | SQS | GuardDuty or ClamAV | CloudFront | CDK plan only (`deployments/aws`) |
 | 6 | Supabase-backed | Supabase Postgres (connection string) | Any S3 API (Supabase Storage is not used) | Postgres | ClamAV or GuardDuty | any | Auth sync SQL drafted (`deployments/supabase`) |

@@ -10,7 +10,7 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "db:reset": "docker compose rm -sfv postgres && docker volume rm -f nexus_postgres-data && docker compose up -d --wait postgres",
-    "infra:up": "docker compose up -d --wait postgres minio && docker compose run --rm minio-init",
+    "infra:up": "docker compose up -d --wait postgres s3 && docker compose run --rm s3-init",
     "infra:down": "docker compose down"
   }
 }

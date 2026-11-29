@@ -21,7 +21,7 @@ flowchart LR
   BL --> P8[Cache port]
   P1 --> A1[Postgres via pg: local, managed, Supabase]
   P2 --> A2[Local password auth / Supabase Auth / OIDC]
-  P3 --> A3[S3 API: MinIO default / AWS S3 / R2]
+  P3 --> A3[S3 API: SeaweedFS default / AWS S3 / R2]
   P4 --> A4[Postgres queue default / SQS]
   P5 --> A5[ClamAV / GuardDuty / Noop dev only]
   P6 --> A6[Console / SMTP]
@@ -35,13 +35,13 @@ flowchart LR
 flowchart LR
   Browser -->|HTTP| Web[Next.js on Node]
   Web -->|SQL, RLS| PG[(PostgreSQL)]
-  Browser -->|signed PUT| MinIO[(MinIO: quarantine bucket, private)]
+  Browser -->|signed PUT| S3Q[(S3 server: quarantine bucket, private)]
   Web -->|enqueue media.process| PG
   Worker[Worker process: Sharp] -->|claim jobs| PG
-  Worker -->|read| MinIO
+  Worker -->|read| S3Q
   Worker -->|scan| Clam[ClamAV, optional]
-  Worker -->|write variants| MinIO2[(MinIO: processed bucket, private)]
-  Web -->|serves assets| MinIO2
+  Worker -->|write variants| S3P[(S3 server: processed bucket, private)]
+  Web -->|serves assets| S3P
   Browser -->|GET assets| Web
 ```
 
@@ -75,7 +75,7 @@ sequenceDiagram
   W-->>B: READY, asset URL
 ```
 
-If the verdict is `infected` or `error`, the worker writes nothing to `processed/`, marks the asset `REJECTED` or `FAILED`, and a cleanup job deletes the quarantine object. Storage event sources (S3 events to SQS, MinIO notifications) are optional extra triggers for the same `media.process` job.
+If the verdict is `infected` or `error`, the worker writes nothing to `processed/`, marks the asset `REJECTED` or `FAILED`, and a cleanup job deletes the quarantine object. Storage event sources (S3 events to SQS, S3 server notifications) are optional extra triggers for the same `media.process` job.
 
 ## Publish flow
 

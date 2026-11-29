@@ -33,7 +33,7 @@ export interface UploadTarget {
 
 /**
  * S3-compatible object storage port. Implementations: local filesystem (dev/tests),
- * S3-compatible (MinIO default, AWS S3, Cloudflare R2) in separate adapter packages.
+ * S3-compatible (SeaweedFS default for local dev, AWS S3, Cloudflare R2) in separate adapter packages.
  * Bodies are Uint8Array: upload size limits keep objects bounded. Streaming for video is a later extension.
  */
 export interface ObjectStorage {

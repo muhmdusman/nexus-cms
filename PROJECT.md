@@ -4,7 +4,7 @@ Last updated: 2026-11-29. Statuses are literal. "Verified" means executed here w
 
 ## 1. Direction
 
-NEXUS CMS is provider-independent (ADR-0008). It runs locally on PostgreSQL, MinIO, Sharp, a Postgres-backed worker, and a console email adapter, with no cloud accounts. AWS, Cloudflare, Supabase are optional deployment targets behind ports. License: Apache-2.0 (`LICENSE`, `NOTICE`).
+NEXUS CMS is provider-independent (ADR-0008). It runs locally on PostgreSQL, SeaweedFS (S3 API), Sharp, a Postgres-backed worker, and a console email adapter, with no cloud accounts. AWS, Cloudflare, Supabase are optional deployment targets behind ports. License: Apache-2.0 (`LICENSE`, `NOTICE`).
 
 ## 2. Status
 
@@ -15,10 +15,10 @@ NEXUS CMS is provider-independent (ADR-0008). It runs locally on PostgreSQL, Min
 | ClamAV adapter | Verified against a **fake clamd** speaking the INSTREAM protocol. **Not yet run against real ClamAV** |
 | Port contract suites (`@nexus-cms/core/testing`) | Verified for the adapters above |
 | Database schema (`database/migrations`) | Written, provider-neutral, **not executed**. CI `local-stack` job will be its first run |
-| `docker-compose.yml` (Postgres, MinIO, ClamAV profile) | YAML parses. **Never started** (no container runtime in the authoring sandbox) |
+| `docker-compose.yml` (Postgres, SeaweedFS S3, ClamAV profile) | YAML parses. **Never started** (no container runtime in the authoring sandbox) |
 | `.env.example` | Written |
 | CI (`.github/workflows/ci.yml`) | Written, never run |
-| S3-compatible adapter (MinIO/AWS/R2) | **Not started** (needs AWS SDK, registry blocked here) |
+| S3-compatible adapter (SeaweedFS/AWS/R2) | **Not started** (needs AWS SDK, registry blocked here) |
 | Postgres adapters (Database, JobQueue, AuthStore) | **Not started** (needs `pg`) |
 | Media worker (Sharp), web app, editor, SEO, UI | **Not started** |
 | Final acceptance flow (clone, install, run, sign up, ... publish) | **Not met** |
@@ -56,7 +56,7 @@ Each step ends with an executed check.
 1. **Toolchain.** A machine with registry access: `pnpm install`, commit `pnpm-lock.yaml`. CI green on `core`.
 2. **Schema validated.** CI `local-stack` passes (migrations apply, RLS on every table). Add `database/tests` SQL: cross-tenant denial, publish permission, anon sees only live snapshots.
 3. **Postgres adapters.** `Database` (`pg`, `SET LOCAL ROLE` + claims), `PostgresJobQueue`, `PostgresAuthStore`. Run the existing contract suites against Compose Postgres. Follow-up migration for queue columns and auth sessions/tokens tables.
-4. **S3 adapter.** AWS SDK v3 client with endpoint override. Run the storage contract against MinIO.
+4. **S3 adapter.** AWS SDK v3 client with endpoint override. Run the storage contract against SeaweedFS.
 5. **Media worker.** `media.process`: validate (magic bytes, size, pixels), scan, Sharp variants, write processed, mark `READY`. Tests: wrong magic bytes, bomb, SVG with script, duplicate job, scanner error blocks processing.
 6. **Web app (Node baseline).** Composition root, sign-up/in, create org and site, article editor (Tiptap) with autosave, upload via presigned PUT, publish, public page. Playwright covers the full acceptance flow against the Compose stack.
 7. **SEO basics** in publish flow, then M4 items.

@@ -12,7 +12,7 @@ Business logic depends on ports from `@nexus-cms/core`, never on a provider SDK.
 - App: Next.js, React, strict TypeScript, Tailwind, shadcn/ui + Radix, React Hook Form, Zod, Lucide, TanStack Query for server state only.
 - Baseline runtime: Node server (`next start` / container). Cloudflare Workers is an optional target (vinext or OpenNext, ADR-0002).
 - Database: PostgreSQL 15+ over the wire protocol (`pg`). Supabase is a possible host, not a dependency.
-- Local infra: Docker Compose with Postgres, MinIO, optional ClamAV. Sharp for images. Postgres-backed job queue.
+- Local infra: Docker Compose with Postgres, SeaweedFS (S3 API; MinIO is archived upstream), optional ClamAV. Sharp for images. Postgres-backed job queue.
 - Optional adapters: AWS (S3, SQS, GuardDuty, CloudFront, MediaConvert), Cloudflare R2, Supabase Auth, SMTP, Redis.
 - Editor: Tiptap (ADR-0003), MIT extensions only.
 - Quality: `node:test` for dependency-free core, Vitest for app and UI packages, Playwright, ESLint, Prettier, GitHub Actions, Sentry (optional), Fumadocs.

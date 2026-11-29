@@ -36,7 +36,7 @@ export type UploadRejection = "bad_signature" | "expired" | "too_large" | "conte
 
 /**
  * Filesystem-backed ObjectStorage for tests and the zero-dependency fallback.
- * The default dev environment uses MinIO (S3 adapter); this adapter has the same observable behavior.
+ * The default dev environment uses an S3-compatible server (S3 adapter); this adapter has the same observable behavior.
  */
 export class LocalFsStorage implements ObjectStorage {
   readonly #objects: string;

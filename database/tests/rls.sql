@@ -1,0 +1,246 @@
+-- Tenant isolation, authorization, and publishing tests. Plain SQL, runs on any PostgreSQL.
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/tests/rls.sql
+-- Runs inside one transaction and rolls back, so it leaves no data. Needs a superuser connection
+-- (to create fixtures and to SET ROLE). Any failed assertion raises and aborts with a message.
+
+begin;
+
+create schema t;
+grant usage on schema t to public;
+create table t.ctx (k text primary key, v uuid);
+grant all on t.ctx to public;
+
+create function t.as_super() returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create function t.as_user(u uuid) returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u)::text, true);
+  set local role authenticated;
+end $$;
+
+create function t.as_anon() returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  set local role anon;
+end $$;
+
+create function t.get(key text) returns uuid language sql as $$ select v from t.ctx where k = key $$;
+
+create function t.eq(actual bigint, expected bigint, msg text) returns void language plpgsql as $$
+begin
+  if actual is distinct from expected then
+    raise exception 'FAIL: % (expected %, got %)', msg, expected, actual;
+  end if;
+  raise notice 'ok: %', msg;
+end $$;
+
+-- Asserts that `q` fails with the given SQLSTATE (default 42501: permission denied / RLS violation).
+create function t.expect_error(q text, state text default '42501', msg text default null) returns void language plpgsql as $$
+begin
+  begin
+    execute q;
+  exception when others then
+    if sqlstate = state then
+      raise notice 'ok: % (denied with %)', coalesce(msg, left(q, 70)), state;
+      return;
+    end if;
+    raise exception 'FAIL: expected % but got % (%) for: %', state, sqlstate, sqlerrm, q;
+  end;
+  raise exception 'FAIL: expected error % but statement succeeded: %', state, q;
+end $$;
+
+-- ---------------------------------------------------------------- fixtures
+do $$
+declare a uuid := '00000000-0000-0000-0000-00000000000a';
+        b uuid := '00000000-0000-0000-0000-00000000000b';
+        c uuid := '00000000-0000-0000-0000-00000000000c';
+        d uuid := '00000000-0000-0000-0000-00000000000d';
+        e uuid := '00000000-0000-0000-0000-00000000000e';
+        org_a uuid; org_b uuid; site_a uuid; site_b uuid;
+begin
+  perform t.as_super();
+  insert into public.users (id, email, email_verified_at) values
+    (a, 'a@example.com', now()), (b, 'b@example.com', now()), (c, 'c@example.com', now()),
+    (d, 'd@example.com', now()), (e, 'e@example.com', now());
+  perform t.eq((select count(*) from public.profiles where id in (a, b, c, d, e)), 5, 'profile row created for each new user');
+
+  perform t.as_user(a);
+  org_a := public.create_organization('Org A', 'org-a');
+  site_a := public.create_site(org_a, 'Site A', 'site-a');
+  perform t.as_user(b);
+  org_b := public.create_organization('Org B', 'org-b');
+  site_b := public.create_site(org_b, 'Site B', 'site-b');
+
+  perform t.as_super();
+  insert into public.organization_members (organization_id, user_id, role_key) values (org_a, c, 'EDITOR'), (org_a, d, 'CONTRIBUTOR');
+  insert into t.ctx values ('org_a', org_a), ('org_b', org_b), ('site_a', site_a), ('site_b', site_b);
+  insert into t.ctx select 'post_type', id from public.content_types where site_id = site_a and key = 'post';
+end $$;
+
+-- ---------------------------------------------------------------- tenant isolation
+do $$
+declare a uuid := '00000000-0000-0000-0000-00000000000a';
+        b uuid := '00000000-0000-0000-0000-00000000000b';
+begin
+  perform t.as_user(a);
+  perform t.eq((select count(*) from public.content_types where site_id = t.get('site_a')), 6, 'create_site seeds six built-in content types');
+  perform t.eq((select count(*) from public.organizations), 1, 'A sees only their own organization');
+
+  perform t.as_user(b);
+  perform t.eq((select count(*) from public.organizations where id = t.get('org_a')), 0, 'B cannot see org A');
+  perform t.eq((select count(*) from public.sites where id = t.get('site_a')), 0, 'B cannot see site A');
+  perform t.eq((select count(*) from public.content_types where site_id = t.get('site_a')), 0, 'B cannot see site A content types');
+  perform t.eq((select count(*) from public.organization_members where organization_id = t.get('org_a')), 0, 'B cannot see org A members');
+  perform t.expect_error(format('select public.create_site(%L, %L, %L)', t.get('org_a'), 'x', 'x'), '42501', 'B cannot create a site in org A');
+  perform t.expect_error(format('insert into public.sites (organization_id, name, slug, created_by) values (%L, %L, %L, %L)', t.get('org_a'), 'x', 'x', b), '42501', 'B cannot insert a site into org A directly');
+end $$;
+
+do $$
+begin
+  -- An UPDATE that RLS filters out affects zero rows rather than erroring. Verify it changed nothing.
+  perform t.as_user('00000000-0000-0000-0000-00000000000b');
+  update public.organizations set name = 'pwned' where id = t.get('org_a');
+  perform t.as_super();
+  perform t.eq((select count(*) from public.organizations where id = t.get('org_a') and name = 'Org A'), 1, 'B cannot rename org A');
+
+  -- Composite FK: a row cannot claim org B while pointing at a site of org A.
+  perform t.expect_error(
+    format('insert into public.content_entries (site_id, organization_id, content_type_id, slug, title) values (%L, %L, %L, %L, %L)',
+           t.get('site_a'), t.get('org_b'), t.get('post_type'), 'bad', 'Bad'),
+    '23503', 'mismatched organization_id and site_id is rejected by the composite FK');
+end $$;
+
+-- ---------------------------------------------------------------- roles and escalation
+do $$
+declare a uuid := '00000000-0000-0000-0000-00000000000a';
+        e uuid := '00000000-0000-0000-0000-00000000000e';
+begin
+  perform t.as_user(a);
+  perform t.expect_error(
+    format('insert into public.organization_members (organization_id, user_id, role_key) values (%L, %L, %L)', t.get('org_a'), e, 'SUPER_ADMIN'),
+    '42501', 'org admin cannot grant SUPER_ADMIN');
+  perform t.as_user('00000000-0000-0000-0000-00000000000c');
+  perform t.expect_error(
+    format('insert into public.organization_members (organization_id, user_id, role_key) values (%L, %L, %L)', t.get('org_a'), e, 'VIEWER'),
+    '42501', 'editor cannot manage members');
+end $$;
+
+-- ---------------------------------------------------------------- content and publish permission
+do $$
+declare c uuid := '00000000-0000-0000-0000-00000000000c';
+        d uuid := '00000000-0000-0000-0000-00000000000d';
+        b uuid := '00000000-0000-0000-0000-00000000000b';
+        entry uuid; d_entry uuid;
+begin
+  perform t.as_user(c);
+  insert into public.content_entries (site_id, organization_id, content_type_id, slug, title, created_by)
+    values (t.get('site_a'), t.get('org_a'), t.get('post_type'), 'hello', 'Hello', c) returning id into entry;
+  insert into t.ctx values ('entry', entry);
+
+  perform t.as_user(b);
+  perform t.eq((select count(*) from public.content_entries where id = entry), 0, 'B cannot read org A entries');
+
+  perform t.as_user(d);
+  insert into public.content_entries (site_id, organization_id, content_type_id, slug, title, created_by)
+    values (t.get('site_a'), t.get('org_a'), t.get('post_type'), 'draft-d', 'Draft D', d) returning id into d_entry;
+  perform t.expect_error(format('update public.content_entries set status = %L where id = %L', 'published', d_entry), '42501', 'contributor cannot publish their own entry');
+  perform t.expect_error(format('select public.publish_entry(%L)', d_entry), '42501', 'contributor cannot call publish_entry');
+  perform t.expect_error(
+    format('insert into public.content_entries (site_id, organization_id, content_type_id, slug, title, created_by, status) values (%L, %L, %L, %L, %L, %L, %L)',
+           t.get('site_a'), t.get('org_a'), t.get('post_type'), 'sneaky', 'Sneaky', d, 'published'),
+    '42501', 'contributor cannot insert a published entry');
+  update public.content_entries set title = 'hacked' where id = entry; -- not theirs: RLS filters to zero rows
+  perform t.as_super();
+  perform t.eq((select count(*) from public.content_entries where id = entry and title = 'Hello'), 1, 'contributor cannot edit another user''s entry');
+end $$;
+
+-- ---------------------------------------------------------------- media gating and publish
+do $$
+declare c uuid := '00000000-0000-0000-0000-00000000000c';
+        asset uuid; ver uuid;
+begin
+  perform t.as_super();
+  insert into public.media_assets (site_id, organization_id, kind, status, filename)
+    values (t.get('site_a'), t.get('org_a'), 'image', 'PROCESSING', 'a.png') returning id into asset;
+
+  perform t.as_user(c);
+  insert into public.media_usage (asset_id, entry_id, site_id, organization_id, field_path)
+    values (asset, t.get('entry'), t.get('site_a'), t.get('org_a'), 'featured');
+  perform t.expect_error(format('select public.publish_entry(%L)', t.get('entry')), '55000', 'publish is blocked while referenced media is not READY');
+
+  perform t.as_super();
+  update public.media_assets set status = 'READY' where id = asset;
+
+  perform t.as_user(c);
+  ver := public.publish_entry(t.get('entry'));
+  insert into t.ctx values ('ver', ver);
+  perform t.as_super();
+  perform t.eq((select count(*) from public.content_entries where id = t.get('entry') and status = 'published' and published_version_id = t.get('ver')), 1, 'editor publishes; entry points at the new snapshot');
+  perform t.eq((select count(*) from public.audit_logs where action = 'content.publish' and resource_id = t.get('entry')::text), 1, 'publish is audit-logged');
+end $$;
+
+-- ---------------------------------------------------------------- anonymous access
+do $$
+declare c uuid := '00000000-0000-0000-0000-00000000000c';
+begin
+  perform t.as_anon();
+  perform t.eq((select count(*) from public.content_versions where id = t.get('ver')), 1, 'anonymous can read the live published snapshot');
+  perform t.expect_error('select count(*) from public.content_entries', '42501', 'anonymous cannot read content_entries (drafts live there)');
+  perform t.expect_error('select count(*) from public.users', '42501', 'anonymous cannot read users');
+  perform t.eq((select count(*) from public.media_assets), 0, 'anonymous sees no non-public media');
+
+  -- Editing after publish must not leak into the public snapshot.
+  perform t.as_user(c);
+  update public.content_entries set title = 'Hello, edited draft' where id = t.get('entry');
+  perform t.as_anon();
+  perform t.eq((select count(*) from public.content_versions where id = t.get('ver') and title = 'Hello'), 1, 'public snapshot is unchanged by later draft edits');
+
+  -- Unpublishing hides the snapshot again.
+  perform t.as_user(c);
+  update public.content_entries set status = 'draft' where id = t.get('entry');
+  perform t.as_anon();
+  perform t.eq((select count(*) from public.content_versions where id = t.get('ver')), 0, 'unpublished entry is no longer readable anonymously');
+end $$;
+
+-- ---------------------------------------------------------------- server-owned data
+do $$
+declare c uuid := '00000000-0000-0000-0000-00000000000c';
+begin
+  perform t.as_user(c);
+  perform t.expect_error('update public.media_assets set status = ''READY''', '42501', 'users cannot set media status');
+  perform t.expect_error(format('insert into public.media_assets (site_id, organization_id, kind, filename) values (%L, %L, %L, %L)', t.get('site_a'), t.get('org_a'), 'image', 'x.png'), '42501', 'users cannot create media assets directly');
+  perform t.expect_error(format('insert into public.audit_logs (organization_id, action, resource_type) values (%L, %L, %L)', t.get('org_a'), 'fake', 'x'), '42501', 'users cannot write audit logs');
+  perform t.expect_error('select count(*) from public.users', '42501', 'authenticated users cannot read the users table (password hashes)');
+  perform t.expect_error(format('update public.content_entries set published_version_id = null where id = %L', t.get('entry')), '42501', 'published pointer cannot be changed outside publish_entry');
+  perform t.expect_error(format('delete from public.content_versions where id = %L', t.get('ver')), '42501', 'published snapshots cannot be deleted by users');
+end $$;
+
+-- ---------------------------------------------------------------- invitations
+do $$
+declare a uuid := '00000000-0000-0000-0000-00000000000a';
+        e uuid := '00000000-0000-0000-0000-00000000000e';
+        joined uuid;
+begin
+  perform t.as_user(a);
+  insert into public.invitations (organization_id, email, role_key, token_hash, invited_by) values
+    (t.get('org_a'), 'e@example.com', 'EDITOR', sha256(convert_to('tok-for-e', 'UTF8')), a),
+    (t.get('org_a'), 'someone-else@example.com', 'EDITOR', sha256(convert_to('tok-for-other', 'UTF8')), a);
+
+  perform t.as_user(e);
+  perform t.expect_error('select public.accept_invitation(''tok-for-other'')', '22023', 'invitation for a different email is refused');
+  perform t.expect_error('select public.accept_invitation(''nonsense'')', '22023', 'unknown token is refused');
+  joined := public.accept_invitation('tok-for-e');
+  perform t.as_super();
+  perform t.eq((select count(*) from public.organization_members where organization_id = joined and user_id = e and role_key = 'EDITOR'), 1, 'valid invitation creates the membership');
+  perform t.as_user(e);
+  perform t.expect_error('select public.accept_invitation(''tok-for-e'')', '22023', 'invitation cannot be reused');
+end $$;
+
+do $$ begin raise notice 'ALL DATABASE TESTS PASSED'; end $$;
+rollback;
