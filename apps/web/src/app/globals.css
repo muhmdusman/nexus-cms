@@ -1,16 +1,52 @@
 @import "tailwindcss";
+@import "@nexus-cms/ui/styles.css";
 @plugin "@tailwindcss/typography";
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-500: #2f6fed;
-  --color-brand-600: #1f57c9;
-  --color-brand-700: #1a47a3;
+/* Classes used inside workspace packages (paths relative to this file). */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/blocks/src";
+
+/* Legacy brand aliases map to the design tokens so older markup follows light and dark mode. */
+@theme inline {
+  --color-brand-50: color-mix(in srgb, var(--nx-primary) 8%, var(--nx-bg));
+  --color-brand-100: color-mix(in srgb, var(--nx-primary) 16%, var(--nx-bg));
+  --color-brand-500: var(--nx-primary);
+  --color-brand-600: var(--nx-primary);
+  --color-brand-700: var(--nx-primary);
 }
 
+/* ---------------------------------------------------------------- editor */
 .ProseMirror { outline: none; min-height: 18rem; }
+.ProseMirror > * + * { margin-top: 0.75em; }
 .ProseMirror img { max-width: 100%; height: auto; border-radius: 0.375rem; }
-.ProseMirror img.ProseMirror-selectednode { outline: 3px solid var(--color-brand-500); }
-.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; float: left; height: 0; }
+.ProseMirror .ProseMirror-selectednode { outline: 3px solid var(--nx-ring); outline-offset: 2px; border-radius: 0.375rem; }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--nx-muted-fg); pointer-events: none; float: left; height: 0; }
+.ProseMirror table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.ProseMirror td, .ProseMirror th { border: 1px solid var(--nx-border); padding: 0.375rem 0.5rem; vertical-align: top; position: relative; }
+.ProseMirror th { background: var(--nx-surface-2); font-weight: 600; }
+.ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--nx-primary) 15%, transparent); pointer-events: none; }
+.ProseMirror pre { background: #0f172a; color: #e2e8f0; border-radius: 0.5rem; padding: 0.75rem 1rem; overflow-x: auto; }
+
+/* ---------------------------------------------------------------- rendered content (editor preview and public site) */
+.nx-callout { border-left: 4px solid var(--site-primary, var(--nx-primary)); background: color-mix(in srgb, var(--site-primary, var(--nx-primary)) 8%, transparent); border-radius: 0.375rem; padding: 0.75rem 1rem; margin: 1.25em 0; }
+.nx-callout > :first-child { margin-top: 0; }
+.nx-callout > :last-child { margin-bottom: 0; }
+.nx-callout-success { border-color: #15803d; background: color-mix(in srgb, #15803d 9%, transparent); }
+.nx-callout-warning { border-color: #b45309; background: color-mix(in srgb, #b45309 10%, transparent); }
+.nx-callout-danger { border-color: #b91c1c; background: color-mix(in srgb, #b91c1c 9%, transparent); }
+.nx-table-wrap { overflow-x: auto; margin: 1.25em 0; }
+.nx-table-wrap table { margin: 0; }
+.nx-embed, .nx-embed-ratio { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 1.25em 0; }
+.nx-embed iframe, .nx-embed-ratio iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0.5rem; }
+.hljs { color: #e2e8f0; }
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in { color: #c4b5fd; }
+.hljs-string, .hljs-attr, .hljs-template-tag { color: #86efac; }
+.hljs-number, .hljs-literal { color: #fdba74; }
+.hljs-comment, .hljs-quote { color: #94a3b8; font-style: italic; }
+.hljs-title, .hljs-function, .hljs-section { color: #93c5fd; }
+.hljs-type, .hljs-class { color: #f9a8d4; }
+
+/* ---------------------------------------------------------------- public site theme hooks (see @nexus-cms/themes) */
+.nx-site { background: var(--site-bg); color: var(--site-fg); font-family: var(--site-font-sans); }
+.nx-site h1, .nx-site h2, .nx-site h3 { font-family: var(--site-font-heading); }
+.nx-site .prose { --tw-prose-body: var(--site-fg); --tw-prose-headings: var(--site-fg); --tw-prose-links: var(--site-primary); --tw-prose-bold: var(--site-fg); --tw-prose-quotes: var(--site-fg); --tw-prose-code: var(--site-fg); --tw-prose-hr: var(--site-border); --tw-prose-th-borders: var(--site-border); --tw-prose-td-borders: var(--site-border); --tw-prose-captions: var(--site-muted-fg); }
