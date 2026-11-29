@@ -3,7 +3,7 @@ import { emptyDocument, extractAssetIds, validateDocument, type Document } from 
 import { z } from "zod";
 import { fail, pgCode, UUID_RE, type ContentResult } from "./errors.ts";
 import { slugify, SLUG_RE } from "./slug.ts";
-import type { ArticleDetail, ArticleSummary, SeoFields } from "./types.ts";
+import type { ArticleDetail, ArticleSummary, ContentError, SeoFields } from "./types.ts";
 
 const CONTENT_TYPE = "post";
 /** An autosave appends a revision only if the newest one is older than this. Publishing always checkpoints. */
@@ -174,7 +174,7 @@ export async function saveDraft(db: Database, userId: string, raw: SaveDraftInpu
         [input.entryId, input.baseUpdatedAt ?? null],
       );
       const row = cur.rows[0];
-      if (!row) return fail("not_found", "Article not found");
+      if (!row) return fail(...(await visibleButLocked(tx, input.entryId)));
       if (row.fresh === false) return fail("conflict", "This article was changed somewhere else. Reload to see the latest version.");
 
       const slug = input.slug ?? row.slug;
@@ -246,7 +246,7 @@ export async function publishArticle(db: Database, userId: string, entryId: stri
         [entryId],
       );
       const e = r.rows[0];
-      if (!e) return fail("not_found", "Article not found");
+      if (!e) return fail(...(await visibleButLocked(tx, entryId)));
       if (e.title.trim() === "" || e.slug === "") return fail("invalid_input", "An article needs a title and an address before it can be published");
       const doc = validateDocument(e.document);
       if (!doc.ok) return fail("invalid_document", "The document contains content that is not allowed", doc.errors);
@@ -270,7 +270,16 @@ export async function unpublishArticle(db: Database, userId: string, entryId: st
   }
 }
 
-function mapWriteError(e: unknown): { ok: false; error: { code: "forbidden" | "slug_taken" | "media_not_ready" | "invalid_input" | "not_found"; message: string } } {
+/**
+ * `SELECT ... FOR UPDATE` only returns rows the caller may update. When it returns nothing, tell apart
+ * "no such article (or not yours to know about)" from "you can see it but may not edit it".
+ */
+async function visibleButLocked(tx: Transaction, entryId: string): Promise<["forbidden" | "not_found", string]> {
+  const visible = await tx.query(`select 1 from public.content_entries where id = $1`, [entryId]);
+  return visible.rowCount > 0 ? ["forbidden", "You cannot edit this article"] : ["not_found", "Article not found"];
+}
+
+function mapWriteError(e: unknown): { ok: false; error: ContentError } {
   switch (pgCode(e)) {
     case "42501":
       return fail("forbidden", "You do not have permission to do that");
