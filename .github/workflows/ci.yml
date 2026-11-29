@@ -24,7 +24,7 @@ jobs:
           version: 10
       # No lockfile is committed yet (generated on the first successful local install).
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter @nexus-cms/core typecheck
+      - run: pnpm typecheck
       - run: pnpm --filter @nexus-cms/core test
 
   local-stack:
@@ -50,6 +50,18 @@ jobs:
       - name: Tenant isolation, authorization and publishing tests
         run: |
           docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 < database/tests/rls.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm install --no-frozen-lockfile
+      - name: Postgres adapter contract tests (real database)
+        env:
+          DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
+          NEXUS_REQUIRE_DB: "1"
+        run: pnpm --filter @nexus-cms/adapter-postgres test
       - name: Anonymous requests to buckets are denied
         run: |
           for b in nexus-quarantine nexus-processed; do
