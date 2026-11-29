@@ -32,6 +32,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm --filter @nexus-cms/core test
       - run: pnpm --filter @nexus-cms/media test
+      - run: pnpm --filter @nexus-cms/editor test
 
   local-stack:
     name: Local stack (Postgres + S3 server + migrations + DB tests)
