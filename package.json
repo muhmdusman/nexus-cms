@@ -17,5 +17,6 @@
     "build": "pnpm --filter @nexus-cms/web build",
     "e2e": "pnpm --filter @nexus-cms/web e2e",
     "test:db": "docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 < database/tests/rls.sql"
-  }
+  },
+  "packageManager": "pnpm@10.34.9"
 }

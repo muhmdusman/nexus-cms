@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@next/env": "^16.4.6",
     "@nexus-cms/content": "workspace:*",
     "@nexus-cms/core": "workspace:*",
     "@nexus-cms/editor": "workspace:*",
