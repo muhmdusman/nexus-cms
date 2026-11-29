@@ -98,9 +98,17 @@ if (!adminUrl) {
       await write("20260101000009_broken.sql", "create table half_done (id int); select 1/0;");
       await assert.rejects(runMigrations({ connectionString: url, directory: dir }), (e: unknown) => e instanceof MigrationError && /rolled back/.test(e.message));
       assert.ok(!(await tables(url)).includes("half_done"), "partial changes are rolled back");
-      await rm(join(dir, "20260101000009_broken.sql"));
+      const c = new pg.Client({ connectionString: url });
+      await c.connect();
+      const recorded = (await c.query<{ version: string }>("select version from public.schema_migrations order by 1")).rows.map((r) => r.version);
+      await c.end();
+      assert.ok(!recorded.includes("20260101000009_broken.sql"), "the failed migration is not recorded");
+      assert.equal(recorded.length, 3, "the migrations before it were kept");
+      // Fix forward: replace the broken file (it was never applied, so editing it is allowed) and run again.
+      await write("20260101000009_broken.sql", "create table fixed (id int);");
       const r = await runMigrations({ connectionString: url, directory: dir });
-      assert.ok(r.applied.length > 0, "earlier migrations were kept and the rest apply after the fix");
+      assert.deepEqual(r.applied, ["20260101000009_broken.sql"]);
+      await rm(join(dir, "20260101000009_broken.sql"));
     });
 
     it("rejects badly named files", async () => {
