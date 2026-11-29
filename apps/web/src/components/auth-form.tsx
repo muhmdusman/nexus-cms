@@ -34,7 +34,7 @@ export function AuthForm({
       {fields.map((f) => (
         <div key={f.name}>
           <Label htmlFor={f.name}>{f.label}</Label>
-          <Input id={f.name} name={f.name} type={f.type ?? "text"} autoComplete={f.autoComplete} required />
+          <Input id={f.name} name={f.name} type={f.type ?? "text"} autoComplete={f.autoComplete} required defaultValue={f.type === "password" ? undefined : state?.values?.[f.name]} />
           {f.hint ? <p className="mt-1 text-xs text-neutral-500">{f.hint}</p> : null}
         </div>
       ))}

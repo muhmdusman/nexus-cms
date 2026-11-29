@@ -82,6 +82,16 @@ services:
         echo "buckets ready"
     restart: "no"
 
+  # Local inbox for development: catches every email the app sends. UI on http://localhost:8025.
+  #   docker compose --profile mail up -d mailpit   then set EMAIL_DRIVER=smtp and SMTP_URL=smtp://127.0.0.1:1025
+  mailpit:
+    profiles: ["mail"]
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+
   clamav:
     profiles: ["clamav"]
     image: clamav/clamav:stable

@@ -39,7 +39,9 @@ const schema = z.object({
   CLAMAV_HOST: z.string().default("127.0.0.1"),
   CLAMAV_PORT: z.coerce.number().int().default(3310),
 
-  EMAIL_DRIVER: z.enum(["console"]).default("console"),
+  EMAIL_DRIVER: z.enum(["console", "smtp"]).default("console"),
+  SMTP_URL: z.string().optional().transform((v) => (v === "" ? undefined : v)),
+  EMAIL_FROM: z.string().default("NEXUS CMS <no-reply@localhost>"),
   DELIVERY_DRIVER: z.enum(["local"]).default("local"),
   CACHE_DRIVER: z.enum(["memory"]).default("memory"),
 
@@ -74,7 +76,9 @@ export function loadConfig(env: Record<string, string | undefined>): NexusConfig
   if (cfg.STORAGE_DRIVER === "s3" && (!cfg.S3_ACCESS_KEY_ID || !cfg.S3_SECRET_ACCESS_KEY)) {
     problems.push("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required when STORAGE_DRIVER=s3");
   }
+  if (cfg.EMAIL_DRIVER === "smtp" && !cfg.SMTP_URL) problems.push("SMTP_URL is required when EMAIL_DRIVER=smtp");
   if (cfg.NEXUS_ENV === "production") {
+    if (cfg.EMAIL_DRIVER === "console") problems.push("EMAIL_DRIVER=console only prints emails to the log; production needs smtp so people receive verification and invitation links");
     for (const [key, isPlaceholder, message] of PLACEHOLDER_CHECKS) {
       const v = cfg[key];
       if (typeof v === "string" && isPlaceholder(v)) problems.push(`${message}; generate your own for production`);

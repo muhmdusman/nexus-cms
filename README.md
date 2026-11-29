@@ -24,6 +24,7 @@ Optional services:
 
 ```sh
 docker compose --profile clamav up -d clamav   # malware scanning; then set SCANNER_DRIVER=clamav in .env
+docker compose --profile mail up -d mailpit    # local inbox at http://localhost:8025; set EMAIL_DRIVER=smtp, SMTP_URL=smtp://127.0.0.1:1025
 docker compose --profile app up -d --build     # run web + worker in containers instead of pnpm dev
 ```
 
@@ -33,8 +34,8 @@ docker compose --profile app up -d --build     # run web + worker in containers 
 
 | Area | State |
 | --- | --- |
-| Accounts | Email and password, sessions, email verification, password reset, rate limiting. Google OAuth is not implemented yet. |
-| Multi-tenancy | Organizations, sites, roles and permissions, enforced by PostgreSQL Row Level Security. Invitations exist in the database; there is no UI yet. |
+| Accounts | Email and password, sessions, email verification, password reset (real SMTP supported), rate limiting. Google OAuth is not implemented yet. |
+| Multi-tenancy | Organizations, sites, roles and permissions, enforced by PostgreSQL Row Level Security. Members page with email invitations, role changes and removal; the last admin is protected. |
 | Content | Articles with a Tiptap editor, autosave, revisions, SEO fields, draft preview, publish and unpublish, immutable published snapshots. |
 | Media | Presigned uploads to private quarantine, content sniffing, size and pixel limits, SVG guard, malware scan gate, Sharp variants (WebP and AVIF), originals kept private. |
 | Public site | Server-rendered pages, canonical, Open Graph, JSON-LD (BlogPosting, BreadcrumbList), sitemap, robots.txt, responsive images. |
