@@ -1,6 +1,14 @@
--- NEXUS CMS foundation schema.
+-- NEXUS CMS foundation schema. Runs on any PostgreSQL 15+ (plain Postgres, Docker, managed, Supabase).
 -- STATUS: written but NOT yet executed against Postgres (no database in the authoring sandbox).
--- Run `supabase db reset` and the RLS test suite in supabase/tests before relying on it.
+-- Run `pnpm db:reset` and the RLS tests in database/tests before relying on it.
+--
+-- Provider independence:
+--   * Users live in public.users. Local auth writes them directly; external identity providers
+--     (e.g. Supabase Auth) sync into it (see deployments/supabase/).
+--   * The caller identity for RLS is private.current_user_id(), read from the standard
+--     `request.jwt.claims` setting. The application sets it per transaction, together with
+--     `SET LOCAL ROLE authenticated`. Supabase/PostgREST already does exactly this.
+--   * No dependency on Supabase schemas (auth, vault, storage) or extensions.
 --
 -- Tenancy model:
 --   organization 1--N site 1--N (content, media, seo, ...)
@@ -12,9 +20,28 @@ create extension if not exists pgcrypto;
 create extension if not exists citext;
 create extension if not exists pg_trgm;
 
+-- Database roles. They already exist on Supabase; create them on plain Postgres.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+end $$;
+grant usage on schema public to anon, authenticated, service_role;
+
 create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to authenticated, anon, service_role;
+
+-- Identity of the current caller, or NULL when anonymous / trusted internal connection.
+-- Supports both claim layouts used by PostgREST (`request.jwt.claims` JSON, legacy `request.jwt.claim.sub`).
+create function private.current_user_id() returns uuid
+language sql stable as $$
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'
+  )::uuid
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Enums
@@ -30,8 +57,20 @@ create type public.redirect_type as enum ('301', '302', '307', '308');
 -- ---------------------------------------------------------------------------
 -- Identity: profiles, roles, permissions, organizations
 -- ---------------------------------------------------------------------------
+-- Identity subject. Credentials for local auth are stored hashed; external providers leave them NULL.
+create table public.users (
+  id uuid primary key default gen_random_uuid(),
+  email citext not null unique,
+  email_verified_at timestamptz,
+  password_hash text, -- scrypt/argon2 PHC string; NULL when an external provider owns credentials
+  external_provider text,
+  external_subject text,
+  created_at timestamptz not null default now(),
+  unique (external_provider, external_subject)
+);
+
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id uuid primary key references public.users (id) on delete cascade,
   email citext not null,
   display_name text,
   avatar_url text,
@@ -42,9 +81,10 @@ create table public.profiles (
 
 -- Platform-level super admins. Kept out of profiles so users cannot self-promote via profile updates.
 create table public.platform_admins (
-  user_id uuid primary key references auth.users (id) on delete cascade,
+  user_id uuid primary key references public.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
+-- (platform_admins is intentionally separate from profiles: users cannot self-promote.)
 
 create table public.roles (
   key text primary key,
@@ -67,14 +107,14 @@ create table public.organizations (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 120),
   slug citext not null unique check (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,62})[a-z0-9]$'),
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create table public.organization_members (
   organization_id uuid not null references public.organizations (id) on delete cascade,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references public.users (id) on delete cascade,
   role_key text not null references public.roles (key),
   created_at timestamptz not null default now(),
   primary key (organization_id, user_id)
@@ -89,7 +129,7 @@ create table public.invitations (
   role_key text not null references public.roles (key),
   token_hash bytea not null unique, -- sha256 of the emailed token; plaintext token is never stored
   status public.invitation_status not null default 'pending',
-  invited_by uuid references auth.users (id) on delete set null,
+  invited_by uuid references public.users (id) on delete set null,
   expires_at timestamptz not null default now() + interval '7 days',
   created_at timestamptz not null default now(),
   accepted_at timestamptz
@@ -106,7 +146,7 @@ create table public.sites (
   name text not null check (char_length(name) between 1 and 120),
   slug citext not null check (slug ~ '^[a-z0-9](?:[a-z0-9-]{0,62})[a-z0-9]?$'),
   default_locale text not null default 'en',
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (id, organization_id),
@@ -117,7 +157,7 @@ create table public.sites (
 create table public.site_members (
   site_id uuid not null,
   organization_id uuid not null,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references public.users (id) on delete cascade,
   role_key text not null references public.roles (key),
   created_at timestamptz not null default now(),
   primary key (site_id, user_id),
@@ -170,7 +210,7 @@ create table public.media_uploads (
   id uuid primary key default gen_random_uuid(),
   site_id uuid not null,
   organization_id uuid not null,
-  created_by uuid not null references auth.users (id) on delete cascade,
+  created_by uuid not null references public.users (id) on delete cascade,
   quarantine_key text not null unique, -- quarantine/<org>/<upload>/<file>
   declared_filename text not null,
   declared_mime text not null,
@@ -201,7 +241,7 @@ create table public.media_assets (
   metadata jsonb not null default '{}'::jsonb,
   rejection_reason text,
   is_public boolean not null default false,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (site_id, organization_id) references public.sites (id, organization_id) on delete cascade,
@@ -277,8 +317,8 @@ create table public.content_entries (
   fields jsonb not null default '{}'::jsonb,        -- values for content_type.fields
   document jsonb,                                    -- versioned editor document (draft working copy)
   featured_media_id uuid,
-  author_id uuid references auth.users (id) on delete set null,
-  created_by uuid references auth.users (id) on delete set null,
+  author_id uuid references public.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   published_version_id uuid,                        -- FK added below (circular)
   published_at timestamptz,
   scheduled_for timestamptz,
@@ -310,7 +350,7 @@ create table public.content_revisions (
   fields jsonb not null,
   document jsonb,
   document_schema_version int not null default 1,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now(),
   foreign key (entry_id, site_id) references public.content_entries (id, site_id) on delete cascade,
   foreign key (site_id, organization_id) references public.sites (id, organization_id) on delete cascade,
@@ -330,7 +370,7 @@ create table public.content_versions (
   document jsonb,
   rendered_html text, -- sanitized at publish time
   seo jsonb not null default '{}'::jsonb, -- frozen SEO metadata snapshot
-  published_by uuid references auth.users (id) on delete set null,
+  published_by uuid references public.users (id) on delete set null,
   published_at timestamptz not null default now(),
   foreign key (entry_id, site_id) references public.content_entries (id, site_id) on delete cascade,
   foreign key (site_id, organization_id) references public.sites (id, organization_id) on delete cascade,
@@ -369,7 +409,7 @@ create table public.content_blocks (
   name text not null,
   data jsonb not null default '{}'::jsonb,
   schema_version int not null default 1,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (site_id, organization_id) references public.sites (id, organization_id) on delete cascade
@@ -385,7 +425,7 @@ create table public.publishing_schedules (
   run_at timestamptz not null,
   status public.job_status not null default 'queued',
   last_error text,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now(),
   foreign key (entry_id, site_id) references public.content_entries (id, site_id) on delete cascade,
   foreign key (site_id, organization_id) references public.sites (id, organization_id) on delete cascade
@@ -494,7 +534,7 @@ create table public.audit_logs (
   id bigint generated always as identity primary key,
   organization_id uuid not null references public.organizations (id) on delete cascade,
   site_id uuid,
-  actor_id uuid references auth.users (id) on delete set null,
+  actor_id uuid references public.users (id) on delete set null,
   action text not null,
   resource_type text not null,
   resource_id text,
@@ -509,7 +549,7 @@ create table public.webhooks (
   organization_id uuid not null,
   url text not null check (url ~ '^https://'),
   events text[] not null,
-  vault_secret_id uuid not null, -- HMAC signing secret lives in Supabase Vault, never in this table
+  secret_ciphertext text not null, -- HMAC signing secret, encrypted by the app (AES-256-GCM, key from NEXUS_SECRETS_KEY)
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   foreign key (site_id, organization_id) references public.sites (id, organization_id) on delete cascade
@@ -526,7 +566,7 @@ create table public.api_keys (
   expires_at timestamptz,
   revoked_at timestamptz,
   last_used_at timestamptz,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public.users (id) on delete set null,
   created_at timestamptz not null default now()
 );
 
@@ -568,10 +608,10 @@ create function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.profiles (id, email, display_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)));
+  values (new.id, new.email, split_part(new.email, '@', 1));
   return new;
 end $$;
-create trigger on_auth_user_created after insert on auth.users
+create trigger on_user_created after insert on public.users
   for each row execute function private.handle_new_user();
 
 -- ---------------------------------------------------------------------------
@@ -635,14 +675,14 @@ select 'VIEWER', key from public.permissions where key in ('content.read', 'medi
 -- ---------------------------------------------------------------------------
 create function private.is_platform_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.platform_admins where user_id = (select auth.uid()))
+  select exists (select 1 from public.platform_admins where user_id = (select private.current_user_id()))
 $$;
 
 create function private.is_org_member(org uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.organization_members
-    where organization_id = org and user_id = (select auth.uid())
+    where organization_id = org and user_id = (select private.current_user_id())
   )
 $$;
 
@@ -653,12 +693,12 @@ language sql stable security definer set search_path = '' as $$
     or exists (
       select 1 from public.organization_members m
       join public.role_permissions rp on rp.role_key = m.role_key
-      where m.organization_id = org and m.user_id = (select auth.uid()) and rp.permission_key = perm
+      where m.organization_id = org and m.user_id = (select private.current_user_id()) and rp.permission_key = perm
     )
     or (site is not null and exists (
       select 1 from public.site_members sm
       join public.role_permissions rp on rp.role_key = sm.role_key
-      where sm.site_id = site and sm.user_id = (select auth.uid()) and rp.permission_key = perm
+      where sm.site_id = site and sm.user_id = (select private.current_user_id()) and rp.permission_key = perm
     ))
 $$;
 
@@ -682,15 +722,15 @@ create policy role_permissions_read on public.role_permissions for select to aut
 
 -- profiles: own row, plus profiles of people who share an organization.
 create policy profiles_select on public.profiles for select to authenticated using (
-  id = (select auth.uid())
+  id = (select private.current_user_id())
   or exists (
     select 1 from public.organization_members a
     join public.organization_members b on a.organization_id = b.organization_id
-    where a.user_id = (select auth.uid()) and b.user_id = profiles.id
+    where a.user_id = (select private.current_user_id()) and b.user_id = profiles.id
   )
 );
 create policy profiles_update_own on public.profiles for update to authenticated
-  using (id = (select auth.uid())) with check (id = (select auth.uid()));
+  using (id = (select private.current_user_id())) with check (id = (select private.current_user_id()));
 
 -- platform_admins: no policies = service role only.
 
@@ -713,7 +753,7 @@ create policy org_members_update on public.organization_members for update to au
   using (private.has_permission(organization_id, null, 'org.members.manage'))
   with check (private.has_permission(organization_id, null, 'org.members.manage'));
 create policy org_members_delete on public.organization_members for delete to authenticated
-  using (private.has_permission(organization_id, null, 'org.members.manage') or user_id = (select auth.uid()));
+  using (private.has_permission(organization_id, null, 'org.members.manage') or user_id = (select private.current_user_id()));
 
 create policy invitations_manage on public.invitations for all to authenticated
   using (private.has_permission(organization_id, site_id, 'org.members.manage'))
@@ -723,7 +763,7 @@ create policy invitations_manage on public.invitations for all to authenticated
 create policy sites_select on public.sites for select to authenticated
   using (private.has_permission(organization_id, id, 'content.read'));
 create policy sites_insert on public.sites for insert to authenticated
-  with check (private.has_permission(organization_id, null, 'site.create') and created_by = (select auth.uid()));
+  with check (private.has_permission(organization_id, null, 'site.create') and created_by = (select private.current_user_id()));
 create policy sites_update on public.sites for update to authenticated
   using (private.has_permission(organization_id, id, 'site.manage'))
   with check (private.has_permission(organization_id, id, 'site.manage'));
@@ -779,15 +819,15 @@ end $$;
 create policy content_entries_select on public.content_entries for select to authenticated
   using (private.has_permission(organization_id, site_id, 'content.read'));
 create policy content_entries_insert on public.content_entries for insert to authenticated
-  with check (private.has_permission(organization_id, site_id, 'content.create') and created_by = (select auth.uid()));
+  with check (private.has_permission(organization_id, site_id, 'content.create') and created_by = (select private.current_user_id()));
 create policy content_entries_update on public.content_entries for update to authenticated
   using (
     private.has_permission(organization_id, site_id, 'content.update')
-    or (created_by = (select auth.uid()) and private.has_permission(organization_id, site_id, 'content.update_own'))
+    or (created_by = (select private.current_user_id()) and private.has_permission(organization_id, site_id, 'content.update_own'))
   )
   with check (
     private.has_permission(organization_id, site_id, 'content.update')
-    or (created_by = (select auth.uid()) and private.has_permission(organization_id, site_id, 'content.update_own'))
+    or (created_by = (select private.current_user_id()) and private.has_permission(organization_id, site_id, 'content.update_own'))
   );
 create policy content_entries_delete on public.content_entries for delete to authenticated
   using (private.has_permission(organization_id, site_id, 'content.delete'));
@@ -820,7 +860,7 @@ create policy media_uploads_select on public.media_uploads for select to authent
   using (private.has_permission(organization_id, site_id, 'media.read'));
 create policy media_uploads_insert on public.media_uploads for insert to authenticated
   with check (private.has_permission(organization_id, site_id, 'media.upload')
-              and created_by = (select auth.uid()) and status = 'PENDING_UPLOAD');
+              and created_by = (select private.current_user_id()) and status = 'PENDING_UPLOAD');
 
 create policy media_assets_select on public.media_assets for select to authenticated
   using (private.has_permission(organization_id, site_id, 'media.read'));
@@ -850,6 +890,14 @@ create policy api_keys_manage on public.api_keys for all to authenticated
 
 -- background_jobs: service role only (RLS on, no policies).
 
+-- Table privileges (Supabase grants these implicitly; plain Postgres does not). RLS still decides rows.
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select on public.content_versions, public.media_assets, public.media_variants to anon;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+-- Credentials and identity rows are never reachable through user-facing roles.
+revoke all on public.users from authenticated, anon;
+
 -- Column-level protection: clients can never edit server-owned media fields.
 revoke update on public.media_assets from authenticated;
 grant update (alt_text, filename, is_public) on public.media_assets to authenticated;
@@ -862,14 +910,14 @@ grant update (alt_text, filename, is_public) on public.media_assets to authentic
 create function private.enforce_publish_permission() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if auth.uid() is null then
+  if private.current_user_id() is null then
     return new; -- service role / internal jobs (scheduler) are trusted
   end if;
   if new.status in ('published', 'scheduled')
      and (tg_op = 'INSERT' or old.status is distinct from new.status) then
     if not (
       private.has_permission(new.organization_id, new.site_id, 'content.publish')
-      or (new.created_by = auth.uid()
+      or (new.created_by = private.current_user_id()
           and private.has_permission(new.organization_id, new.site_id, 'content.publish_own'))
     ) then
       raise exception 'insufficient permission to publish' using errcode = '42501';
@@ -893,12 +941,12 @@ create function private.enforce_role_rank() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare caller_rank int; target_rank int;
 begin
-  if auth.uid() is null or private.is_platform_admin() then return new; end if;
+  if private.current_user_id() is null or private.is_platform_admin() then return new; end if;
   -- create_organization() / accept_invitation() bootstrap a member who has no rank yet.
   if coalesce(current_setting('nexus.trusted_rpc', true), '') = 'on' then return new; end if;
   select max(r.rank) into caller_rank
     from public.organization_members m join public.roles r on r.key = m.role_key
-    where m.organization_id = new.organization_id and m.user_id = auth.uid();
+    where m.organization_id = new.organization_id and m.user_id = private.current_user_id();
   select rank into target_rank from public.roles where key = new.role_key;
   if new.role_key = 'SUPER_ADMIN' or coalesce(caller_rank, 0) < target_rank then
     raise exception 'cannot grant a role above your own' using errcode = '42501';
@@ -920,13 +968,13 @@ create function public.create_organization(p_name text, p_slug text) returns uui
 language plpgsql security definer set search_path = '' as $$
 declare org uuid;
 begin
-  if auth.uid() is null then raise exception 'not authenticated' using errcode = '28000'; end if;
-  insert into public.organizations (name, slug, created_by) values (p_name, p_slug, auth.uid()) returning id into org;
+  if private.current_user_id() is null then raise exception 'not authenticated' using errcode = '28000'; end if;
+  insert into public.organizations (name, slug, created_by) values (p_name, p_slug, private.current_user_id()) returning id into org;
   perform set_config('nexus.trusted_rpc', 'on', true);
-  insert into public.organization_members (organization_id, user_id, role_key) values (org, auth.uid(), 'ORGANIZATION_ADMIN');
+  insert into public.organization_members (organization_id, user_id, role_key) values (org, private.current_user_id(), 'ORGANIZATION_ADMIN');
   perform set_config('nexus.trusted_rpc', 'off', true);
   insert into public.audit_logs (organization_id, actor_id, action, resource_type, resource_id)
-    values (org, auth.uid(), 'organization.create', 'organization', org::text);
+    values (org, private.current_user_id(), 'organization.create', 'organization', org::text);
   return org;
 end $$;
 
@@ -939,7 +987,7 @@ begin
     raise exception 'insufficient permission' using errcode = '42501';
   end if;
   insert into public.sites (organization_id, name, slug, created_by)
-    values (p_organization, p_name, p_slug, auth.uid()) returning id into s;
+    values (p_organization, p_name, p_slug, private.current_user_id()) returning id into s;
   insert into public.site_settings (site_id, organization_id) values (s, p_organization);
   insert into public.sitemap_settings (site_id, organization_id, include_types) values (s, p_organization, array['post', 'page', 'landing_page']);
   insert into public.content_types (site_id, organization_id, key, name, is_builtin) values
@@ -950,7 +998,7 @@ begin
     (s, p_organization, 'category', 'Category', true),
     (s, p_organization, 'tag', 'Tag', true);
   insert into public.audit_logs (organization_id, site_id, actor_id, action, resource_type, resource_id)
-    values (p_organization, s, auth.uid(), 'site.create', 'site', s::text);
+    values (p_organization, s, private.current_user_id(), 'site.create', 'site', s::text);
   return s;
 end $$;
 
@@ -963,7 +1011,7 @@ begin
   select * into e from public.content_entries where id = p_entry for update;
   if not found then raise exception 'entry not found' using errcode = 'P0002'; end if;
   if not (private.has_permission(e.organization_id, e.site_id, 'content.publish')
-          or (e.created_by = auth.uid() and private.has_permission(e.organization_id, e.site_id, 'content.publish_own'))) then
+          or (e.created_by = private.current_user_id() and private.has_permission(e.organization_id, e.site_id, 'content.publish_own'))) then
     raise exception 'insufficient permission to publish' using errcode = '42501';
   end if;
   -- Block publishing while referenced media is not READY.
@@ -978,14 +1026,14 @@ begin
     from public.seo_metadata s where s.entry_id = p_entry;
   insert into public.content_versions
     (entry_id, site_id, organization_id, version_number, title, slug, fields, document, rendered_html, seo, published_by)
-  values (e.id, e.site_id, e.organization_id, n, e.title, e.slug, e.fields, e.document, p_rendered_html, coalesce(seo, '{}'), auth.uid())
+  values (e.id, e.site_id, e.organization_id, n, e.title, e.slug, e.fields, e.document, p_rendered_html, coalesce(seo, '{}'), private.current_user_id())
   returning id into v;
   perform set_config('nexus.publishing', 'on', true);
   update public.content_entries
     set status = 'published', published_version_id = v, published_at = coalesce(published_at, now()), scheduled_for = null
     where id = p_entry;
   insert into public.audit_logs (organization_id, site_id, actor_id, action, resource_type, resource_id, metadata)
-    values (e.organization_id, e.site_id, auth.uid(), 'content.publish', 'content_entry', p_entry::text, jsonb_build_object('version', n));
+    values (e.organization_id, e.site_id, private.current_user_id(), 'content.publish', 'content_entry', p_entry::text, jsonb_build_object('version', n));
   return v;
 end $$;
 
@@ -1003,8 +1051,8 @@ create function public.accept_invitation(p_token text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare inv public.invitations; u_email citext;
 begin
-  if auth.uid() is null then raise exception 'not authenticated' using errcode = '28000'; end if;
-  select email into u_email from auth.users where id = auth.uid() and email_confirmed_at is not null;
+  if private.current_user_id() is null then raise exception 'not authenticated' using errcode = '28000'; end if;
+  select email into u_email from public.users where id = private.current_user_id() and email_verified_at is not null;
   select * into inv from public.invitations
     where token_hash = digest(p_token, 'sha256') and status = 'pending' and expires_at > now() for update;
   if not found or inv.email is distinct from u_email then
@@ -1013,11 +1061,11 @@ begin
   -- The inviter's rank was checked when the invitation was created (invitations_enforce_rank).
   perform set_config('nexus.trusted_rpc', 'on', true);
   insert into public.organization_members (organization_id, user_id, role_key)
-    values (inv.organization_id, auth.uid(), case when inv.site_id is null then inv.role_key else 'VIEWER' end)
+    values (inv.organization_id, private.current_user_id(), case when inv.site_id is null then inv.role_key else 'VIEWER' end)
     on conflict (organization_id, user_id) do nothing;
   if inv.site_id is not null then
     insert into public.site_members (site_id, organization_id, user_id, role_key)
-      values (inv.site_id, inv.organization_id, auth.uid(), inv.role_key)
+      values (inv.site_id, inv.organization_id, private.current_user_id(), inv.role_key)
       on conflict (site_id, user_id) do update set role_key = excluded.role_key;
   end if;
   perform set_config('nexus.trusted_rpc', 'off', true);
