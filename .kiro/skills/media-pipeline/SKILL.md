@@ -1,14 +1,16 @@
 ---
 name: media-pipeline
-description: Work on uploads, AWS CDK infrastructure, the processing Lambda, Sharp variants, and media status handling.
+description: Work on uploads, storage adapters, the media worker, Sharp variants, scanning, and media status handling.
 ---
 # Media pipeline
 
-Read `docs/adr/0005-media-pipeline.md` first.
+Read `docs/adr/0005-media-pipeline.md` and `docs/adr/0008-provider-independence.md` first.
 
-- Core logic lives in `packages/media` as pure functions behind interfaces (`ObjectStore`, `MediaRepository`, `Scanner`). Lambda and tests supply implementations.
-- Idempotency key: `bucket/key/versionId`. Duplicate and out-of-order events must be safe.
-- Validation order: size, extension allow-list, magic bytes, MIME match, container checks (zip ratio), pixel limit, scan, then process.
-- Never mark `READY` until all variants are stored and the DB transaction commits. Failures choose `REJECTED` (bad file, no retry) or `FAILED` (retry).
-- IAM: worker may `GetObject` on quarantine, `PutObject` on processed, consume its queue, nothing else. Presign credentials can only `PutObject` under `quarantine/`.
-- Required tests: wrong magic bytes, oversized image, decompression bomb, SVG with script, duplicate event, corrupt image, partial failure then retry, permission denial on session creation.
+- Logic lives in `packages/media` behind ports from `@nexus-cms/core` (`ObjectStorage`, `JobQueue`, `MalwareScanner`). Lambda, container, and local-process entry points are thin wrappers.
+- Job `media.process` is idempotent. Key: upload id plus object version or etag. Duplicate and late deliveries must be safe.
+- Order: size, extension allow-list, magic bytes, declared-vs-detected MIME, container checks (zip ratio), pixel limit, scan, then process.
+- Only a `clean` verdict continues. `infected` and `error` never produce a deliverable asset.
+- Never mark `READY` until all variants are stored and the database transaction commits. Bad file means `REJECTED` (no retry, `PermanentJobError`). Infrastructure failure means `FAILED` and a retry.
+- Only `processed/` keys are deliverable. Quarantine is never publicly readable.
+- New storage or queue adapter: pass the port's contract suite in `@nexus-cms/core/testing`.
+- Required tests: wrong magic bytes, oversized image, decompression bomb, SVG with script, duplicate job, corrupt image, scanner error blocks processing, partial failure then retry, permission denial on session creation.

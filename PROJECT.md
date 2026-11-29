@@ -1,121 +1,79 @@
 # NEXUS CMS: Project Plan and Status
 
-Last updated: 2026-11-29. This file is the source of truth for status. Statuses are literal: "Written" means files exist and have not been executed.
+Last updated: 2026-11-29. Statuses are literal. "Verified" means executed here with the stated result. "Written" means files exist and have not been run.
 
-## 1. Current status
+## 1. Direction
+
+NEXUS CMS is provider-independent (ADR-0008). It runs locally on PostgreSQL, MinIO, Sharp, a Postgres-backed worker, and a console email adapter, with no cloud accounts. AWS, Cloudflare, Supabase are optional deployment targets behind ports. License: Apache-2.0 (`LICENSE`, `NOTICE`).
+
+## 2. Status
 
 | Area | Status |
 | --- | --- |
-| Monorepo scaffolding (pnpm workspace) | Written, not installed |
-| Database schema `supabase/migrations/20261129000001_foundation_schema.sql` | Written, **not executed** (no Postgres in authoring sandbox) |
-| ADRs 0001-0007 | Written |
-| Architecture diagrams (`docs/architecture.md`) | Written |
-| AWS CDK plan (`infrastructure/aws/README.md`) | Plan only, no CDK code |
-| Steering and skills (`.kiro/`) | Written |
-| Any application code (Next.js, packages, Lambda) | **Not started** |
-| First vertical slice (section 6) | **Not started** |
+| `@nexus-cms/core` ports (Database, Auth, ObjectStorage, JobQueue, MalwareScanner, EmailSender, AssetDelivery, Cache) | Written, **typechecked (tsc strict, 0 errors)** |
+| Local adapters: LocalFsStorage, MemoryJobQueue + JobWorker, Noop/ClamAV scanners, Console/Memory email, MemoryCache, LocalAssetDelivery, LocalAuthProvider | **Verified: 42 tests pass, 1 skipped by design** (`node --test`). Mutation check: deliberately broken guards made 2-3 tests fail each |
+| ClamAV adapter | Verified against a **fake clamd** speaking the INSTREAM protocol. **Not yet run against real ClamAV** |
+| Port contract suites (`@nexus-cms/core/testing`) | Verified for the adapters above |
+| Database schema (`database/migrations`) | Written, provider-neutral, **not executed**. CI `local-stack` job will be its first run |
+| `docker-compose.yml` (Postgres, MinIO, ClamAV profile) | YAML parses. **Never started** (no container runtime in the authoring sandbox) |
+| `.env.example` | Written |
+| CI (`.github/workflows/ci.yml`) | Written, never run |
+| S3-compatible adapter (MinIO/AWS/R2) | **Not started** (needs AWS SDK, registry blocked here) |
+| Postgres adapters (Database, JobQueue, AuthStore) | **Not started** (needs `pg`) |
+| Media worker (Sharp), web app, editor, SEO, UI | **Not started** |
+| Final acceptance flow (clone, install, run, sign up, ... publish) | **Not met** |
 
-## 2. Environment findings (verified 2026-11-29)
+## 3. Environment findings (2026-11-29, authoring sandbox)
 
-| Check | Result | Consequence |
-| --- | --- | --- |
-| Node | v22.23.4 | OK for Next.js, CDK, Lambda (Node 22 runtime). |
-| pnpm | Binary present, but `pnpm -v` fails: corepack cannot reach registry.npmjs.org | Cannot install. |
-| npm registry | `npm view react|next|zod|vitest` all return **403 (proxy policy)** | **Cannot install any dependency in this sandbox.** No build, typecheck, lint or test can run here. |
-| web_fetch of docs sites | 403 for developers.cloudflare.com and github.com | Compatibility claims below come from search snippets, not full docs. |
-| Postgres / psql | Not installed | SQL unverified. |
-| Docker / podman | Fails (`conmon` missing) | No local Supabase stack. |
-| `supabase` CLI, `cdk` | Not installed | Cannot run migrations or synth. |
-| `aws` CLI | Installed, no credentials configured | Cannot deploy or test AWS. |
-| Repo | Empty, `main`, no commits | Nothing to preserve. |
+- Node v22.23.4 runs TypeScript directly (type stripping) and has `node:test`. That is why the core package has zero runtime dependencies and was fully testable here.
+- The npm registry returns 403 for every package (`react`, `next`, `zod`, `vitest`, ...). Nothing can be installed. Vitest, Next.js, `pg`, Sharp, the AWS SDK and Tiptap therefore cannot be used or tested in this sandbox. Core tests use `node:test` for the same reason. Vitest is still planned for app and UI packages.
+- No Postgres, no working container runtime, no `psql`. Docker CLI present, daemon unusable.
+- A global `tsc` 5.9.2 exists; `@types/node` was borrowed from `/opt/kiro-agent` through `--typeRoots` for the typecheck.
+- web_fetch of docs sites is blocked; the vinext findings come from search snippets.
 
-**Implication.** Everything marked "Definition of Done" needs a working toolchain. Until the registry is reachable, I can author code but cannot prove it works. Options: (a) allow-list registry.npmjs.org for the sandbox, (b) run CI in GitHub Actions and iterate on its results, (c) develop locally and use this session for review and authoring. I recommend (a) or (b) before any large code is written.
-
-## 3. Feasibility analysis
-
-| Requirement | Verdict | Notes |
-| --- | --- | --- |
-| Next.js on Cloudflare Workers | Feasible, **needs a spike** | See ADR-0002. |
-| Supabase as sole backend, RLS tenancy | Feasible | Composite FKs enforce site/org consistency. |
-| Presigned S3, SQS, Lambda + Sharp pipeline | Feasible | Sharp needs the linux-arm64/x64 binary bundled for Lambda. |
-| Malware scanning in Lambda | Feasible with a decision | ClamAV in a container-image Lambda (up to 10 GB image, definitions refresh) or a managed scanner such as GuardDuty Malware Protection for S3. Decision deferred, see ADR-0005. |
-| Archive-bomb and DOCX/XLSX/PPTX handling | Feasible | These are ZIP containers. Enforce entry count, expanded size and ratio limits before parsing. |
-| Video transcoding | Feasible | MediaConvert job submitted from the worker, completion via EventBridge. Not in the first slice. |
-| Cloudflare Workers calling AWS | Feasible | AWS SDK v3 runs on Workers with `nodejs_compat`. Presigning uses SigV4 and only needs a short-lived credential. |
-| "No second hosting provider" | Tension | AWS (S3/CloudFront/Lambda) is required by the brief for files. Treat AWS as file infrastructure and Cloudflare as the only app host. Recorded in ADR-0001. |
-| Whole spec in one pass | **Not feasible as a single step** | Milestone plan below. |
-
-### Risks
-
-1. **vinext maturity.** Cloudflare's own material reports roughly 94% API coverage, with Cache Components and Partial Prerendering incomplete. Sources: [vinext GitHub](https://github.com/cloudflare/vinext), [Cloudflare migration guide](https://developers.cloudflare.com/workers/static-assets/migration-guides/vercel-to-workers/nextjs/). Mitigation: avoid `"use cache"` and PPR; run `npx vinext check` in the spike; keep OpenNext as fallback.
-2. **Public reads of draft data.** Mitigated by design: anon can read only `content_versions` snapshots (migration, ADR-0006).
-3. **Service role on the server.** Workers hold secrets as Worker secrets. Browser code never imports the admin client (enforced by package boundary and lint rule, see AGENTS.md).
-4. **Unrun SQL.** Highest short-term risk. First action once Postgres is available: `supabase db reset` plus pgTAP RLS tests.
+Consequence: everything that needs a package install or a running service is authored by hand and validated in CI (GitHub Actions has network and Docker) or on a developer machine.
 
 ## 4. Decisions
 
-| ADR | Title | Outcome |
-| --- | --- | --- |
-| [0001](docs/adr/0001-monorepo-and-hosting.md) | Monorepo, hosting split | pnpm + Turborepo; Cloudflare = app host, AWS = file pipeline |
-| [0002](docs/adr/0002-cloudflare-nextjs-runtime.md) | Next.js on Cloudflare | vinext candidate, OpenNext fallback, gated by spike |
-| [0003](docs/adr/0003-editor-tiptap.md) | Editor | **Tiptap** |
-| [0004](docs/adr/0004-tenancy-and-rls.md) | Tenancy and RLS | org to site hierarchy, composite FKs, permission-table RBAC |
-| [0005](docs/adr/0005-media-pipeline.md) | Media pipeline | Quarantine, SQS, Lambda, idempotent job table |
-| [0006](docs/adr/0006-publishing-model.md) | Draft vs published | Immutable `content_versions` snapshots |
-| [0007](docs/adr/0007-package-boundaries.md) | Package boundaries | Create packages only when first used |
+| ADR | Outcome |
+| --- | --- |
+| [0001](docs/adr/0001-monorepo-and-hosting.md) | pnpm + Turborepo monorepo (hosting split superseded by 0008) |
+| [0002](docs/adr/0002-cloudflare-nextjs-runtime.md) | Cloudflare is an optional target; vinext gated by a spike |
+| [0003](docs/adr/0003-editor-tiptap.md) | Tiptap |
+| [0004](docs/adr/0004-tenancy-and-rls.md) | org to site tenancy, RLS, permission tables |
+| [0005](docs/adr/0005-media-pipeline.md) | Quarantine to processed pipeline, generalized by 0008 |
+| [0006](docs/adr/0006-publishing-model.md) | Immutable published snapshots |
+| [0007](docs/adr/0007-package-boundaries.md) | Create packages when first used |
+| [0008](docs/adr/0008-provider-independence.md) | **Ports and adapters; local-first** |
 
-### Decisions needing the owner
+Resolved: license (Apache-2.0), malware scanner (ClamAV default, GuardDuty optional, Noop dev-only).
+Open: copyright holder name for `NOTICE` (currently "The NEXUS CMS Contributors"); Google OAuth app for non-local environments.
 
-- **License.** I did not create `LICENSE`. Proposal: MIT for packages, or Apache-2.0 if you want an explicit patent grant. Tell me which.
-- **Malware scanning approach** (ClamAV Lambda vs GuardDuty Malware Protection for S3). Affects cost and CDK shape.
-- **Auth domain for Google OAuth** and the Cloudflare/AWS/Supabase accounts to target.
+## 5. Roadmap to the acceptance flow (local, no cloud credentials)
 
-## 5. Package plan (created lazily, ADR-0007)
+Each step ends with an executed check.
 
-| Package | First needed in | Contents |
-| --- | --- | --- |
-| `schemas` | Slice | Zod: editor document v1, SEO, content type fields, media upload request |
-| `database` | Slice | Generated Supabase types, typed query helpers |
-| `auth` | Slice | Server/browser Supabase clients, session helpers, policy functions |
-| `config` | Slice | tsconfig, eslint, prettier presets |
-| `editor` | Slice | Tiptap setup, extensions, doc validation, safe renderer |
-| `media` | Slice | Upload client, presign logic, variant config, worker core (pure, provider-independent) |
-| `seo` | M4 (basic metadata in slice) | Metadata, JSON-LD, sitemap, analyzer |
-| `ui` | Slice (minimal), M5 (full) | shadcn-style components, skeletons |
-| `blocks` | M5 | Block schema + renderer + editor config |
-| `themes`, `hooks`, `sdk` | M5/M6 | Created when a consumer exists |
+1. **Toolchain.** A machine with registry access: `pnpm install`, commit `pnpm-lock.yaml`. CI green on `core`.
+2. **Schema validated.** CI `local-stack` passes (migrations apply, RLS on every table). Add `database/tests` SQL: cross-tenant denial, publish permission, anon sees only live snapshots.
+3. **Postgres adapters.** `Database` (`pg`, `SET LOCAL ROLE` + claims), `PostgresJobQueue`, `PostgresAuthStore`. Run the existing contract suites against Compose Postgres. Follow-up migration for queue columns and auth sessions/tokens tables.
+4. **S3 adapter.** AWS SDK v3 client with endpoint override. Run the storage contract against MinIO.
+5. **Media worker.** `media.process`: validate (magic bytes, size, pixels), scan, Sharp variants, write processed, mark `READY`. Tests: wrong magic bytes, bomb, SVG with script, duplicate job, scanner error blocks processing.
+6. **Web app (Node baseline).** Composition root, sign-up/in, create org and site, article editor (Tiptap) with autosave, upload via presigned PUT, publish, public page. Playwright covers the full acceptance flow against the Compose stack.
+7. **SEO basics** in publish flow, then M4 items.
+8. Optional adapters in this order: ClamAV against real clamd, SMTP, Redis, Supabase Auth, AWS (S3, SQS, GuardDuty, CloudFront), Cloudflare (after spike).
 
-## 6. First vertical slice (acceptance test)
+## 6. Package plan
 
-A user signs in, creates a website, writes an article, uploads an image, sets SEO metadata, previews, publishes. The image passes through AWS processing and the published page uses the CloudFront asset.
+| Package | State |
+| --- | --- |
+| `core` | Exists |
+| `schemas` | Next: Zod for editor document v1, upload requests, SEO |
+| `database` | Postgres adapters, migration runner, generated row types |
+| `storage-s3` | S3-compatible adapter |
+| `media` | Worker logic (Sharp), validation |
+| `editor`, `seo`, `ui`, `blocks`, `themes`, `hooks`, `sdk` | When first consumed |
 
-Ordered steps, each with its own acceptance check:
+## 7. Development log
 
-1. Toolchain unblocked; `pnpm install` works. **Blocked.**
-2. Migration applies; pgTAP tenant-isolation tests pass.
-3. `packages/config`, `schemas`, `database`, `auth`.
-4. `apps/web`: sign-up/in, create org and site (calls `create_organization`, `create_site`).
-5. `packages/editor` plus article create/edit with autosave to `content_revisions`.
-6. CDK stack deployed to a dev AWS account; presign endpoint; Lambda worker with unit tests (duplicate events, corrupt file, SVG with script, wrong magic bytes).
-7. SEO form and `generateMetadata`.
-8. Preview route (signed, non-cached) and `publish_entry`.
-9. Public route reads `content_versions`, renders sanitized HTML, serves image from CloudFront.
-10. Playwright e2e of the whole path.
-
-## 7. Backlog by milestone
-
-**M1 Foundation**: toolchain, workspace, CI (lint/typecheck/test), schema applied + RLS tests, auth (email, Google OAuth, verify, recovery), org/site creation, dashboard shell, Cloudflare deploy proof (`vinext check`, deploy a hello route using Supabase SSR cookies).
-
-**M2 Content**: content types + field editor, entries CRUD, revisions, scheduling job (Supabase cron + `publish_entry`), duplication, archive/restore, relationships, search/filter, preview, publish hooks (webhooks with HMAC), Markdown import/export.
-
-**M3 Media**: CDK stack, presign API, worker (validate, Sharp variants, checksums), status updates, cleanup of abandoned uploads (S3 lifecycle + job), CloudFront with OAC, signed URLs for private media, document metadata, video architecture (MediaConvert).
-
-**M4 SEO**: `@nexus-cms/seo` metadata + JSON-LD validation, sitemap/index, robots, canonical checks, redirect middleware, analyzer, optional GSC/GA/Bing adapters.
-
-**M5 UI**: `ui` package, skeletons, blocks, themes, Fumadocs site.
-
-**M6 Production**: full test matrix, threat-model review, performance budget, self-host + deploy docs, example sites, release.
-
-## 8. Development log
-
-- **2026-11-29**: Inspected environment (section 2). Evaluated vinext and Tiptap vs Lexical via web search (full-page fetches blocked). Wrote ADRs, schema migration, steering, skills, CDK plan. Self-review of the SQL found and fixed two defects: anon could read draft columns via a `content_entries` policy, and the role-rank trigger would have blocked organization bootstrap. No code was executed.
+- **2026-11-29 (1)**: Environment inspection, ADRs 0001-0007, first schema draft, steering and skills.
+- **2026-11-29 (2)**: Owner revised direction to provider independence. Committed prior work on branch `architecture/provider-agnostic-core`. Added Apache-2.0 license. Made schema provider-neutral (own `users` table, `current_user_id()`, no Supabase schemas). Built `@nexus-cms/core`. Typecheck clean, 42 tests pass. Found and fixed two type errors via `tsc`. Added Compose stack, `.env.example`, CI, deployment guide, ADR-0008.

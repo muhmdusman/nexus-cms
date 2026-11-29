@@ -3,21 +3,26 @@ inclusion: always
 ---
 # NEXUS CMS: technology and conventions
 
-Read `PROJECT.md` for status and `docs/adr/` for decisions.
+Read `PROJECT.md` for status and `docs/adr/` for decisions. ADR-0008 (provider independence) governs everything below.
 
-## Fixed stack (change only via a new ADR)
-- Frontend: Next.js, React, strict TypeScript, Tailwind, shadcn/ui + Radix, TanStack Query (server-state only), React Hook Form, Zod, Lucide.
-- Host: Cloudflare Workers (vinext candidate, OpenNext fallback, see ADR-0002). No second app host.
-- Backend: Supabase (Postgres, Auth, Edge Functions, Realtime, RLS, migrations). No Payload, Firebase, Clerk, or custom Express server.
-- Files: AWS S3, SQS, Lambda, CloudFront, MediaConvert, CloudWatch; AWS SDK v3; Sharp; CDK in TypeScript.
-- Editor: Tiptap (ADR-0003).
-- Quality: Vitest, Playwright, ESLint, Prettier, GitHub Actions, Sentry, Fumadocs.
+## Principle
+Business logic depends on ports from `@nexus-cms/core`, never on a provider SDK. Only a composition root names concrete adapters. Local development needs no cloud account.
+
+## Stack
+- App: Next.js, React, strict TypeScript, Tailwind, shadcn/ui + Radix, React Hook Form, Zod, Lucide, TanStack Query for server state only.
+- Baseline runtime: Node server (`next start` / container). Cloudflare Workers is an optional target (vinext or OpenNext, ADR-0002).
+- Database: PostgreSQL 15+ over the wire protocol (`pg`). Supabase is a possible host, not a dependency.
+- Local infra: Docker Compose with Postgres, MinIO, optional ClamAV. Sharp for images. Postgres-backed job queue.
+- Optional adapters: AWS (S3, SQS, GuardDuty, CloudFront, MediaConvert), Cloudflare R2, Supabase Auth, SMTP, Redis.
+- Editor: Tiptap (ADR-0003), MIT extensions only.
+- Quality: `node:test` for dependency-free core, Vitest for app and UI packages, Playwright, ESLint, Prettier, GitHub Actions, Sentry (optional), Fumadocs.
+- License: Apache-2.0. New files need no header; `NOTICE` carries attribution.
 
 ## Conventions
-- pnpm workspaces; packages scoped `@nexus-cms/*`; ESM only.
-- `strict: true`, `noUncheckedIndexedAccess: true`; no `any` without a comment.
-- Validate input with Zod at every boundary (server actions, route handlers, Lambda events, webhooks).
-- Prefer Server Components; add `"use client"` only for interactivity. Never import the editor into public pages.
-- Errors: typed result or typed error classes; no swallowed exceptions; structured JSON logs without PII or secrets.
-- Migrations: new timestamped file in `supabase/migrations/`; never edit applied ones.
+- pnpm workspaces; packages `@nexus-cms/*`; ESM only.
+- `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. No `any` without a comment.
+- New port or adapter: add the interface, the adapter, and run the port's contract suite from `@nexus-cms/core/testing`.
+- Validate input with Zod at every boundary. Errors are typed results or typed error classes; no swallowed exceptions; structured logs without PII or secrets.
+- Migrations: new timestamped file in `database/migrations/`; never edit applied ones.
 - Do not use `"use cache"`, Cache Components, or PPR until ADR-0002 is resolved.
+- Dependencies: add only with a stated reason. The registry may be blocked in some sandboxes; prefer validating in CI over guessing.

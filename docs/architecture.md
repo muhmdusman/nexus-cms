@@ -1,22 +1,48 @@
 # Architecture
 
-Diagrams are Mermaid and render on GitHub.
+Diagrams are Mermaid and render on GitHub. Design rules are in [ADR-0008](adr/0008-provider-independence.md).
 
-## System context
+## Ports and adapters
+
+Business logic depends on the ports only. The composition root picks adapters from environment variables.
 
 ```mermaid
 flowchart LR
-  Browser -->|HTTPS| CF[Cloudflare Worker: Next.js app]
-  CF -->|JWT, RLS| SB[(Supabase Postgres + Auth + Realtime)]
-  CF -->|presign POST| S3Q[(S3 quarantine, private)]
-  Browser -->|direct upload| S3Q
-  S3Q -->|ObjectCreated| SQS[[SQS + DLQ]]
-  SQS --> L[Lambda media worker]
-  L -->|service role: status, variants| SB
-  L --> S3P[(S3 processed, private)]
-  S3P -->|OAC| CFN[CloudFront]
-  Browser -->|public assets| CFN
-  EF[Supabase Edge Functions / cron] --> SB
+  subgraph App[Web app and worker: business logic]
+    BL[Content, media, SEO, auth flows]
+  end
+  BL --> P1[Database port]
+  BL --> P2[AuthProvider port]
+  BL --> P3[ObjectStorage port]
+  BL --> P4[JobQueue port]
+  BL --> P5[MalwareScanner port]
+  BL --> P6[EmailSender port]
+  BL --> P7[AssetDelivery port]
+  BL --> P8[Cache port]
+  P1 --> A1[Postgres via pg: local, managed, Supabase]
+  P2 --> A2[Local password auth / Supabase Auth / OIDC]
+  P3 --> A3[S3 API: MinIO default / AWS S3 / R2]
+  P4 --> A4[Postgres queue default / SQS]
+  P5 --> A5[ClamAV / GuardDuty / Noop dev only]
+  P6 --> A6[Console / SMTP]
+  P7 --> A7[App-served assets / CDN base URL]
+  P8 --> A8[Memory / Redis]
+```
+
+## Local system (default)
+
+```mermaid
+flowchart LR
+  Browser -->|HTTP| Web[Next.js on Node]
+  Web -->|SQL, RLS| PG[(PostgreSQL)]
+  Browser -->|signed PUT| MinIO[(MinIO: quarantine bucket, private)]
+  Web -->|enqueue media.process| PG
+  Worker[Worker process: Sharp] -->|claim jobs| PG
+  Worker -->|read| MinIO
+  Worker -->|scan| Clam[ClamAV, optional]
+  Worker -->|write variants| MinIO2[(MinIO: processed bucket, private)]
+  Web -->|serves assets| MinIO2
+  Browser -->|GET assets| Web
 ```
 
 ## Upload and processing sequence
@@ -24,26 +50,32 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   participant B as Browser
-  participant W as Worker (Next.js)
-  participant DB as Supabase
-  participant Q as S3 quarantine
-  participant S as SQS
-  participant L as Lambda
-  participant P as S3 processed
+  participant W as Web app
+  participant DB as Postgres
+  participant Q as Storage: quarantine
+  participant K as Worker
+  participant S as Scanner
+  participant P as Storage: processed
   B->>W: request upload session
-  W->>DB: insert media_uploads (user JWT, RLS)
+  W->>DB: insert media_uploads (user identity, RLS)
   DB-->>W: allowed or denied
-  W-->>B: presigned POST (15 min, size and type conditions)
+  W-->>B: signed upload target (size and type limits, short expiry)
   B->>Q: upload file
-  Q->>S: ObjectCreated
-  S->>L: message
-  L->>DB: claim job (idempotency key)
-  L->>L: validate, scan, sharp variants
-  L->>P: write all variants
-  L->>DB: variants + status READY (single transaction)
-  B->>W: poll / realtime
-  W-->>B: READY, CDN URL
+  B->>W: upload complete
+  W->>Q: head (size check)
+  W->>DB: enqueue media.process (idempotent key)
+  K->>DB: claim job
+  K->>Q: read file
+  K->>K: validate (magic bytes, size, pixels, SVG)
+  K->>S: scan
+  S-->>K: clean / infected / error
+  K->>P: write variants
+  K->>DB: variants + status READY (one transaction)
+  B->>W: poll status
+  W-->>B: READY, asset URL
 ```
+
+If the verdict is `infected` or `error`, the worker writes nothing to `processed/`, marks the asset `REJECTED` or `FAILED`, and a cleanup job deletes the quarantine object. Storage event sources (S3 events to SQS, MinIO notifications) are optional extra triggers for the same `media.process` job.
 
 ## Publish flow
 
@@ -54,7 +86,7 @@ flowchart TD
   C -- no --> E[error 42501 or 55000]
   C -- yes --> V[content_versions snapshot]
   V --> P[published_version_id updated]
-  P --> RV[on-demand revalidate]
+  P --> RV[revalidate cache tag]
   RV --> Pub[Public page reads snapshot]
 ```
 
@@ -62,6 +94,7 @@ flowchart TD
 
 ```mermaid
 erDiagram
+  users ||--o| profiles : has
   organizations ||--o{ organization_members : has
   organizations ||--o{ sites : owns
   sites ||--o{ site_domains : has
