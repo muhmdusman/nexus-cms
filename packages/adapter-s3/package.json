@@ -1,0 +1,24 @@
+{
+  "name": "@nexus-cms/adapter-s3",
+  "version": "0.0.0",
+  "description": "S3-compatible ObjectStorage adapter for NEXUS CMS (AWS S3, Cloudflare R2, SeaweedFS, ...)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.800.0",
+    "@aws-sdk/s3-request-presigner": "^3.800.0",
+    "@nexus-cms/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.2"
+  }
+}

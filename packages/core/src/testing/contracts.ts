@@ -95,7 +95,7 @@ export function storageContract(name: string, factory: () => Promise<{ storage: 
 
     it("issues an upload target with an expiry", () =>
       withStorage(async (s) => {
-        const t = await s.createUploadTarget({ key: "quarantine/o/u/f.png", contentType: "image/png", maxBytes: 1024, expiresInSeconds: 60 });
+        const t = await s.createUploadTarget({ key: "quarantine/o/u/f.png", contentType: "image/png", sizeBytes: 1024, expiresInSeconds: 60 });
         assert.match(t.url, /^https?:\/\//);
         assert.ok(t.expiresAt.getTime() > Date.now());
       }));

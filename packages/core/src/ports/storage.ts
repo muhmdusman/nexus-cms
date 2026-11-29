@@ -16,8 +16,12 @@ export interface PutOptions {
 export interface UploadTargetRequest {
   key: string;
   contentType: string;
-  /** Hard upper bound; the target must reject larger bodies. */
-  maxBytes: number;
+  /**
+   * Exact size of the upload, declared by the client and re-verified after upload.
+   * Adapters must reject any body of a different size: S3 presigned PUT can sign an exact
+   * Content-Length but cannot express a maximum.
+   */
+  sizeBytes: number;
   expiresInSeconds: number;
 }
 

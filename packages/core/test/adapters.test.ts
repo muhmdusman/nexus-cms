@@ -26,13 +26,13 @@ describe("LocalFsStorage signed uploads", () => {
   };
   const paramsFrom = (url: string): UploadParams => {
     const q = new URL(url).searchParams;
-    return { key: q.get("key")!, contentType: q.get("ct")!, maxBytes: Number(q.get("max")), exp: Number(q.get("exp")), sig: q.get("sig")! };
+    return { key: q.get("key")!, contentType: q.get("ct")!, sizeBytes: Number(q.get("size")), exp: Number(q.get("exp")), sig: q.get("sig")! };
   };
 
   it("accepts a valid upload and stores it under quarantine", async () => {
     const { storage, cleanup } = await setup();
     try {
-      const t = await storage.createUploadTarget({ key: "quarantine/o/u/a.png", contentType: "image/png", maxBytes: 10, expiresInSeconds: 60 });
+      const t = await storage.createUploadTarget({ key: "quarantine/o/u/a.png", contentType: "image/png", sizeBytes: 5, expiresInSeconds: 60 });
       const r = await storage.acceptUpload(paramsFrom(t.url), enc("12345"), "image/png");
       assert.ok(r.ok);
       assert.equal((await storage.head("quarantine/o/u/a.png"))?.size, 5);
@@ -45,20 +45,21 @@ describe("LocalFsStorage signed uploads", () => {
     let now = new Date("2026-01-01T00:00:00Z");
     const { storage, dir, cleanup } = await setup(() => now);
     try {
-      const t = await storage.createUploadTarget({ key: "quarantine/o/u/a.png", contentType: "image/png", maxBytes: 4, expiresInSeconds: 60 });
+      const t = await storage.createUploadTarget({ key: "quarantine/o/u/a.png", contentType: "image/png", sizeBytes: 4, expiresInSeconds: 60 });
       const p = paramsFrom(t.url);
       const code = async (params: UploadParams, body: string, ct: string) => {
         const r = await storage.acceptUpload(params, enc(body), ct);
         return r.ok ? "ok" : r.error.code;
       };
-      assert.equal(await code({ ...p, key: "quarantine/o/u/other.png" }, "1", "image/png"), "bad_signature");
-      assert.equal(await code({ ...p, maxBytes: 1_000_000 }, "1", "image/png"), "bad_signature");
-      assert.equal(await code({ ...p, sig: "zz" }, "1", "image/png"), "bad_signature");
-      assert.equal(await code(p, "12345", "image/png"), "too_large");
-      assert.equal(await code(p, "1", "text/html"), "content_type_mismatch");
-      assert.equal(await code({ ...p, key: "../x" }, "1", "image/png"), "invalid_key");
+      assert.equal(await code({ ...p, key: "quarantine/o/u/other.png" }, "1234", "image/png"), "bad_signature");
+      assert.equal(await code({ ...p, sizeBytes: 1_000_000 }, "1234", "image/png"), "bad_signature");
+      assert.equal(await code({ ...p, sig: "zz" }, "1234", "image/png"), "bad_signature");
+      assert.equal(await code(p, "12345", "image/png"), "size_mismatch");
+      assert.equal(await code(p, "12", "image/png"), "size_mismatch", "smaller bodies are rejected too: the size is exact");
+      assert.equal(await code(p, "1234", "text/html"), "content_type_mismatch");
+      assert.equal(await code({ ...p, key: "../x" }, "1234", "image/png"), "invalid_key");
       now = new Date(now.getTime() + 61_000);
-      assert.equal(await code(p, "1", "image/png"), "expired");
+      assert.equal(await code(p, "1234", "image/png"), "expired");
       assert.deepEqual(await readdir(dir).then((e) => e.sort()), [], "nothing is written on rejection");
     } finally {
       await cleanup();
@@ -68,9 +69,9 @@ describe("LocalFsStorage signed uploads", () => {
   it("refuses to issue upload targets outside quarantine, and refuses a signed key outside it", async () => {
     const { storage, cleanup } = await setup();
     try {
-      await assert.rejects(storage.createUploadTarget({ key: "processed/o/s/m/original/a.png", contentType: "image/png", maxBytes: 1, expiresInSeconds: 60 }));
+      await assert.rejects(storage.createUploadTarget({ key: "processed/o/s/m/original/a.png", contentType: "image/png", sizeBytes: 1, expiresInSeconds: 60 }));
       const open = new LocalFsStorage({ rootDir: tmpdir(), publicBaseUrl: "http://x", signingSecret: SECRET, uploadPrefix: "" });
-      const t = await open.createUploadTarget({ key: "processed/a/b", contentType: "image/png", maxBytes: 1, expiresInSeconds: 60 });
+      const t = await open.createUploadTarget({ key: "processed/a/b", contentType: "image/png", sizeBytes: 1, expiresInSeconds: 60 });
       const r = await storage.acceptUpload(paramsFrom(t.url), enc("1"), "image/png");
       assert.ok(!r.ok); // same secret, valid signature, but this instance only allows quarantine/
       assert.equal(r.error.code, "forbidden_prefix");

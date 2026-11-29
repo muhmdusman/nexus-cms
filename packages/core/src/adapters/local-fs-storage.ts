@@ -26,13 +26,13 @@ export interface LocalFsStorageOptions {
 export interface UploadParams {
   key: string;
   contentType: string;
-  maxBytes: number;
+  sizeBytes: number;
   /** Expiry, seconds since epoch. */
   exp: number;
   sig: string;
 }
 
-export type UploadRejection = "bad_signature" | "expired" | "too_large" | "content_type_mismatch" | "forbidden_prefix" | "invalid_key";
+export type UploadRejection = "bad_signature" | "expired" | "size_mismatch" | "content_type_mismatch" | "forbidden_prefix" | "invalid_key";
 
 /**
  * Filesystem-backed ObjectStorage for tests and the zero-dependency fallback.
@@ -140,13 +140,13 @@ export class LocalFsStorage implements ObjectStorage {
   async createUploadTarget(request: UploadTargetRequest): Promise<UploadTarget> {
     assertSafeKey(request.key);
     if (!request.key.startsWith(this.#opts.uploadPrefix)) throw new Error(`Uploads are only allowed under ${this.#opts.uploadPrefix}`);
-    if (!Number.isInteger(request.maxBytes) || request.maxBytes <= 0) throw new Error("maxBytes must be a positive integer");
+    if (!Number.isInteger(request.sizeBytes) || request.sizeBytes <= 0) throw new Error("sizeBytes must be a positive integer");
     const expiresAt = new Date(this.#opts.now().getTime() + request.expiresInSeconds * 1000);
     const exp = Math.floor(expiresAt.getTime() / 1000);
     const params: UploadParams = {
       key: request.key,
       contentType: request.contentType,
-      maxBytes: request.maxBytes,
+      sizeBytes: request.sizeBytes,
       exp,
       sig: "",
     };
@@ -154,7 +154,7 @@ export class LocalFsStorage implements ObjectStorage {
     const query = new URLSearchParams({
       key: params.key,
       ct: params.contentType,
-      max: String(params.maxBytes),
+      size: String(params.sizeBytes),
       exp: String(params.exp),
       sig: params.sig,
     });
@@ -179,7 +179,7 @@ export class LocalFsStorage implements ObjectStorage {
     if (!this.#verify(params)) return err("bad_signature", "Invalid upload signature");
     if (params.exp * 1000 <= this.#opts.now().getTime()) return err("expired", "Upload URL expired");
     if (!params.key.startsWith(this.#opts.uploadPrefix)) return err("forbidden_prefix", "Key not allowed");
-    if (body.byteLength > params.maxBytes) return err("too_large", "Body exceeds the signed limit");
+    if (body.byteLength !== params.sizeBytes) return err("size_mismatch", "Body size differs from the signed size");
     if (requestContentType.split(";")[0]?.trim().toLowerCase() !== params.contentType.toLowerCase()) {
       return err("content_type_mismatch", "Content-Type does not match the signed value");
     }
@@ -189,9 +189,9 @@ export class LocalFsStorage implements ObjectStorage {
     return ok(info);
   }
 
-  #sign(p: Pick<UploadParams, "key" | "contentType" | "maxBytes" | "exp">): string {
+  #sign(p: Pick<UploadParams, "key" | "contentType" | "sizeBytes" | "exp">): string {
     return createHmac("sha256", this.#opts.signingSecret)
-      .update(`${p.key}\n${p.contentType}\n${p.maxBytes}\n${p.exp}`)
+      .update(`${p.key}\n${p.contentType}\n${p.sizeBytes}\n${p.exp}`)
       .digest("hex");
   }
 

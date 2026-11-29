@@ -62,6 +62,11 @@ jobs:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
         run: pnpm --filter @nexus-cms/adapter-postgres test
+      - name: S3 adapter contract tests (real S3-compatible server)
+        env:
+          S3_ENDPOINT: http://127.0.0.1:8333
+          NEXUS_REQUIRE_S3: "1"
+        run: pnpm --filter @nexus-cms/adapter-s3 test
       - name: Anonymous requests to buckets are denied
         run: |
           for b in nexus-quarantine nexus-processed; do
