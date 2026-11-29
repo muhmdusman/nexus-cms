@@ -140,6 +140,7 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait postgres s3
           docker compose run --rm s3-init
+          docker compose --profile mail up -d mailpit
           pnpm db:migrate
       - name: Build the web app
         run: |
@@ -149,6 +150,7 @@ jobs:
         run: |
           set -a; . ./.env.example; set +a
           mkdir -p logs
+          export EMAIL_DRIVER=smtp SMTP_URL=smtp://127.0.0.1:1025
           nohup node apps/worker/src/main.ts > logs/worker.log 2>&1 &
           nohup pnpm --filter @nexus-cms/web start > logs/web.log 2>&1 &
           for i in $(seq 1 60); do
@@ -158,7 +160,9 @@ jobs:
           curl -fsS http://localhost:3000/api/health
       - name: Install browser
         run: pnpm --filter @nexus-cms/web exec playwright install --with-deps chromium
-      - name: Run the acceptance test
+      - name: Run the browser tests (acceptance flow, members and invitations, password reset)
+        env:
+          MAILPIT_API_URL: http://127.0.0.1:8025
         run: |
           set -a; . ./.env.example; set +a
           pnpm --filter @nexus-cms/web e2e
