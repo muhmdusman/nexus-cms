@@ -27,7 +27,7 @@ export function MediaUploader({
     if (!files) return;
     for (const file of Array.from(files)) {
       const key = `${file.name}-${crypto.randomUUID()}`;
-      setItems((cur) => [{ key, name: file.name, state: "uploading" }, ...cur].slice(0, 8));
+      setItems((cur) => [{ key, name: file.name, state: "uploading" as const }, ...cur].slice(0, 8));
       try {
         const { assetId } = await uploadImage(siteId, file, (phase) => patch(key, { state: phase }));
         patch(key, { state: "ready" });

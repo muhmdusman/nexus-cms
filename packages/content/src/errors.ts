@@ -1,11 +1,9 @@
-import { err, type Result } from "@nexus-cms/core";
 import type { ContentError, ContentErrorCode } from "./types.ts";
 
-export type ContentResult<T> = Result<T, ContentErrorCode>;
+export type ContentResult<T> = { ok: true; value: T } | { ok: false; error: ContentError };
 
 export function fail(code: ContentErrorCode, message: string, details?: string[]): { ok: false; error: ContentError } {
-  const e = err(code, message);
-  return details ? { ok: false, error: { ...e.error, details } } : e;
+  return { ok: false, error: details ? { code, message, details } : { code, message } };
 }
 
 export function pgCode(e: unknown): string | undefined {
