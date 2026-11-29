@@ -33,6 +33,7 @@ jobs:
       - run: pnpm --filter @nexus-cms/core test
       - run: pnpm --filter @nexus-cms/media test
       - run: pnpm --filter @nexus-cms/editor test
+      - run: pnpm --filter @nexus-cms/content test
 
   local-stack:
     name: Local stack (Postgres + S3 server + migrations + DB tests)
@@ -74,6 +75,11 @@ jobs:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
         run: pnpm --filter @nexus-cms/media test
+      - name: Content services (real database)
+        env:
+          DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
+          NEXUS_REQUIRE_DB: "1"
+        run: pnpm --filter @nexus-cms/content test
       - name: S3 adapter contract tests (real S3-compatible server)
         env:
           S3_ENDPOINT: http://127.0.0.1:8333

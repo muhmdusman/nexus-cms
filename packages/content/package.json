@@ -1,0 +1,27 @@
+{
+  "name": "@nexus-cms/content",
+  "version": "0.0.0",
+  "description": "Content services for NEXUS CMS: organizations, sites, articles, publishing, public reads",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nexus-cms/core": "workspace:*",
+    "@nexus-cms/editor": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@nexus-cms/adapter-postgres": "workspace:*",
+    "@types/node": "^22.18.0",
+    "@types/pg": "^8.11.0",
+    "pg": "^8.13.0",
+    "typescript": "~5.9.2"
+  }
+}

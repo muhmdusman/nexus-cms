@@ -273,6 +273,44 @@ begin
   perform t.expect_error(format('insert into public.content_revisions (entry_id, site_id, organization_id, revision_number, title, fields) values (%L, %L, %L, 99, %L, %L)', t.get('entry'), t.get('site_a'), t.get('org_a'), 'x', '{}'), '42501', 'contributor cannot add revisions to someone else''s entry');
 end $$;
 
+-- ---------------------------------------------------------------- cross-tenant media references (migration 0004)
+do $$
+declare b uuid := '00000000-0000-0000-0000-00000000000b';
+        asset_a uuid; b_type uuid; b_entry uuid;
+begin
+  perform t.as_super();
+  select id into asset_a from public.media_assets where site_id = t.get('site_a') limit 1;
+  select id into b_type from public.content_types where site_id = t.get('site_b') and key = 'post';
+  insert into public.content_entries (site_id, organization_id, content_type_id, slug, title, created_by)
+    values (t.get('site_b'), t.get('org_b'), b_type, 'b-entry', 'B entry', b) returning id into b_entry;
+
+  perform t.as_user(b);
+  perform t.expect_error(
+    format('insert into public.media_usage (asset_id, entry_id, site_id, organization_id, field_path) values (%L, %L, %L, %L, %L)', asset_a, b_entry, t.get('site_b'), t.get('org_b'), 'body'),
+    '23503', 'an entry cannot reference another site''s media asset');
+  perform t.as_super();
+  perform t.expect_error(
+    format('update public.content_entries set featured_media_id = %L where id = %L', asset_a, b_entry),
+    '23503', 'featured media must belong to the same site');
+end $$;
+
+-- ---------------------------------------------------------------- unpublish permission (migration 0004)
+do $$
+declare d uuid := '00000000-0000-0000-0000-00000000000d';
+        d_entry uuid;
+begin
+  perform t.as_super();
+  select id into d_entry from public.content_entries where slug = 'draft-d';
+  -- Simulate a published entry owned by the contributor (they cannot publish it themselves).
+  perform set_config('nexus.publishing', 'on', true);
+  update public.content_entries set status = 'published', published_at = now() where id = d_entry;
+  perform set_config('nexus.publishing', 'off', true);
+  perform t.as_user(d);
+  perform t.expect_error(format('update public.content_entries set status = %L where id = %L', 'draft', d_entry), '42501', 'contributor cannot unpublish even their own entry');
+  perform t.as_super();
+  update public.content_entries set status = 'draft', published_at = null where id = d_entry;
+end $$;
+
 -- ---------------------------------------------------------------- public reads and public media
 do $$
 declare c uuid := '00000000-0000-0000-0000-00000000000c';
