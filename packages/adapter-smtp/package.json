@@ -1,0 +1,22 @@
+{
+  "name": "@nexus-cms/adapter-smtp",
+  "version": "0.0.0",
+  "description": "SMTP EmailSender adapter for NEXUS CMS",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nexus-cms/core": "workspace:*",
+    "nodemailer": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "@types/nodemailer": "^7.0.0",
+    "typescript": "~5.9.2"
+  }
+}

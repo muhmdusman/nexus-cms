@@ -21,7 +21,11 @@ Provider-independent (ADR-0008). Local default: PostgreSQL, an S3-compatible sto
 | Editor document model | 36 tests: XSS vectors, link protocols, limits, Tiptap schema equals the allow-list |
 | Content services | 14 tests on Postgres: autosave conflicts, revisions, SEO, media usage, publish snapshots, tenant isolation |
 | SEO package | 11 tests: metadata, JSON-LD validity and script-safe serialization, sitemap, robots |
-| Configuration guards | 7 tests: production refuses example secrets, noop scanner, local files, plain HTTP, unverified email |
+| Configuration guards | 8 tests: production refuses example secrets, noop scanner, local files, plain HTTP, unverified email, console email |
+| Migration runner | 8 tests on throwaway databases: ordering, idempotency, edited-file detection, missing file, rollback, concurrency, real migrations on an empty database |
+| SMTP adapter | 4 tests against real Mailpit, including header-injection attempts |
+| Members and invitations | 6 service tests on Postgres plus SQL tests for last-admin protection and rank rules; browser test: invite, accept via the emailed link (through sign-up), role change, removal, link reuse |
+| Password reset | Browser test through real SMTP: single-use link, old sessions ended, old password refused |
 
 Not verified: running `pnpm dev` on a developer laptop (CI runs the production build and the containers), Windows and macOS, real browsers other than Chromium, load and performance, accessibility audit beyond semantic markup.
 
@@ -38,8 +42,8 @@ ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
 | --- | --- |
 | Rate limiting is per process | Add a Redis cache adapter before running several web instances. |
 | No Content-Security-Policy with nonces | Hardening headers exist; strict CSP needs a proxy/middleware step. |
-| Email is console-only | SMTP adapter needed for real verification mails. |
-| Google OAuth, invitations UI, member management UI | Schema and functions exist; no UI or OAuth flow. |
+| Google OAuth | Not implemented. |
+| Site-level role assignments | Schema supports them; the UI assigns organization roles only. |
 | Editor | No tables, callouts, slash menu, drag handles, Markdown import/export, video or embeds yet. |
 | Scheduled publishing | Schema exists; no scheduler job. |
 | Published pages are rendered per request | ISR and tag revalidation planned; interacts with the Cloudflare decision. |
@@ -50,7 +54,7 @@ ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
 
 ## 5. Roadmap
 
-1. **Hardening**: SMTP adapter, CSP, shared rate limiting, Google OAuth, invitations UI.
+1. **Hardening**: CSP with nonces, shared rate limiting (Redis adapter), Google OAuth, site-level roles UI.
 2. **Editor**: slash menu, tables, callouts, Markdown import and export, drag and drop, embeds.
 3. **Content engine**: custom content types and fields UI, relationships, scheduling, search, redirects manager, sitemap index.
 4. **UI ecosystem**: extract `@nexus-cms/ui`, skeletons, block library, themes, Fumadocs site.
@@ -62,3 +66,4 @@ ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
 - **2026-11-29 (1)**: Environment inspection, ADRs, first schema draft.
 - **2026-11-29 (2)**: Provider-independence rework: Apache-2.0, provider-neutral schema, `@nexus-cms/core` ports and adapters with contract tests.
 - **2026-11-29 (3)**: Used GitHub Actions as the execution environment (the authoring sandbox cannot install packages or run services). Built and verified: SQL security tests, Postgres and S3 adapters, media pipeline, editor and content packages, Next.js app, worker, Docker images, Playwright acceptance flow, real ClamAV. Bugs found by real execution rather than review: citext broken by a blanket function revoke; SeaweedFS unable to store real objects with default volume sizing; React server actions rejecting ProseMirror's null-prototype attrs; `NODE_ENV` in `.env.example` breaking `next build`; corepack selecting pnpm 12 for `pnpm@10`.
+- **2026-11-29 (4)**: Merged the first PR. Migration runner (found and tested edited-file detection), SMTP adapter, member management and invitations with migration 0005 (last-admin protection, rank rules, accepting an invitation verifies the mailbox). New bugs found by running it: Next's route announcer is also `role=alert` (selector), React 19 wipes the email field after a failed action (fixed by echoing non-secret values).

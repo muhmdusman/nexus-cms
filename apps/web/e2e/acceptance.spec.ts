@@ -89,6 +89,9 @@ test("a user can sign up, create a website, write an article with an image, set 
     const body = page.getByTestId("editor-body");
     await body.click();
     await page.getByTestId("tool-h2").click();
+    // Wait for the editor to report the heading tool active and to hold focus before typing.
+    await expect(page.getByTestId("tool-h2")).toHaveAttribute("aria-pressed", "true");
+    await expect(body).toBeFocused();
     await page.keyboard.type("Why this works");
     await page.keyboard.press("Enter");
     await page.keyboard.type("This is the body of the first article, written in the editor.");
