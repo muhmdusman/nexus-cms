@@ -4,6 +4,13 @@ const bool = z.enum(["true", "false", "1", "0"]).transform((v) => v === "true" |
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /**
+   * Deployment tier. Production rules (no example secrets, no scanner bypass, https, verified email) apply when
+   * this is "production". Defaults to "production" whenever NODE_ENV=production, so a normal deployment is
+   * protected without any extra setting. Set NEXUS_ENV=development explicitly to run a production build against
+   * local development services (CI end-to-end tests, evaluating on a laptop).
+   */
+  NEXUS_ENV: z.enum(["development", "production"]).optional(),
   NEXUS_APP_URL: z.string().url(),
   NEXUS_SIGNING_SECRET: z.string().min(32, "NEXUS_SIGNING_SECRET must be at least 32 characters (openssl rand -hex 32)"),
   NEXUS_SECRETS_KEY: z.string().regex(/^[0-9a-f]{64}$/i, "NEXUS_SECRETS_KEY must be 64 hex characters (openssl rand -hex 32)"),
@@ -39,7 +46,7 @@ const schema = z.object({
   MAX_UPLOAD_BYTES: z.coerce.number().int().min(1024).default(25 * 1024 * 1024),
 });
 
-export type NexusConfig = z.infer<typeof schema>;
+export type NexusConfig = Omit<z.infer<typeof schema>, "NEXUS_ENV"> & { NEXUS_ENV: "development" | "production" };
 
 /** Values shipped in `.env.example`. They are public, so a production deployment must replace them. */
 const PLACEHOLDER_CHECKS: Array<[keyof NexusConfig, (v: string) => boolean, string]> = [
@@ -61,13 +68,13 @@ export class ConfigError extends Error {
 export function loadConfig(env: Record<string, string | undefined>): NexusConfig {
   const parsed = schema.safeParse(env);
   if (!parsed.success) throw new ConfigError(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
-  const cfg = parsed.data;
+  const cfg: NexusConfig = { ...parsed.data, NEXUS_ENV: parsed.data.NEXUS_ENV ?? (parsed.data.NODE_ENV === "production" ? "production" : "development") };
   const problems: string[] = [];
 
   if (cfg.STORAGE_DRIVER === "s3" && (!cfg.S3_ACCESS_KEY_ID || !cfg.S3_SECRET_ACCESS_KEY)) {
     problems.push("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required when STORAGE_DRIVER=s3");
   }
-  if (cfg.NODE_ENV === "production") {
+  if (cfg.NEXUS_ENV === "production") {
     for (const [key, isPlaceholder, message] of PLACEHOLDER_CHECKS) {
       const v = cfg[key];
       if (typeof v === "string" && isPlaceholder(v)) problems.push(`${message}; generate your own for production`);

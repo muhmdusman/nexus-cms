@@ -79,7 +79,7 @@ export function createContainer(config: NexusConfig): Container {
   const scanner: MalwareScanner =
     config.SCANNER_DRIVER === "clamav"
       ? new ClamAvScanner({ host: config.CLAMAV_HOST, port: config.CLAMAV_PORT, maxBytes: config.MAX_UPLOAD_BYTES })
-      : new NoopScanner({ iUnderstandThisDoesNotScan: true }, { NODE_ENV: config.NODE_ENV });
+      : new NoopScanner({ iUnderstandThisDoesNotScan: true }, { NODE_ENV: config.NEXUS_ENV });
   const delivery = new LocalAssetDelivery({ publicBaseUrl: config.NEXUS_APP_URL, signingSecret: config.NEXUS_SIGNING_SECRET });
 
   return {

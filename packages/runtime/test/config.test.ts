@@ -69,6 +69,15 @@ describe("loadConfig", () => {
     assert.match(problems({ ...prod, S3_SECRET_ACCESS_KEY: "nexusdev-secret-key" }), /S3_SECRET_ACCESS_KEY is the example/);
   });
 
+  it("derives the tier from NODE_ENV, and NEXUS_ENV=development explicitly relaxes production rules", () => {
+    assert.equal(loadConfig(dev).NEXUS_ENV, "development");
+    assert.equal(loadConfig(prod).NEXUS_ENV, "production");
+    // A production build run against local services (CI, evaluation): placeholders allowed only when asked for.
+    const relaxed = loadConfig({ ...dev, NODE_ENV: "production", NEXUS_ENV: "development" });
+    assert.equal(relaxed.NEXUS_ENV, "development");
+    assert.match(problems({ ...dev, NODE_ENV: "production" }), /example/, "without NEXUS_ENV, NODE_ENV=production enforces the rules");
+  });
+
   it("refuses unsafe production settings: no scanner, local files, plain HTTP", () => {
     assert.match(problems({ ...prod, SCANNER_DRIVER: "noop" }), /scans nothing/);
     assert.match(problems({ ...prod, STORAGE_DRIVER: "local-fs" }), /development/);
