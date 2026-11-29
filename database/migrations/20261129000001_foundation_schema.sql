@@ -1080,7 +1080,10 @@ begin
 end $$;
 
 -- Lock down who may call RPCs.
-revoke execute on all functions in schema public from public, anon;
+-- Revoke only NEXUS's own functions. A blanket "all functions in schema public" would also strip
+-- extension functions that live there (citext, pg_trgm) and break every query that touches them.
+revoke execute on function public.create_organization(text, text), public.create_site(uuid, text, text),
+  public.publish_entry(uuid, text), public.accept_invitation(text), public.resolve_site(text) from public, anon;
 grant execute on function public.create_organization(text, text) to authenticated;
 grant execute on function public.create_site(uuid, text, text) to authenticated;
 grant execute on function public.publish_entry(uuid, text) to authenticated;

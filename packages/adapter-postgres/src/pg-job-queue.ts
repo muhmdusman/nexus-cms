@@ -88,7 +88,7 @@ export class PostgresJobQueue implements JobQueue {
         `update public.background_jobs
             set last_error = $2,
                 lease_until = null,
-                status = case when $3::boolean or attempts >= max_attempts then 'dead' else 'queued' end,
+                status = case when $3::boolean or attempts >= max_attempts then 'dead'::public.job_status else 'queued'::public.job_status end,
                 run_at = case when $3::boolean or attempts >= max_attempts then run_at else $4 end
           where id = $1 and status = 'running'`,
         [jobId, error, options.permanent === true, retryAt],

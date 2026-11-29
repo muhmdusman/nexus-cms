@@ -92,7 +92,14 @@ begin
   perform t.eq((select count(*) from public.content_types where site_id = t.get('site_a')), 6, 'create_site seeds six built-in content types');
   perform t.eq((select count(*) from public.organizations), 1, 'A sees only their own organization');
 
+  -- Regression: extension types (citext) and operators must stay usable by user-facing roles.
+  perform t.eq((select count(*) from public.organizations where slug = 'org-a'), 1, 'A can filter on a citext column');
+  perform t.as_anon();
+  perform t.eq((select count(*) from public.resolve_site('nothing.example.com')), 0, 'resolve_site works for anon');
+  perform t.expect_error('select public.create_organization(''x'', ''xx'')', '42501', 'anon cannot call create_organization');
+
   perform t.as_user(b);
+  perform t.eq((select count(*) from public.organizations where slug = 'org-a'), 0, 'B filtering by org A slug finds nothing');
   perform t.eq((select count(*) from public.organizations where id = t.get('org_a')), 0, 'B cannot see org A');
   perform t.eq((select count(*) from public.sites where id = t.get('site_a')), 0, 'B cannot see site A');
   perform t.eq((select count(*) from public.content_types where site_id = t.get('site_a')), 0, 'B cannot see site A content types');
