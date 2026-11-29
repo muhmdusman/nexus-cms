@@ -1,0 +1,8 @@
+NEXUS CMS
+Copyright 2026 The NEXUS CMS Contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party software is distributed under its own licenses. Direct dependencies
+and their licenses are listed in THIRD_PARTY_NOTICES.md once dependencies are
+installed (generated from the lockfile).
