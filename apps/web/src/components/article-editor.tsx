@@ -74,7 +74,9 @@ export function ArticleEditor({ article, media: initialMedia, publicBase, previe
     immediatelyRender: false,
     editorProps: { attributes: { class: "prose prose-neutral max-w-none focus:outline-none", "aria-label": "Article body", "data-testid": "editor-body" } },
     onUpdate: ({ editor: e }) => {
-      doc.current = { version: 1, type: "doc", content: (e.getJSON().content ?? []) as Document["content"] };
+      // ProseMirror builds node attrs as null-prototype objects, which React's server-action encoder does not
+      // treat as plain data. A JSON round trip yields ordinary objects (and drops anything not serializable).
+      doc.current = JSON.parse(JSON.stringify({ version: 1, type: "doc", content: e.getJSON().content ?? [] })) as Document;
       setDocRev((r) => r + 1);
     },
   });
