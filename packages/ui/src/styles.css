@@ -1,0 +1,125 @@
+/*
+ * @nexus-cms/ui design tokens and Tailwind CSS v4 theme mapping.
+ *
+ * Usage in the app stylesheet:
+ *   @import "tailwindcss";
+ *   @import "@nexus-cms/ui/styles.css";
+ *   @source "../../../packages/ui/src";
+ */
+
+/* Dark mode follows the `dark` class on <html> (set by ThemeProvider / themeInitScript). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --nx-bg: #ffffff;
+  --nx-fg: #0f172a;
+  --nx-muted: #f1f5f9;
+  --nx-muted-fg: #475569;
+  --nx-surface: #ffffff;
+  --nx-surface-2: #f8fafc;
+  --nx-border: #e2e8f0;
+  --nx-primary: #1d4ed8;
+  --nx-primary-fg: #ffffff;
+  --nx-danger: #b91c1c;
+  --nx-danger-fg: #ffffff;
+  --nx-success: #166534;
+  --nx-warning: #92400e;
+  --nx-ring: #2563eb;
+  --nx-radius: 0.5rem;
+  color-scheme: light;
+}
+
+.dark {
+  --nx-bg: #0b1120;
+  --nx-fg: #e2e8f0;
+  --nx-muted: #1e293b;
+  --nx-muted-fg: #94a3b8;
+  --nx-surface: #111827;
+  --nx-surface-2: #1f2937;
+  --nx-border: #334155;
+  --nx-primary: #60a5fa;
+  --nx-primary-fg: #0b1120;
+  --nx-danger: #f87171;
+  --nx-danger-fg: #0b1120;
+  --nx-success: #4ade80;
+  --nx-warning: #fbbf24;
+  --nx-ring: #93c5fd;
+  --nx-radius: 0.5rem;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--nx-bg);
+  --color-fg: var(--nx-fg);
+  --color-muted: var(--nx-muted);
+  --color-muted-fg: var(--nx-muted-fg);
+  --color-surface: var(--nx-surface);
+  --color-surface-2: var(--nx-surface-2);
+  --color-border: var(--nx-border);
+  --color-primary: var(--nx-primary);
+  --color-primary-fg: var(--nx-primary-fg);
+  --color-danger: var(--nx-danger);
+  --color-danger-fg: var(--nx-danger-fg);
+  --color-success: var(--nx-success);
+  --color-warning: var(--nx-warning);
+  --color-ring: var(--nx-ring);
+
+  --radius-sm: calc(var(--nx-radius) - 4px);
+  --radius-md: calc(var(--nx-radius) - 2px);
+  --radius-lg: var(--nx-radius);
+  --radius-xl: calc(var(--nx-radius) + 4px);
+
+  --animate-nx-fade-in: nx-fade-in 150ms ease-out;
+  --animate-nx-zoom-in: nx-zoom-in 150ms ease-out;
+  --animate-nx-slide-in: nx-slide-in 200ms ease-out;
+}
+
+@keyframes nx-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes nx-zoom-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes nx-slide-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nx-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@layer base {
+  body {
+    background-color: var(--nx-bg);
+    color: var(--nx-fg);
+  }
+}
+
+@layer components {
+  .nx-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--nx-muted);
+  }
+
+  .nx-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--nx-surface) 55%, transparent), transparent);
+    animation: nx-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
