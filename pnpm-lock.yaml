@@ -10,6 +10,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@next/env':
+        specifier: ^16.4.6
+        version: 16.4.6
       '@nexus-cms/content':
         specifier: workspace:*
         version: link:../../packages/content

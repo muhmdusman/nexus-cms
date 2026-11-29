@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - uses: actions/upload-artifact@v4
         with:
           name: pnpm-lock
@@ -65,7 +65,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Postgres adapter contract tests (real database)
         env:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
@@ -119,7 +119,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Start local infrastructure
         run: |
           cp .env.example .env
@@ -171,7 +171,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Start ClamAV (downloads virus signatures on first start)
         run: |
           cp .env.example .env
@@ -200,7 +200,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Build images and start the stack
         run: |
           cp .env.example .env
