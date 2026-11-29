@@ -23,6 +23,21 @@ async function signUp(page: Page, email: string): Promise<void> {
   await page.waitForURL("**/dashboard");
 }
 
+/** Waits until autosave has stored everything. If saving fails, fails with the message the user would see. */
+async function waitUntilSaved(page: Page): Promise<void> {
+  const state = page.getByTestId("save-state");
+  await expect
+    .poll(
+      async () => {
+        const s = await state.getAttribute("data-state");
+        if (s === "error" || s === "conflict") throw new Error(`autosave failed (${s}): ${await page.getByTestId("save-error").textContent()}`);
+        return s;
+      },
+      { timeout: 25_000 },
+    )
+    .toBe("saved");
+}
+
 async function imageLoaded(page: Page, selector: string): Promise<boolean> {
   return page.locator(selector).first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
 }
@@ -101,7 +116,7 @@ test("a user can sign up, create a website, write an article with an image, set 
     await page.getByTestId("seo-title").fill(seoTitle);
     await page.getByTestId("seo-description").fill(seoDescription);
     await page.waitForTimeout(1600);
-    await expect(page.getByTestId("save-state")).toHaveAttribute("data-state", "saved", { timeout: 20_000 });
+    await waitUntilSaved(page);
     await page.screenshot({ path: `${SHOTS}/03-editor.png`, fullPage: true });
   });
 

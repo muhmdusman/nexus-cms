@@ -237,7 +237,7 @@ export function ArticleEditor({ article, media: initialMedia, publicBase, previe
           </div>
           {saveError ? (
             <Alert kind="error">
-              {saveError}
+              <span data-testid="save-error">{saveError}</span>
               {saveState === "conflict" ? (
                 <>
                   {" "}
