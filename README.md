@@ -1,31 +1,78 @@
 # NEXUS CMS
 
-Open-source, developer-first, SEO-first content management system. Runs locally on PostgreSQL and an S3-compatible server (SeaweedFS) with no cloud account, and deploys to Docker, a VPS, Cloudflare, AWS, or Supabase-backed infrastructure through provider interfaces.
+Open-source, developer-first, SEO-first content management system. It runs on your own machine with PostgreSQL and an S3-compatible store, needs no cloud account, and deploys to Docker, a VPS, Cloudflare, AWS or Supabase-backed infrastructure through provider interfaces (ports and adapters, see [ADR-0008](docs/adr/0008-provider-independence.md)).
 
-**Status: foundation. There is no runnable application yet.** [PROJECT.md](PROJECT.md) lists exactly what is verified and what is not.
+**Status: early but working end to end.** You can create an account, a website and an article, upload an image that is validated, scanned and processed, preview the draft, and publish it. [PROJECT.md](PROJECT.md) says exactly what is verified and what is not.
 
-## What works today
-`@nexus-cms/core` provides the provider ports and local adapters, with a contract test suite per port.
+## Quick start
+
+Requirements: Node.js 22.18+, [pnpm](https://pnpm.io) (`corepack enable` selects the pinned version), Docker.
 
 ```sh
-cd packages/core
-node --test "test/**/*.test.ts"     # Node 22.18+, no install needed
+git clone https://github.com/muhmdusman/nexus-cms.git && cd nexus-cms
+corepack enable
+pnpm install
+cp .env.example .env          # local development defaults, no accounts or keys needed
+pnpm infra:up                 # PostgreSQL + S3-compatible storage (SeaweedFS), buckets created
+pnpm dev                      # web app on http://localhost:3000
+pnpm worker                   # second terminal: processes uploaded images
 ```
 
-## Planned local workflow (not yet functional end to end)
+Open http://localhost:3000, create an account (email verification is off in development, and emails print to the server log), then follow the prompts: organization, website, article.
+
+Optional services:
+
 ```sh
-cp .env.example .env
-pnpm install
-pnpm infra:up        # Postgres + S3-compatible storage (add: docker compose --profile clamav up -d)
-# then start the web app and worker (scripts arrive with apps/web)
+docker compose --profile clamav up -d clamav   # malware scanning; then set SCANNER_DRIVER=clamav in .env
+docker compose --profile app up -d --build     # run web + worker in containers instead of pnpm dev
+```
+
+The first start of an empty database applies everything in `database/migrations`. After pulling new migrations, run `pnpm db:reset` (this deletes local data; a non-destructive migration runner is on the roadmap).
+
+## What is implemented
+
+| Area | State |
+| --- | --- |
+| Accounts | Email and password, sessions, email verification, password reset, rate limiting. Google OAuth is not implemented yet. |
+| Multi-tenancy | Organizations, sites, roles and permissions, enforced by PostgreSQL Row Level Security. Invitations exist in the database; there is no UI yet. |
+| Content | Articles with a Tiptap editor, autosave, revisions, SEO fields, draft preview, publish and unpublish, immutable published snapshots. |
+| Media | Presigned uploads to private quarantine, content sniffing, size and pixel limits, SVG guard, malware scan gate, Sharp variants (WebP and AVIF), originals kept private. |
+| Public site | Server-rendered pages, canonical, Open Graph, JSON-LD (BlogPosting, BreadcrumbList), sitemap, robots.txt, responsive images. |
+| Providers | PostgreSQL, S3-compatible storage (SeaweedFS locally, AWS S3 and R2 by configuration), Postgres queue, ClamAV, console email, local delivery. |
+
+Not started: custom content types UI, tables and callouts in the editor, scheduled publishing, redirects manager, the `@nexus-cms/ui` package and block library, Cloudflare and AWS deployment code, SQS and GuardDuty adapters, documentation site. See the roadmap in [PROJECT.md](PROJECT.md).
+
+## Repository layout
+
+```
+apps/web            Next.js app: dashboard, editor, preview, public site, API routes
+apps/worker         Background worker (media processing)
+packages/core       Ports (interfaces) and dependency-free local adapters, plus contract test suites
+packages/adapter-postgres, adapter-s3   Provider adapters
+packages/media      Upload sessions and the processing pipeline
+packages/content    Organizations, articles, publishing, public reads
+packages/editor     Document schema, safe renderer, Tiptap extensions
+packages/seo        Metadata, JSON-LD, sitemap, robots
+packages/runtime    Configuration and the composition root
+database/           Migrations and SQL tests
+deployments/        Optional provider-specific material (AWS plan, Supabase sync)
+docs/               Architecture, ADRs, deployment models
+```
+
+## Testing
+
+CI runs five jobs on every push: unit and contract tests with strict type checking; PostgreSQL and S3 integration tests with the SQL security tests; a Playwright acceptance test against a production build; the ClamAV adapter against a real daemon; and the same acceptance test against the Docker images.
+
+```sh
+pnpm typecheck && pnpm test       # unit tests (integration tests need the services from `pnpm infra:up`)
+pnpm test:db                      # SQL tenant-isolation tests against the running database
+pnpm e2e                          # browser acceptance test (app and worker must be running)
 ```
 
 ## Documentation
-- [Architecture and diagrams](docs/architecture.md)
-- [Decision records](docs/adr), start with [ADR-0008](docs/adr/0008-provider-independence.md)
-- [Deployment models](docs/deployment.md)
-- [Database schema](database/migrations/20261129000001_foundation_schema.sql) (not yet executed)
-- [Agent guidelines](AGENTS.md)
+
+[Architecture](docs/architecture.md) · [Decisions](docs/adr) · [Deployment models](docs/deployment.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
+
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

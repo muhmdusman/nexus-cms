@@ -38,3 +38,6 @@ See `docs/deployment.md`: local, Docker self-host, VPS, Cloudflare, AWS, Supabas
 - The Supabase JS SDK and AWS SDK are no longer assumed. The S3 adapter uses the AWS SDK v3 S3 client against any S3-compatible endpoint, as that is the established client.
 - The earlier requirement list (Supabase Auth/Edge Functions/Realtime, AWS-only pipeline) becomes "supported provider options", not defaults. This changes the original brief; it was requested by the project owner on 2026-11-29.
 - `background_jobs` and `media_processing_jobs` need a follow-up migration for the Postgres queue (lease, idempotency key, attempts). Tracked in the backlog.
+
+## Addendum (2026-11-29): MinIO replaced by SeaweedFS
+MinIO stopped publishing binaries and container images in October 2025 and its repository was archived in 2026, so it is no longer a sensible default. The local S3-compatible server is now SeaweedFS (Apache-2.0, official image, S3 gateway). Nothing in the application changed except configuration, which is the point of the port. Configure `S3_VOLUME`-style limits in `docker-compose.yml`: SeaweedFS needs explicit volume sizing on small disks or it cannot store objects larger than its metadata-inline size (found and fixed through the end-to-end test).
