@@ -150,6 +150,25 @@ importers:
         specifier: ~5.9.2
         version: 5.9.3
 
+  packages/adapter-smtp:
+    dependencies:
+      '@nexus-cms/core':
+        specifier: workspace:*
+        version: link:../core
+      nodemailer:
+        specifier: ^7.0.0
+        version: 7.0.13
+    devDependencies:
+      '@types/node':
+        specifier: ^22.18.0
+        version: 22.20.7
+      '@types/nodemailer':
+        specifier: ^7.0.0
+        version: 7.0.12
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
   packages/content:
     dependencies:
       '@nexus-cms/core':
@@ -254,6 +273,9 @@ importers:
       '@nexus-cms/adapter-s3':
         specifier: workspace:*
         version: link:../adapter-s3
+      '@nexus-cms/adapter-smtp':
+        specifier: workspace:*
+        version: link:../adapter-smtp
       '@nexus-cms/core':
         specifier: workspace:*
         version: link:../core
@@ -1037,6 +1059,9 @@ packages:
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
 
+  '@types/nodemailer@7.0.12':
+    resolution: {integrity: sha512-80vKwiIsVSyFA1rRovH59jNPLBOuc6dRZIHEu40gXTkBkZnQv8vog1xSGEb9j5q/tdMAs5ivvDR2pLTU0hGHXA==}
+
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
@@ -1202,6 +1227,10 @@ packages:
         optional: true
       sass:
         optional: true
+
+  nodemailer@7.0.13:
+    resolution: {integrity: sha512-PNDFSJdP+KFgdsG3ZzMXCgquO7I6McjY2vlqILjtJd0hy8wEvtugS9xKRF2NWlPNGxvLCXlTNIae4serI7dinw==}
+    engines: {node: '>=6.0.0'}
 
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
@@ -2147,6 +2176,10 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
+  '@types/nodemailer@7.0.12':
+    dependencies:
+      '@types/node': 22.20.7
+
   '@types/pg@8.23.1':
     dependencies:
       '@types/node': 22.20.7
@@ -2274,6 +2307,8 @@ snapshots:
       - '@babel/core'
       - '@types/node'
       - babel-plugin-macros
+
+  nodemailer@7.0.13: {}
 
   orderedmap@2.1.1: {}
 
