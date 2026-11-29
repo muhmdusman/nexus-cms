@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { JobWorker, LocalFsStorage, NoopScanner, type Database, type UploadParams } from "@nexus-cms/core";
 import { PgDatabase, PostgresJobQueue } from "@nexus-cms/adapter-postgres";
 import {
+  cleanupAbandonedUploads,
   completeUpload,
   createMediaProcessHandler,
   createUploadSession,
@@ -151,6 +152,27 @@ if (!url) {
         assert.ok(s.ok);
         const c = await completeUpload({ db, quarantine, queue }, { userId: ids.viewer, uploadId: s.value.uploadId });
         assert.ok(!c.ok && ["forbidden", "not_found"].includes(c.error.code));
+      });
+    });
+
+    describe("abandoned uploads", () => {
+      it("cleanup removes stale uploads from quarantine and marks them FAILED, leaving fresh ones alone", async () => {
+        const stale = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId, filename: "stale.png", mimeType: "image/png", sizeBytes: 4 });
+        const fresh = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId, filename: "fresh.png", mimeType: "image/png", sizeBytes: 4 });
+        assert.ok(stale.ok && fresh.ok);
+        for (const s of [stale, fresh]) assert.ok((await browserUpload((s as typeof stale & { ok: true }).value.target, new Uint8Array(4), "image/png")).ok);
+        await db.asService((tx) => tx.query(`update public.media_uploads set created_at = now() - interval '3 days' where id = $1`, [stale.value.uploadId]));
+        const staleKey = `quarantine/${orgId}/${stale.value.uploadId}/stale.png`;
+        const freshKey = `quarantine/${orgId}/${fresh.value.uploadId}/fresh.png`;
+        assert.ok(await quarantine.head(staleKey));
+
+        const n = await cleanupAbandonedUploads({ db, quarantine });
+        assert.ok(n >= 1);
+        assert.equal(await quarantine.head(staleKey), null);
+        assert.ok(await quarantine.head(freshKey), "recent uploads are untouched");
+        assert.equal((await getUploadStatus(db, { userId: ids.owner, uploadId: stale.value.uploadId }))?.status, "FAILED");
+        assert.equal((await getUploadStatus(db, { userId: ids.owner, uploadId: fresh.value.uploadId }))?.status, "PENDING_UPLOAD");
+        assert.equal(await cleanupAbandonedUploads({ db, quarantine }), 0, "idempotent");
       });
     });
 

@@ -1,0 +1,22 @@
+{
+  "name": "@nexus-cms/worker",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "drain": "node src/main.ts --once",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nexus-cms/core": "workspace:*",
+    "@nexus-cms/media": "workspace:*",
+    "@nexus-cms/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.2"
+  }
+}

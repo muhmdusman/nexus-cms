@@ -6,3 +6,4 @@ export * from "./process.ts";
 export * from "./sessions.ts";
 export * from "./pg-repository.ts";
 export * from "./memory-repository.ts";
+export * from "./cleanup.ts";

@@ -1,0 +1,26 @@
+{
+  "name": "@nexus-cms/runtime",
+  "version": "0.0.0",
+  "description": "Configuration and composition root for NEXUS CMS: picks adapters for each port",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nexus-cms/adapter-postgres": "workspace:*",
+    "@nexus-cms/adapter-s3": "workspace:*",
+    "@nexus-cms/core": "workspace:*",
+    "@nexus-cms/media": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.2"
+  }
+}
