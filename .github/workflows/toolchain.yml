@@ -33,7 +33,10 @@ jobs:
           set -e
           mkdir -p /tmp/tools/bin
           # PostgreSQL 17 binaries built for old glibc (zonky / embedded-postgres)
-          cd /tmp && npm pack @embedded-postgres/linux-x64@17 >/dev/null && mkdir pg && tar -xzf embedded-postgres-linux-x64-*.tgz -C pg
+          cd /tmp && V=$(npm view @embedded-postgres/linux-x64 versions --json | node -e 'const v=JSON.parse(require("fs").readFileSync(0));console.log(v.filter(x=>/^17\./.test(x)).pop()||v.pop())')
+          echo "embedded-postgres version $V"
+          npm pack "@embedded-postgres/linux-x64@$V" >/dev/null && mkdir pg && tar -xzf embedded-postgres-linux-x64-*.tgz -C pg
+          ls pg/package pg/package/native | head
           cp -r /tmp/pg/package/native /tmp/tools/postgres
           # SeaweedFS and Mailpit: static Go binaries copied from the images we already use
           id=$(docker create chrislusf/seaweedfs:4.48) && docker cp $id:/usr/bin/weed /tmp/tools/bin/weed && docker rm $id
