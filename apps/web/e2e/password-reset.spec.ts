@@ -32,7 +32,7 @@ test("password reset through an emailed link, single use, ends old sessions", as
   await second.goto(mail.link);
   await second.getByLabel("New password").fill("yet another passphrase here");
   await second.getByRole("button", { name: "Change password" }).click();
-  await expect(second.getByRole("alert")).toContainText(/invalid or has expired/);
+  await expect(second.locator("form [role=alert]")).toContainText(/invalid or has expired/);
 
   // Old sessions ended, old password refused, new password works.
   await first.goto("/dashboard");
@@ -41,7 +41,7 @@ test("password reset through an emailed link, single use, ends old sessions", as
   await second.getByLabel("Email").fill(email);
   await second.getByLabel("Password").fill(OLD);
   await second.getByRole("button", { name: "Sign in" }).click();
-  await expect(second.getByRole("alert")).toContainText("Invalid email or password");
+  await expect(second.locator("form [role=alert]")).toContainText("Invalid email or password");
   await second.getByLabel("Password").fill(NEW);
   await second.getByRole("button", { name: "Sign in" }).click();
   await second.waitForURL("**/dashboard");

@@ -88,7 +88,7 @@ test("invite a colleague by email, they join through the emailed link, roles cha
     await other.waitForURL("**/dashboard");
     await other.goto(mail.link);
     await other.getByRole("button", { name: "Accept invitation" }).click();
-    await expect(other.getByRole("alert")).toContainText(/invalid, expired|different email/i);
+    await expect(other.locator("form [role=alert]")).toContainText(/invalid, expired|different email/i);
     await other.context().close();
   });
 
