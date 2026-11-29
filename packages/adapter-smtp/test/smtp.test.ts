@@ -16,7 +16,7 @@ if (!smtp || !api) {
     Subject: string;
     From: { Address: string; Name: string };
     To: Array<{ Address: string }>;
-    Bcc: Array<{ Address: string }>;
+    Bcc: Array<{ Address: string }> | null;
   }
   const messages = async (): Promise<Summary[]> => ((await (await fetch(`${api}/api/v1/messages`)).json()) as { messages: Summary[] }).messages;
   const text = async (id: string): Promise<string> => ((await (await fetch(`${api}/api/v1/message/${id}`)).json()) as { Text: string }).Text;
@@ -52,7 +52,7 @@ if (!smtp || !api) {
       const evil = unique();
       await sender.send({ to, subject: `Hello\r\nBcc: ${evil}`, text: "body" });
       const m = await waitFor(to);
-      assert.equal(m.Bcc.length, 0);
+      assert.equal((m.Bcc ?? []).length, 0);
       assert.ok(!m.Subject.includes("\n"));
       for (const bad of [`a@example.com, ${evil}`, `a@example.com\r\nBcc: ${evil}`, "no-at-sign", "<a@example.com>", ""]) {
         await assert.rejects(sender.send({ to: bad, subject: "x", text: "y" }), EmailAddressError, JSON.stringify(bad));
