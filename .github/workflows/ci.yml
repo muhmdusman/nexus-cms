@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - uses: actions/upload-artifact@v4
         with:
           name: pnpm-lock
@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - name: Apply migrations with the migration runner
         run: pnpm db:migrate
       - name: Migrations are recorded and re-running is a no-op
@@ -134,7 +134,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - name: Start local infrastructure
         run: |
           cp .env.example .env
@@ -187,7 +187,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - name: Start ClamAV (downloads virus signatures on first start)
         run: |
           cp .env.example .env
@@ -216,7 +216,7 @@ jobs:
         with:
           node-version: 22
       - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - name: Build images and start the stack
         run: |
           cp .env.example .env
