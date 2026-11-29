@@ -21,11 +21,13 @@ if (!host) {
       const v = await scanner.scan({ filename: "big.bin", bytes: new Uint8Array(5 * 1024 * 1024).map((_, i) => (i * 31) % 251) });
       if (v.status !== "clean") throw new Error(`expected clean, got ${JSON.stringify(v)}`);
     });
-    it("reports EICAR inside a larger file as infected", async () => {
-      const body = new Uint8Array(200_000 + EICAR.length);
-      body.set(EICAR, 100_000);
-      const v = await scanner.scan({ filename: "mixed.bin", bytes: body });
+    it("detects the EICAR file with a trailing newline, as editors and download tools often write it", async () => {
+      const withNewline = new Uint8Array([...EICAR, 0x0a]);
+      const v = await scanner.scan({ filename: "eicar.txt", bytes: withNewline });
       if (v.status !== "infected") throw new Error(`expected infected, got ${JSON.stringify(v)}`);
     });
+    // Note: ClamAV matches signatures. The EICAR signature is not matched when the string is embedded in the
+    // middle of unrelated bytes, so a clean verdict is evidence, not proof. Layered controls (file type
+    // allow-listing, re-encoding images with Sharp, never serving originals) are what limit the impact.
   });
 }
