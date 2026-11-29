@@ -36,7 +36,6 @@ ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
 
 | Item | Notes |
 | --- | --- |
-| Migrations apply only on first database start | A non-destructive runner is needed (`pnpm db:reset` deletes data). |
 | Rate limiting is per process | Add a Redis cache adapter before running several web instances. |
 | No Content-Security-Policy with nonces | Hardening headers exist; strict CSP needs a proxy/middleware step. |
 | Email is console-only | SMTP adapter needed for real verification mails. |
@@ -51,7 +50,7 @@ ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
 
 ## 5. Roadmap
 
-1. **Hardening**: migration runner, SMTP adapter, CSP, shared rate limiting, Google OAuth, invitations UI.
+1. **Hardening**: SMTP adapter, CSP, shared rate limiting, Google OAuth, invitations UI.
 2. **Editor**: slash menu, tables, callouts, Markdown import and export, drag and drop, embeds.
 3. **Content engine**: custom content types and fields UI, relationships, scheduling, search, redirects manager, sitemap index.
 4. **UI ecosystem**: extract `@nexus-cms/ui`, skeletons, block library, themes, Fumadocs site.

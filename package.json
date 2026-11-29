@@ -9,14 +9,15 @@
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "db:reset": "docker compose rm -sfv postgres && docker volume rm -f nexus_postgres-data && docker compose up -d --wait postgres",
-    "infra:up": "docker compose up -d --wait postgres s3 && docker compose run --rm s3-init",
+    "db:reset": "docker compose rm -sfv postgres && docker volume rm -f nexus_postgres-data && docker compose up -d --wait postgres && pnpm db:migrate",
+    "infra:up": "docker compose up -d --wait postgres s3 && docker compose run --rm s3-init && pnpm db:migrate",
     "infra:down": "docker compose down",
     "dev": "pnpm --filter @nexus-cms/web dev",
     "worker": "pnpm --filter @nexus-cms/worker start",
     "build": "pnpm --filter @nexus-cms/web build",
     "e2e": "pnpm --filter @nexus-cms/web e2e",
-    "test:db": "docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 < database/tests/rls.sql"
+    "test:db": "docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 < database/tests/rls.sql",
+    "db:migrate": "pnpm --filter @nexus-cms/adapter-postgres migrate"
   },
   "packageManager": "pnpm@10.34.9"
 }
