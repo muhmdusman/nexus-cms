@@ -35,6 +35,11 @@ jobs:
       - run: pnpm --filter @nexus-cms/editor test
       - run: pnpm --filter @nexus-cms/content test
       - run: pnpm --filter @nexus-cms/runtime test
+      - run: pnpm --filter @nexus-cms/seo test
+      - name: Build the web app
+        run: |
+          set -a; . ./.env.example; set +a
+          pnpm --filter @nexus-cms/web build
 
   local-stack:
     name: Local stack (Postgres + S3 server + migrations + DB tests)

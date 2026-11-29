@@ -51,8 +51,7 @@ export function createContainer(config: NexusConfig): Container {
     store: new PostgresAuthStore({ db }),
     email,
     appBaseUrl: config.NEXUS_APP_URL,
-    // Email verification needs a real mailbox. Console email (development) prints the link instead,
-    // and the sign-up flow is the same either way.
+    requireVerifiedEmail: config.AUTH_REQUIRE_EMAIL_VERIFICATION,
   });
 
   let quarantine: ObjectStorage;

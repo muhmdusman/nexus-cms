@@ -21,6 +21,7 @@ const prod = {
   DATABASE_URL: "postgresql://nexus:s3cret@db.internal:5432/nexus",
   S3_SECRET_ACCESS_KEY: "a-real-secret",
   SCANNER_DRIVER: "clamav",
+  AUTH_REQUIRE_EMAIL_VERIFICATION: "true",
 };
 const problems = (env: Record<string, string>) => {
   try {
@@ -39,6 +40,7 @@ describe("loadConfig", () => {
     assert.equal(c.STORAGE_DRIVER, "s3");
     assert.equal(c.S3_FORCE_PATH_STYLE, true);
     assert.equal(c.SCANNER_DRIVER, "noop");
+    assert.equal(c.AUTH_REQUIRE_EMAIL_VERIFICATION, true, "verification is on unless explicitly disabled");
     assert.equal(c.WORKER_POLL_MS, 1000);
     assert.equal(c.S3_PUBLIC_ENDPOINT, undefined);
   });
@@ -71,5 +73,6 @@ describe("loadConfig", () => {
     assert.match(problems({ ...prod, SCANNER_DRIVER: "noop" }), /scans nothing/);
     assert.match(problems({ ...prod, STORAGE_DRIVER: "local-fs" }), /development/);
     assert.match(problems({ ...prod, NEXUS_APP_URL: "http://cms.example.com" }), /https/);
+    assert.match(problems({ ...prod, AUTH_REQUIRE_EMAIL_VERIFICATION: "false" }), /verify email/);
   });
 });

@@ -75,3 +75,32 @@ export async function findVariantForUser(db: Database, userId: string, assetId: 
   const row = r.rows[0];
   return row ? { storageKey: row.storage_key, format: row.format } : null;
 }
+
+export interface PublicVariantInfo {
+  variant: string;
+  format: string;
+  width: number | null;
+  height: number | null;
+  storageKey: string;
+}
+
+/**
+ * Public variants for a set of assets, grouped by asset id. Reads as the anonymous role, so only
+ * non-original variants of READY, public assets can ever appear.
+ */
+export async function getPublicImages(db: Database, assetIds: string[]): Promise<Map<string, PublicVariantInfo[]>> {
+  const out = new Map<string, PublicVariantInfo[]>();
+  if (assetIds.length === 0) return out;
+  const r = await db.asAnonymous((tx) =>
+    tx.query<{ asset_id: string; variant: string; format: string; width: number | null; height: number | null; storage_key: string }>(
+      `select asset_id, variant, format, width, height, storage_key from public.media_variants where asset_id = any($1::uuid[])`,
+      [assetIds],
+    ),
+  );
+  for (const row of r.rows) {
+    const list = out.get(row.asset_id) ?? [];
+    list.push({ variant: row.variant, format: row.format, width: row.width, height: row.height, storageKey: row.storage_key });
+    out.set(row.asset_id, list);
+  }
+  return out;
+}

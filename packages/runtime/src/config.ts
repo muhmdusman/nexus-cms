@@ -10,6 +10,8 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
 
   AUTH_DRIVER: z.enum(["local"]).default("local"),
+  /** Require a verified email before sign-in. Default true. Local development turns it off because console email only prints links. */
+  AUTH_REQUIRE_EMAIL_VERIFICATION: bool.default(true),
 
   STORAGE_DRIVER: z.enum(["s3", "local-fs"]).default("s3"),
   LOCAL_STORAGE_DIR: z.string().default(".local-data/storage"),
@@ -72,6 +74,7 @@ export function loadConfig(env: Record<string, string | undefined>): NexusConfig
     }
     if (cfg.SCANNER_DRIVER === "noop") problems.push("SCANNER_DRIVER=noop scans nothing and is not allowed in production; use clamav");
     if (cfg.STORAGE_DRIVER === "local-fs") problems.push("STORAGE_DRIVER=local-fs is for development; use an S3-compatible store in production");
+    if (!cfg.AUTH_REQUIRE_EMAIL_VERIFICATION) problems.push("AUTH_REQUIRE_EMAIL_VERIFICATION=false is for development; production must verify email addresses");
     if (!cfg.NEXUS_APP_URL.startsWith("https://")) problems.push("NEXUS_APP_URL must use https in production");
   }
   if (problems.length > 0) throw new ConfigError(problems);

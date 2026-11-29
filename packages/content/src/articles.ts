@@ -301,3 +301,17 @@ function toSummary(r: { id: string; title: string; slug: string; status: string;
 }
 
 export type { SeoFields };
+
+/** UI hint: whether this user may publish the entry. The database enforces the real rule at publish time. */
+export async function canPublishArticle(db: Database, userId: string, entryId: string): Promise<boolean> {
+  if (!UUID_RE.test(entryId)) return false;
+  const r = await db.asUser(userId, (tx) =>
+    tx.query<{ allowed: boolean }>(
+      `select (private.has_permission(e.organization_id, e.site_id, 'content.publish')
+               or (e.created_by = private.current_user_id() and private.has_permission(e.organization_id, e.site_id, 'content.publish_own'))) as allowed
+         from public.content_entries e where e.id = $1`,
+      [entryId],
+    ),
+  );
+  return r.rows[0]?.allowed === true;
+}

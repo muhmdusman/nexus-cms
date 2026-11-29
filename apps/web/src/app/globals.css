@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-500: #2f6fed;
+  --color-brand-600: #1f57c9;
+  --color-brand-700: #1a47a3;
+}
+
+.ProseMirror { outline: none; min-height: 18rem; }
+.ProseMirror img { max-width: 100%; height: auto; border-radius: 0.375rem; }
+.ProseMirror img.ProseMirror-selectednode { outline: 3px solid var(--color-brand-500); }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; float: left; height: 0; }
