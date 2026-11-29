@@ -311,6 +311,37 @@ begin
   update public.content_entries set status = 'draft', published_at = null where id = d_entry;
 end $$;
 
+-- ---------------------------------------------------------------- member management (migration 0005)
+do $$
+declare a uuid := '00000000-0000-0000-0000-00000000000a';
+        b uuid := '00000000-0000-0000-0000-00000000000b';
+        c uuid := '00000000-0000-0000-0000-00000000000c';
+begin
+  -- The only organization admin of org A is A.
+  perform t.as_user(a);
+  perform t.expect_error(format('update public.organization_members set role_key = %L where organization_id = %L and user_id = %L', 'EDITOR', t.get('org_a'), a), '23514', 'the last organization admin cannot be demoted');
+  perform t.expect_error(format('delete from public.organization_members where organization_id = %L and user_id = %L', t.get('org_a'), a), '23514', 'the last organization admin cannot leave');
+
+  -- With a second admin, either can leave or be demoted.
+  perform t.as_super();
+  update public.organization_members set role_key = 'ORGANIZATION_ADMIN' where organization_id = t.get('org_a') and user_id = c;
+  perform t.as_user(c);
+  delete from public.organization_members where organization_id = t.get('org_a') and user_id = a; -- C removes A: allowed, C remains admin
+  perform t.as_super();
+  perform t.eq((select count(*) from public.organization_members where organization_id = t.get('org_a') and user_id = a), 0, 'an admin can be removed while another admin remains');
+  insert into public.organization_members (organization_id, user_id, role_key) values (t.get('org_a'), a, 'ORGANIZATION_ADMIN');
+  update public.organization_members set role_key = 'EDITOR' where organization_id = t.get('org_a') and user_id = c;
+
+  -- Rank: an organization admin passes the policy but still cannot change a member with a higher role.
+  perform t.as_super();
+  update public.organization_members set role_key = 'SUPER_ADMIN' where organization_id = t.get('org_a') and user_id = c;
+  perform t.as_user(a);
+  perform t.expect_error(format('delete from public.organization_members where organization_id = %L and user_id = %L', t.get('org_a'), c), '42501', 'an org admin cannot remove a member with a higher role');
+  perform t.expect_error(format('update public.organization_members set role_key = %L where organization_id = %L and user_id = %L', 'VIEWER', t.get('org_a'), c), '42501', 'an org admin cannot demote a member with a higher role');
+  perform t.as_super();
+  update public.organization_members set role_key = 'EDITOR' where organization_id = t.get('org_a') and user_id = c;
+end $$;
+
 -- ---------------------------------------------------------------- public reads and public media
 do $$
 declare c uuid := '00000000-0000-0000-0000-00000000000c';

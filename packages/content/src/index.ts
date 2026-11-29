@@ -5,3 +5,4 @@ export * from "./organizations.ts";
 export * from "./articles.ts";
 export * from "./public.ts";
 export * from "./media.ts";
+export * from "./members.ts";
