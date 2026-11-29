@@ -22,8 +22,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      # No lockfile is committed yet (generated on the first successful local install).
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - uses: actions/upload-artifact@v4
         with:
           name: pnpm-lock
@@ -70,7 +69,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Postgres adapter contract tests (real database)
         env:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
@@ -126,7 +125,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Start local infrastructure
         run: |
           cp .env.example .env
@@ -180,7 +179,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Start ClamAV (downloads virus signatures on first start)
         run: |
           cp .env.example .env
@@ -199,3 +198,36 @@ jobs:
           CLAMAV_PORT: "3310"
           NEXUS_REQUIRE_CLAMAV: "1"
         run: pnpm --filter @nexus-cms/core test
+
+  docker:
+    name: Docker images (whole stack in containers + browser test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm install --frozen-lockfile
+      - name: Build images and start the stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres s3
+          docker compose run --rm s3-init
+          docker compose --profile app up -d --build web worker
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:3000/api/health && break
+            sleep 3
+          done
+          curl -fsS http://localhost:3000/api/health
+      - name: Install browser
+        run: pnpm --filter @nexus-cms/web exec playwright install --with-deps chromium
+      - name: Acceptance test against the containers
+        env:
+          NEXUS_APP_URL: http://localhost:3000
+        run: pnpm --filter @nexus-cms/web e2e
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose --profile app logs --no-color --tail 100 web worker

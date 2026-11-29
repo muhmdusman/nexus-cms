@@ -1,4 +1,10 @@
+import { resolve } from "node:path";
+import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
+
+// The repository keeps one .env at its root (see .env.example). Next only reads .env from the app directory,
+// so load the root file too. Variables already set in the environment (Docker, CI, production) win.
+loadEnvConfig(resolve(process.cwd(), "../.."));
 
 const config: NextConfig = {
   // Workspace packages are shipped as TypeScript source.

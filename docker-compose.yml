@@ -99,6 +99,37 @@ services:
       retries: 20
       start_period: 120s
 
+  # --- Application (profile "app"): the whole stack in containers, for evaluation and self-hosting trials ---
+  #   docker compose --profile app up -d --build
+  # For production, set NEXUS_ENV=production and real secrets in .env: the app then refuses example values.
+  web:
+    profiles: ["app"]
+    build: { context: ., target: web }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      s3: { condition: service_healthy }
+    env_file: [.env]
+    environment: &app-env
+      NEXUS_ENV: ${NEXUS_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus_dev_password}@postgres:5432/${POSTGRES_DB:-nexus}
+      S3_ENDPOINT: http://s3:8333
+      # Browsers upload straight to storage, so they need an address they can reach.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:8333}
+      CLAMAV_HOST: clamav
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  worker:
+    profiles: ["app"]
+    build: { context: ., target: worker }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      s3: { condition: service_healthy }
+    env_file: [.env]
+    environment: *app-env
+
 volumes:
   postgres-data:
   s3-data:

@@ -1,0 +1,31 @@
+# NEXUS CMS images. Build one target per service:
+#   docker build --target web    -t nexus-web .
+#   docker build --target worker -t nexus-worker .
+# Configuration comes from environment variables (see .env.example). Nothing is baked into the image.
+
+FROM node:22-bookworm-slim AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable && corepack prepare pnpm@10 --activate
+WORKDIR /app
+
+FROM base AS build
+COPY --chown=node:node . .
+RUN chown node:node /app
+USER node
+RUN pnpm install --frozen-lockfile
+# The build does not need runtime configuration or a database.
+RUN pnpm --filter @nexus-cms/web build
+
+FROM build AS worker
+ENV NODE_ENV=production
+CMD ["node", "apps/worker/src/main.ts"]
+
+FROM build AS web
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["pnpm", "--filter", "@nexus-cms/web", "start"]
