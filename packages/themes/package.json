@@ -1,0 +1,21 @@
+{
+  "name": "@nexus-cms/themes",
+  "version": "0.0.0",
+  "description": "Theme tokens for NEXUS CMS sites, emitted as CSS custom properties",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.2"
+  }
+}

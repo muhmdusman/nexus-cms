@@ -2,8 +2,10 @@ name: CI
 
 # CI validates the same local workflow a developer uses. It does not replace it.
 
+# Runs on pull requests, on main, and on pushes to ci/** branches. Routine feature-branch pushes do not run CI.
 on:
   push:
+    branches: [main, "ci/**"]
   pull_request:
   workflow_dispatch:
 

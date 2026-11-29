@@ -1,0 +1,69 @@
+name: Toolchain bundle
+
+# Produces a portable development toolchain for environments that cannot reach package registries
+# (installed node_modules, portable PostgreSQL, SeaweedFS, Mailpit, static ffmpeg, Playwright Chromium)
+# and the regenerated pnpm lockfile. Runs only on pushes to toolchain/* branches. Not part of CI.
+
+on:
+  push:
+    branches: ["toolchain/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - name: Install dependencies (lockfile may change)
+        run: pnpm install --no-frozen-lockfile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pnpm-lock
+          path: pnpm-lock.yaml
+      - name: Playwright Chromium
+        run: pnpm --filter @nexus-cms/web exec playwright install chromium
+      - name: Portable tools
+        run: |
+          set -e
+          mkdir -p /tmp/tools/bin
+          # PostgreSQL 17 binaries built for old glibc (zonky / embedded-postgres)
+          cd /tmp && npm pack @embedded-postgres/linux-x64@17 >/dev/null && mkdir pg && tar -xzf embedded-postgres-linux-x64-*.tgz -C pg
+          cp -r /tmp/pg/package/native /tmp/tools/postgres
+          # SeaweedFS and Mailpit: static Go binaries copied from the images we already use
+          id=$(docker create chrislusf/seaweedfs:4.48) && docker cp $id:/usr/bin/weed /tmp/tools/bin/weed && docker rm $id
+          id=$(docker create axllent/mailpit:latest) && docker cp $id:/mailpit /tmp/tools/bin/mailpit && docker rm $id
+          # Static ffmpeg/ffprobe
+          curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ffmpeg.tar.xz
+          mkdir /tmp/ffmpeg && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg --strip-components=1
+          cp /tmp/ffmpeg/ffmpeg /tmp/ffmpeg/ffprobe /tmp/tools/bin/
+          ls -la /tmp/tools/bin /tmp/tools/postgres/bin | head -40
+      - name: Pack
+        run: |
+          set -e
+          mkdir -p /tmp/out
+          git ls-files -z --others --ignored --exclude-standard --directory | tr '\0' '\n' | grep -E '(^|/)node_modules/$' > /tmp/nm.txt
+          tar -cf - -T /tmp/nm.txt | gzip -1 > /tmp/out/node_modules.tar.gz
+          tar -C /tmp -czf /tmp/out/tools.tar.gz tools
+          tar -C ~/.cache -czf /tmp/out/browsers.tar.gz ms-playwright
+          ls -lh /tmp/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node-modules
+          path: /tmp/out/node_modules.tar.gz
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tools
+          path: /tmp/out/tools.tar.gz
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browsers
+          path: /tmp/out/browsers.tar.gz
+          compression-level: 0
