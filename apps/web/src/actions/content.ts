@@ -37,6 +37,11 @@ export type ActionResult<T> = { ok: true; value: T } | { ok: false; code: string
 export async function saveDraftAction(input: SaveDraftInput): Promise<ActionResult<{ updatedAt: string; slug: string }>> {
   const user = await requireUser();
   const r = await saveDraft(container().db, user.id, input);
+  if (!r.ok && r.error.code === "invalid_document") {
+    // Diagnostics: structure only (types of values), never document text.
+    const shape = (v: unknown, depth = 0): unknown => (depth > 4 ? "…" : Array.isArray(v) ? v.slice(0, 4).map((x) => shape(x, depth + 1)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0, 8).map(([k, x]) => [k, shape(x, depth + 1)])) : typeof v === "string" ? `string(${v.length})` : typeof v);
+    console.error("saveDraft: invalid document", JSON.stringify({ details: r.error.details, shape: shape(input.document) }));
+  }
   return r.ok ? { ok: true, value: r.value } : { ok: false, code: r.error.code, message: r.error.message, ...(r.error.details ? { details: r.error.details } : {}) };
 }
 
