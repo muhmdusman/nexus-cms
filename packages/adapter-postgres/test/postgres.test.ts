@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import pg from "pg";
 import { LocalAuthProvider, MemoryEmailSender } from "@nexus-cms/core";
-import { authContract, queueContract, rateLimiterContract } from "@nexus-cms/core/testing";
+import { authContract, localAuthStoreContract, queueContract, rateLimiterContract } from "@nexus-cms/core/testing";
 import { PgDatabase, PostgresAuthStore, PostgresJobQueue, PostgresRateLimiter } from "../src/index.ts";
 
 const url = process.env.DATABASE_URL;
@@ -132,6 +132,8 @@ if (!url) {
       await db.asService((tx) => tx.query("delete from public.background_jobs"));
     });
   });
+
+  localAuthStoreContract("postgres store", async () => ({ store: new PostgresAuthStore({ db }), cleanup: async () => {} }));
 
   rateLimiterContract("postgres", async () => ({ limiter: new PostgresRateLimiter({ db }), cleanup: async () => {}, usesInjectedClock: false }));
 

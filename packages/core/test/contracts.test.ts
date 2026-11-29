@@ -11,7 +11,7 @@ import {
   MemoryJobQueue,
   NoopScanner,
 } from "../src/index.ts";
-import { authContract, cacheContract, queueContract, scannerContract, storageContract } from "../src/testing/index.ts";
+import { authContract, cacheContract, localAuthStoreContract, queueContract, scannerContract, storageContract } from "../src/testing/index.ts";
 
 const SECRET = "x".repeat(40);
 
@@ -62,3 +62,5 @@ authContract("local", async (clock) => {
 
 // Referenced so the console adapter is exercised by its own test file.
 void ConsoleEmailSender;
+
+localAuthStoreContract("memory store", async () => ({ store: new MemoryAuthStore(), cleanup: async () => {} }));

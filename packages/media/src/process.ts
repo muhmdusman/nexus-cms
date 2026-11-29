@@ -229,14 +229,18 @@ function countPdfPages(bytes: Uint8Array): number | null {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Queue handler for `media.process`. On the last attempt a still-failing upload is marked FAILED. */
-export function createMediaProcessHandler(deps: MediaDeps): JobHandler {
+export function createMediaProcessHandler(deps: MediaDeps, hooks: { onReady?: (info: { assetId: string; siteId: string; kind: MediaKind }) => Promise<void> } = {}): JobHandler {
   return async (job) => {
     const payload = job.payload as { uploadId?: unknown } | null;
     if (!payload || typeof payload.uploadId !== "string" || !UUID_RE.test(payload.uploadId)) {
       throw new PermanentJobError("media.process payload needs a uuid uploadId");
     }
     try {
-      await processUpload(deps, payload.uploadId);
+      const out = await processUpload(deps, payload.uploadId);
+      if (out.outcome === "ready" && hooks.onReady) {
+        const upload = await deps.repo.getUpload(payload.uploadId);
+        if (upload) await hooks.onReady({ assetId: out.assetId, siteId: upload.siteId, kind: out.kind });
+      }
     } catch (e) {
       if (job.attempt >= job.maxAttempts && !(e instanceof PermanentJobError)) {
         const upload = await deps.repo.getUpload(payload.uploadId);

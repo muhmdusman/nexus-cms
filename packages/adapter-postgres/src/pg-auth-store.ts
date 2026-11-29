@@ -1,4 +1,4 @@
-import type { AuthStore, Database, StoredUser, TokenPurpose } from "@nexus-cms/core";
+import type { AuthStore, Database, StoredSession, StoredUser, TokenPurpose } from "@nexus-cms/core";
 
 interface UserRow {
   id: string;
@@ -60,10 +60,45 @@ export class PostgresAuthStore implements AuthStore {
     );
   }
 
-  async createSession(s: { tokenHash: string; userId: string; expiresAt: Date }): Promise<void> {
+  async createSession(s: { tokenHash: string; userId: string; expiresAt: Date; userAgent?: string | null }): Promise<void> {
     await this.#db.asService((tx) =>
-      tx.query(`insert into public.auth_sessions (token_hash, user_id, expires_at) values ($1, $2, $3)`, [s.tokenHash, s.userId, s.expiresAt]),
+      tx.query(`insert into public.auth_sessions (token_hash, user_id, expires_at, user_agent) values ($1, $2, $3, $4)`, [s.tokenHash, s.userId, s.expiresAt, s.userAgent?.slice(0, 300) ?? null]),
     );
+  }
+
+  findUserByExternal(provider: string, subject: string): Promise<StoredUser | null> {
+    return this.#db.asService(async (tx) => {
+      const r = await tx.query<UserRow>(`select id, email, email_verified_at, password_hash from public.users where external_provider = $1 and external_subject = $2`, [provider, subject]);
+      return r.rows[0] ? toUser(r.rows[0]) : null;
+    });
+  }
+
+  createExternalUser(u: { id: string; email: string; emailVerifiedAt: Date; provider: string; subject: string }): Promise<boolean> {
+    return this.#db.asService(async (tx) => {
+      const r = await tx.query(
+        `insert into public.users (id, email, email_verified_at, external_provider, external_subject) values ($1, $2, $3, $4, $5) on conflict (email) do nothing`,
+        [u.id, u.email, u.emailVerifiedAt, u.provider, u.subject],
+      );
+      return r.rowCount === 1;
+    });
+  }
+
+  async linkExternal(userId: string, provider: string, subject: string): Promise<void> {
+    await this.#db.asService((tx) => tx.query(`update public.users set external_provider = $2, external_subject = $3 where id = $1`, [userId, provider, subject]));
+  }
+
+  listSessions(userId: string): Promise<StoredSession[]> {
+    return this.#db.asService(async (tx) => {
+      const r = await tx.query<{ token_hash: string; user_id: string; created_at: Date; expires_at: Date; user_agent: string | null }>(
+        `select token_hash, user_id, created_at, expires_at, user_agent from public.auth_sessions where user_id = $1 order by created_at desc limit 100`,
+        [userId],
+      );
+      return r.rows.map((x) => ({ tokenHash: x.token_hash, userId: x.user_id, createdAt: x.created_at, expiresAt: x.expires_at, userAgent: x.user_agent }));
+    });
+  }
+
+  async deleteSessionsForUserExcept(userId: string, keepTokenHash: string): Promise<void> {
+    await this.#db.asService((tx) => tx.query(`delete from public.auth_sessions where user_id = $1 and token_hash <> $2`, [userId, keepTokenHash]));
   }
 
   findSession(tokenHash: string): Promise<{ userId: string; expiresAt: Date } | null> {

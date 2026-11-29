@@ -22,18 +22,33 @@ export interface AuthStore {
   /** Must fail (return false) if the email already exists. Comparison is case-insensitive. */
   createUser(user: StoredUser): Promise<boolean>;
   updateUser(id: string, patch: Partial<Pick<StoredUser, "emailVerifiedAt" | "passwordHash">>): Promise<void>;
-  createSession(s: { tokenHash: string; userId: string; expiresAt: Date }): Promise<void>;
+  createSession(s: { tokenHash: string; userId: string; expiresAt: Date; userAgent?: string | null }): Promise<void>;
   findSession(tokenHash: string): Promise<{ userId: string; expiresAt: Date } | null>;
   deleteSession(tokenHash: string): Promise<void>;
   deleteSessionsForUser(userId: string): Promise<void>;
   createToken(t: { tokenHash: string; userId: string; purpose: TokenPurpose; expiresAt: Date }): Promise<void>;
   /** Atomically deletes and returns the token owner if the token exists, matches purpose, and is unexpired. */
   consumeToken(tokenHash: string, purpose: TokenPurpose, now: Date): Promise<string | null>;
+  findUserByExternal(provider: string, subject: string): Promise<StoredUser | null>;
+  /** Creates a user that signs in through an external identity provider (no local password). False if the email exists. */
+  createExternalUser(user: { id: string; email: string; emailVerifiedAt: Date; provider: string; subject: string }): Promise<boolean>;
+  linkExternal(userId: string, provider: string, subject: string): Promise<void>;
+  listSessions(userId: string): Promise<StoredSession[]>;
+  deleteSessionsForUserExcept(userId: string, keepTokenHash: string): Promise<void>;
+}
+
+export interface StoredSession {
+  tokenHash: string;
+  userId: string;
+  createdAt: Date;
+  expiresAt: Date;
+  userAgent: string | null;
 }
 
 export class MemoryAuthStore implements AuthStore {
   readonly #users = new Map<string, StoredUser>();
-  readonly #sessions = new Map<string, { userId: string; expiresAt: Date }>();
+  readonly #external = new Map<string, string>();
+  readonly #sessions = new Map<string, { userId: string; expiresAt: Date; createdAt: Date; userAgent: string | null }>();
   readonly #tokens = new Map<string, { userId: string; purpose: TokenPurpose; expiresAt: Date }>();
 
   async findUserByEmail(email: string) {
@@ -52,8 +67,8 @@ export class MemoryAuthStore implements AuthStore {
     const u = this.#users.get(id);
     if (u) Object.assign(u, patch);
   }
-  async createSession(s: { tokenHash: string; userId: string; expiresAt: Date }) {
-    this.#sessions.set(s.tokenHash, { userId: s.userId, expiresAt: s.expiresAt });
+  async createSession(s: { tokenHash: string; userId: string; expiresAt: Date; userAgent?: string | null }) {
+    this.#sessions.set(s.tokenHash, { userId: s.userId, expiresAt: s.expiresAt, createdAt: new Date(), userAgent: s.userAgent ?? null });
   }
   async findSession(tokenHash: string) {
     return this.#sessions.get(tokenHash) ?? null;
@@ -72,6 +87,24 @@ export class MemoryAuthStore implements AuthStore {
     if (!t || t.purpose !== purpose) return null;
     this.#tokens.delete(tokenHash);
     return t.expiresAt > now ? t.userId : null;
+  }
+  async findUserByExternal(provider: string, subject: string) {
+    const id = this.#external.get(`${provider}\n${subject}`);
+    return id ? (this.#users.get(id) ?? null) : null;
+  }
+  async createExternalUser(u: { id: string; email: string; emailVerifiedAt: Date; provider: string; subject: string }) {
+    if (!(await this.createUser({ id: u.id, email: u.email, emailVerifiedAt: u.emailVerifiedAt, passwordHash: "" }))) return false;
+    this.#external.set(`${u.provider}\n${u.subject}`, u.id);
+    return true;
+  }
+  async linkExternal(userId: string, provider: string, subject: string) {
+    this.#external.set(`${provider}\n${subject}`, userId);
+  }
+  async listSessions(userId: string) {
+    return [...this.#sessions.entries()].filter(([, v]) => v.userId === userId).map(([tokenHash, v]) => ({ tokenHash, ...v }));
+  }
+  async deleteSessionsForUserExcept(userId: string, keep: string) {
+    for (const [k, v] of this.#sessions) if (v.userId === userId && k !== keep) this.#sessions.delete(k);
   }
 }
 
@@ -124,16 +157,76 @@ export class LocalAuthProvider implements AuthProvider {
     return ok(toUser(user));
   }
 
-  async signIn(input: { email: string; password: string }) {
+  async signIn(input: { email: string; password: string; userAgent?: string | null }) {
     const email = normalizeEmail(input.email);
     const stored = email ? await this.#o.store.findUserByEmail(email) : null;
     const passwordOk = await verifyPassword(typeof input.password === "string" ? input.password : "", stored?.passwordHash ?? (await this.#dummyHash));
     if (!stored || !passwordOk) return err("invalid_credentials", "Invalid email or password");
     if (this.#o.requireVerifiedEmail && !stored.emailVerifiedAt) return err("email_not_verified", "Verify your email before signing in");
+    return ok(await this.#startSession(stored, input.userAgent ?? null));
+  }
+
+  async #startSession(user: StoredUser, userAgent: string | null): Promise<{ token: string; session: AuthSession }> {
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(this.#o.now().getTime() + this.#o.sessionTtlMs);
-    await this.#o.store.createSession({ tokenHash: sha256(token), userId: stored.id, expiresAt });
-    return ok({ token, session: { user: toUser(stored), expiresAt } satisfies AuthSession });
+    await this.#o.store.createSession({ tokenHash: sha256(token), userId: user.id, expiresAt, userAgent: userAgent?.slice(0, 300) ?? null });
+    return { token, session: { user: toUser(user), expiresAt } };
+  }
+
+  /**
+   * Signs in a person authenticated by an external identity provider (OIDC). Only verified email addresses are
+   * accepted. An existing account with the same email is linked (the provider has proven control of the mailbox);
+   * otherwise a new account without a local password is created.
+   */
+  async signInExternal(input: { provider: string; subject: string; email: string; emailVerified: boolean; userAgent?: string | null }): Promise<Result<{ token: string; session: AuthSession }, AuthErrorCode>> {
+    if (!input.emailVerified) return err("email_not_verified", "Your identity provider has not verified this email address");
+    const email = normalizeEmail(input.email);
+    if (!email || !input.subject || input.subject.length > 255 || !/^[a-z0-9_-]{1,40}$/.test(input.provider)) return err("invalid_input", "The identity provider returned incomplete details");
+    let user = await this.#o.store.findUserByExternal(input.provider, input.subject);
+    if (!user) {
+      const existing = await this.#o.store.findUserByEmail(email);
+      if (existing) {
+        await this.#o.store.linkExternal(existing.id, input.provider, input.subject);
+        if (!existing.emailVerifiedAt) await this.#o.store.updateUser(existing.id, { emailVerifiedAt: this.#o.now() });
+        user = { ...existing, emailVerifiedAt: existing.emailVerifiedAt ?? this.#o.now() };
+      } else {
+        const id = randomUUID();
+        if (!(await this.#o.store.createExternalUser({ id, email, emailVerifiedAt: this.#o.now(), provider: input.provider, subject: input.subject }))) return err("email_taken", "An account with this email already exists");
+        user = (await this.#o.store.findUserById(id))!;
+      }
+    }
+    return ok(await this.#startSession(user, input.userAgent ?? null));
+  }
+
+  /** Changes the password of the signed-in user and signs out every other session. */
+  async changePassword(input: { token: string; currentPassword: string; newPassword: string }): Promise<Result<AuthUser, AuthErrorCode>> {
+    const session = await this.getSession(input.token);
+    if (!session) return err("invalid_token", "Your session has expired. Sign in again.");
+    const user = await this.#o.store.findUserById(session.user.id);
+    if (!user) return err("invalid_token", "Your session has expired. Sign in again.");
+    // Accounts created through an identity provider have no password yet; they may set one without a current password.
+    if (user.passwordHash && !(await verifyPassword(input.currentPassword, user.passwordHash))) return err("invalid_credentials", "The current password is not correct");
+    if (!validPassword(input.newPassword)) return err("invalid_input", `Password must be ${MIN_PASSWORD}-${MAX_PASSWORD} characters`);
+    await this.#o.store.updateUser(user.id, { passwordHash: await hashPassword(input.newPassword, this.#o.scryptN) });
+    await this.#o.store.deleteSessionsForUserExcept(user.id, sha256(input.token));
+    return ok(toUser(user));
+  }
+
+  /** Sessions of the signed-in user. `id` is a short, non-secret identifier derived from the stored hash. */
+  async listSessions(token: string): Promise<{ id: string; createdAt: Date; expiresAt: Date; userAgent: string | null; current: boolean }[]> {
+    const session = await this.getSession(token);
+    if (!session) return [];
+    const current = sha256(token);
+    const all = await this.#o.store.listSessions(session.user.id);
+    return all
+      .filter((s) => s.expiresAt > this.#o.now())
+      .map((s) => ({ id: s.tokenHash.slice(0, 12), createdAt: s.createdAt, expiresAt: s.expiresAt, userAgent: s.userAgent, current: s.tokenHash === current }))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async signOutOtherSessions(token: string): Promise<void> {
+    const session = await this.getSession(token);
+    if (session) await this.#o.store.deleteSessionsForUserExcept(session.user.id, sha256(token));
   }
 
   async getSession(token: string): Promise<AuthSession | null> {
