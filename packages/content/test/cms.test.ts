@@ -33,7 +33,10 @@ import {
   listContentTypes,
   listDeliveries,
   listEntries,
+  listPublicRobots,
   listPublished,
+  listSiteMembers,
+  setSiteRole,
   listRedirects,
   listRevisions,
   listSitemapEntries,
@@ -460,6 +463,35 @@ if (!url) {
         assert.ok(!(await deleteReusableBlock(db, u.editor, { siteId, id: b.value.id })).ok, "in use");
         const pub = await getPublicBlocks(db, { orgSlug, siteSlug, ids: [b.value.id] });
         assert.equal(pub.get(b.value.id)?.blockType, "cta");
+      });
+    });
+
+    describe("site roles and robots", () => {
+      it("org admins grant site roles; others cannot; grants add permissions on that site", async () => {
+        const denied = await setSiteRole(db, u.editor, { siteId, memberId: u.contributor, role: "EDITOR" });
+        assert.ok(!denied.ok);
+        const before = await saveRedirect(db, u.contributor, { siteId, source: "/c-before", destination: "/x", type: 301 });
+        assert.ok(!before.ok, "contributors lack seo.manage");
+        const g = await setSiteRole(db, u.admin, { siteId, memberId: u.contributor, role: "EDITOR" });
+        assert.ok(g.ok, JSON.stringify(g));
+        const list = await listSiteMembers(db, u.admin, siteId);
+        assert.ok(list.ok && list.value.canManage);
+        assert.equal(list.value.members.find((m) => m.userId === u.contributor)?.siteRole, "EDITOR");
+        const after = await saveRedirect(db, u.contributor, { siteId, source: "/c-after", destination: "/x", type: 301 });
+        assert.ok(after.ok, "site EDITOR role grants seo.manage on this site");
+        assert.ok(!(await setSiteRole(db, u.admin, { siteId, memberId: u.outsider, role: "EDITOR" })).ok, "outsiders cannot get site roles");
+        assert.ok(!(await setSiteRole(db, u.admin, { siteId, memberId: u.contributor, role: "SUPER_ADMIN" })).ok);
+        const r = await setSiteRole(db, u.admin, { siteId, memberId: u.contributor, role: null });
+        assert.ok(r.ok);
+        const outsiderView = await listSiteMembers(db, u.outsider, siteId);
+        assert.ok(!outsiderView.ok);
+      });
+
+      it("robots settings are listed for every site", async () => {
+        const all = await listPublicRobots(db);
+        const mine = all.find((x) => x.orgSlug === orgSlug && x.siteSlug === siteSlug);
+        assert.ok(mine);
+        assert.equal(typeof mine.noindex, "boolean");
       });
     });
 

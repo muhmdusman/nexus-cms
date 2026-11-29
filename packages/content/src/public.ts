@@ -278,3 +278,9 @@ export async function getPublicMedia(db: Database, assetIds: string[], siteId: s
   for (const v of r.variants) out.get(v.asset_id)?.variants.push({ variant: v.variant, format: v.format, width: v.width, height: v.height, storageKey: v.storage_key });
   return out;
 }
+
+/** Indexing settings of every site, for the application-wide robots.txt (sites live under /s/{org}/{site}). */
+export async function listPublicRobots(db: Database): Promise<{ orgSlug: string; siteSlug: string; noindex: boolean; robotsExtra: string }[]> {
+  const r = await db.asAnonymous((tx) => tx.query<{ org_slug: string; site_slug: string; noindex: boolean; robots_extra: string }>(`select * from public.list_public_robots()`));
+  return r.rows.map((x) => ({ orgSlug: x.org_slug, siteSlug: x.site_slug, noindex: x.noindex, robotsExtra: x.robots_extra }));
+}

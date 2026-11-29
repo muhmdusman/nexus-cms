@@ -501,3 +501,20 @@ create policy content_relationships_delete on public.content_relationships for d
 alter table public.content_blocks add constraint content_blocks_name_check check (char_length(name) between 1 and 120),
   add constraint content_blocks_type_check check (block_type ~ '^[a-z][a-z0-9_]{1,40}$');
 create unique index content_blocks_name_unique on public.content_blocks (site_id, lower(name));
+
+-- ===========================================================================
+-- Robots: per-site indexing settings for the application-wide robots.txt
+-- ===========================================================================
+create function public.list_public_robots()
+returns table (org_slug text, site_slug text, noindex boolean, robots_extra text)
+language sql stable security definer set search_path = '' as $$
+  select o.slug::text, s.slug::text,
+         coalesce((ss.settings -> 'seo' ->> 'noindexSite')::boolean, false),
+         coalesce(ss.settings -> 'seo' ->> 'robotsExtra', '')
+  from public.organizations o join public.sites s on s.organization_id = o.id
+  left join public.site_settings ss on ss.site_id = s.id
+  order by o.slug, s.slug
+  limit 5000
+$$;
+revoke execute on function public.list_public_robots() from public;
+grant execute on function public.list_public_robots() to anon, authenticated, service_role;

@@ -162,3 +162,74 @@ function memberError(e: unknown): { ok: false; error: ContentError } {
   if (pgCode(e) === "42501") return fail("forbidden", "You cannot change a member with a higher role than yours");
   throw e;
 }
+
+// ---------------------------------------------------------------------------- site-level roles
+
+export interface SiteRoleGrant {
+  userId: string;
+  email: string;
+  displayName: string | null;
+  organizationRole: string;
+  siteRole: string | null;
+}
+
+/**
+ * Organization members with their optional extra role on one site. A site role adds permissions on that site only;
+ * it never removes what the organization role already allows.
+ */
+export async function listSiteMembers(db: Database, userId: string, siteId: string): Promise<ContentResult<{ members: SiteRoleGrant[]; canManage: boolean }>> {
+  if (!UUID_RE.test(siteId)) return fail("invalid_input", "siteId must be a uuid");
+  return db.asUser(userId, async (tx) => {
+    const site = await tx.query<{ organization_id: string; can: boolean }>(
+      `select organization_id, private.has_permission(organization_id, null, 'org.members.manage') as can from public.sites where id = $1`,
+      [siteId],
+    );
+    const s = site.rows[0];
+    if (!s) return fail("not_found", "Site not found");
+    const r = await tx.query<{ user_id: string; email: string; display_name: string | null; org_role: string; site_role: string | null }>(
+      `select m.user_id, p.email::text as email, p.display_name, m.role_key as org_role, sm.role_key as site_role
+         from public.organization_members m
+         join public.profiles p on p.id = m.user_id
+         left join public.site_members sm on sm.site_id = $1 and sm.user_id = m.user_id
+        where m.organization_id = $2
+        order by p.email`,
+      [siteId, s.organization_id],
+    );
+    return ok({
+      canManage: s.can,
+      members: r.rows.map((x) => ({ userId: x.user_id, email: x.email, displayName: x.display_name, organizationRole: x.org_role, siteRole: x.site_role })),
+    });
+  });
+}
+
+const SITE_ROLES = ["SITE_ADMIN", "EDITOR", "AUTHOR", "CONTRIBUTOR", "VIEWER"] as const;
+export const ASSIGNABLE_SITE_ROLES: readonly string[] = SITE_ROLES;
+
+/** Grants, changes or (with role null) removes a member's site role. Requires org.members.manage and role rank. */
+export async function setSiteRole(db: Database, userId: string, input: { siteId: string; memberId: string; role: string | null }): Promise<ContentResult<{ role: string | null }>> {
+  if (!UUID_RE.test(input.siteId) || !UUID_RE.test(input.memberId)) return fail("invalid_input", "invalid id");
+  if (input.role !== null && !ASSIGNABLE_SITE_ROLES.includes(input.role)) return fail("invalid_input", "Choose a valid site role");
+  try {
+    return await db.asUser(userId, async (tx) => {
+      const site = await tx.query<{ organization_id: string }>(`select organization_id from public.sites where id = $1`, [input.siteId]);
+      const org = site.rows[0]?.organization_id;
+      if (!org) return fail("not_found", "Site not found");
+      if (input.role === null) {
+        await tx.query(`delete from public.site_members where site_id = $1 and user_id = $2`, [input.siteId, input.memberId]);
+        const still = await tx.query(`select 1 from public.site_members where site_id = $1 and user_id = $2`, [input.siteId, input.memberId]);
+        return still.rowCount === 0 ? ok({ role: null }) : fail("forbidden", "You cannot change site roles");
+      }
+      const member = await tx.query(`select 1 from public.organization_members where organization_id = $1 and user_id = $2`, [org, input.memberId]);
+      if (member.rowCount === 0) return fail("not_found", "That person is not a member of this organization");
+      const r = await tx.query(
+        `insert into public.site_members (site_id, organization_id, user_id, role_key) values ($1, $2, $3, $4)
+         on conflict (site_id, user_id) do update set role_key = excluded.role_key`,
+        [input.siteId, org, input.memberId, input.role],
+      );
+      return r.rowCount === 1 ? ok({ role: input.role }) : fail("forbidden", "You cannot change site roles");
+    });
+  } catch (e) {
+    if (pgCode(e) === "42501") return fail("forbidden", "You cannot grant that role");
+    throw e;
+  }
+}
