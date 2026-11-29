@@ -1,0 +1,56 @@
+name: CI
+
+# CI validates the same local workflow a developer uses. It does not replace it.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core ports and adapters
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      # No lockfile is committed yet (generated on the first successful local install).
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @nexus-cms/core typecheck
+      - run: pnpm --filter @nexus-cms/core test
+
+  local-stack:
+    name: Local stack (Postgres + MinIO + migrations)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start services
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres minio
+          docker compose run --rm minio-init
+      - name: Migrations applied on first start
+        run: |
+          docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 \
+            -c "select count(*) as roles from public.roles" \
+            -c "select count(*) as tables from information_schema.tables where table_schema='public'"
+      - name: Every public table has RLS enabled
+        run: |
+          out=$(docker compose exec -T postgres psql -U nexus -d nexus -At \
+            -c "select tablename from pg_tables where schemaname='public' and not rowsecurity")
+          test -z "$out" || { echo "Tables without RLS: $out"; exit 1; }
+      - name: Buckets exist and are private
+        run: |
+          docker compose run --rm --entrypoint /bin/sh minio-init -c \
+            'mc ls local/nexus-quarantine && mc ls local/nexus-processed && mc anonymous get local/nexus-quarantine | grep -qi private'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
