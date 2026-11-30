@@ -15,3 +15,4 @@ export * from "./webhooks.ts";
 export * from "./audit.ts";
 export * from "./media.ts";
 export * from "./public.ts";
+export * from "./profile.ts";
