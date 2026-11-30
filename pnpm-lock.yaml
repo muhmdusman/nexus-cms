@@ -153,6 +153,12 @@ importers:
 
   apps/worker:
     dependencies:
+      '@nexus-cms/adapter-postgres':
+        specifier: workspace:*
+        version: link:../../packages/adapter-postgres
+      '@nexus-cms/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@nexus-cms/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -171,6 +177,19 @@ importers:
         version: 5.9.3
 
   examples/sdk-node:
+    dependencies:
+      '@nexus-cms/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+    devDependencies:
+      '@types/node':
+        specifier: ^22.18.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
+  examples/static-export:
     dependencies:
       '@nexus-cms/sdk':
         specifier: workspace:*
@@ -304,6 +323,12 @@ importers:
       '@nexus-cms/editor':
         specifier: workspace:*
         version: link:../editor
+      '@nexus-cms/seo':
+        specifier: workspace:*
+        version: link:../seo
+      '@nexus-cms/themes':
+        specifier: workspace:*
+        version: link:../themes
       zod:
         specifier: ^4.0.0
         version: 4.6.7
