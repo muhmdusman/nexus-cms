@@ -107,7 +107,7 @@ Abbreviations for checks: **unit** = package unit tests; **db** = PostgreSQL-bac
 - [x] T10.2 E2E specs cover the Definition of Done flow: 11 spec files, 16 tests, all passing on a fresh build.
 - [x] T10.3 Security review of authorization paths, RLS tests, headers and secrets. Findings fixed: OIDC pre-registration takeover and re-linking, webhook DNS rebinding and IPv4-mapped IPv6 gaps, job lease expiry during long jobs, reusable-block media visibility, pooled connections reused after failed rollback.
 - [x] T10.4 One remote CI run: [run 46335789582](https://github.com/muhmdusman/nexus-cms/actions/runs/46335789582) on `cd2c744`, all 5 jobs green on the first attempt (core: typecheck, lint, format, all unit tests, build; local stack: migrations, RLS, DB/S3/SMTP/ffmpeg suites; e2e: 16 passed; ClamAV; Docker images + acceptance spec).
-- [ ] T10.5 Open the pull request after CI passes.
+- [x] T10.5 Pull request opened after CI passed: [#6](https://github.com/muhmdusman/nexus-cms/pull/6) (`feature/complete-cms` → `main`).
 
 ## 3. Decisions log
 
