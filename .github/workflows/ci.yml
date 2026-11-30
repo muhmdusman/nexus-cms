@@ -155,7 +155,8 @@ jobs:
         run: |
           set -a; . ./.env.example; set +a
           mkdir -p logs
-          export EMAIL_DRIVER=smtp SMTP_URL=smtp://127.0.0.1:1025
+          # The webhook e2e test delivers to a server it starts on 127.0.0.1 (refused unless insecure targets are allowed).
+          export EMAIL_DRIVER=smtp SMTP_URL=smtp://127.0.0.1:1025 WEBHOOK_ALLOW_INSECURE=true
           nohup node apps/worker/src/main.ts > logs/worker.log 2>&1 &
           nohup pnpm --filter @nexus-cms/web start > logs/web.log 2>&1 &
           for i in $(seq 1 60); do
@@ -242,7 +243,8 @@ jobs:
       - name: Acceptance test against the containers
         env:
           NEXUS_APP_URL: http://localhost:3000
-        run: pnpm --filter @nexus-cms/web e2e
+        # The other specs need Mailpit and local webhook targets; the e2e job runs them.
+        run: pnpm --filter @nexus-cms/web e2e e2e/acceptance.spec.ts
       - name: Container logs on failure
         if: failure()
         run: docker compose --profile app logs --no-color --tail 100 web worker
