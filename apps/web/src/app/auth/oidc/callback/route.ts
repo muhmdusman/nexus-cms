@@ -57,11 +57,15 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   await setSessionCookie(r.value.token, r.value.session.expiresAt);
 
-  // Best effort: adopt the provider's name when the profile has none yet.
+  // Best effort: adopt the provider's name when the profile still has the default display name (none, or the
+  // email's local part that new accounts get from the database). A name the user chose is never replaced.
   if (identity.name) {
     const userId = r.value.session.user.id;
     const p = await getProfile(c.db, userId).catch(() => null);
-    if (p?.ok && !p.value.displayName) await updateProfile(c.db, userId, { displayName: identity.name.slice(0, 80) }).catch(() => undefined);
+    const defaultName = p?.ok ? p.value.email.split("@")[0] : undefined;
+    if (p?.ok && (!p.value.displayName || p.value.displayName === defaultName)) {
+      await updateProfile(c.db, userId, { displayName: identity.name.slice(0, 80) }).catch(() => undefined);
+    }
   }
   return done(NextResponse.redirect(new URL(next, appUrl), 303));
 }

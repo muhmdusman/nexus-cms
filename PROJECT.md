@@ -19,9 +19,20 @@ Provider-independent (ADR-0008). Local default: PostgreSQL, an S3-compatible sto
 | Media pipeline (images), editor document model, content services, SEO package, configuration guards, migration runner                                                                                     | Package test suites in CI                                                                   |
 | Members and invitations, password reset                                                                                                                                                                   | Service tests on Postgres and browser tests through real SMTP                               |
 
-### 2.2 Implemented on `feature/complete-cms`
+### 2.2 Implemented on `feature/complete-cms` (verified locally, not yet in CI)
 
-Before this branch, CI on `main` had run the first-phase features above. The branch adds the features below. The branch's own test suites and browser tests are being extended and run locally with the toolchain bundle; remote CI has not run yet. Do not treat these as verified until PROJECT_COMPLETION.md marks them.
+Before this branch, CI on `main` had run the first-phase features above. The branch adds the features below.
+
+**Verified locally on this branch** (sandbox with the toolchain bundle: PostgreSQL 17, SeaweedFS, Mailpit, ffmpeg, Chromium). All of these passed:
+
+- `pnpm typecheck` for every package, app and example; ESLint (`pnpm lint`); Prettier (`pnpm format:check`).
+- Unit tests of every package: ui 63, blocks 92, themes 29, editor 131, seo 95, core 52, sdk 21, web 56, runtime 7, oidc 4.
+- Suites against real services: adapter-postgres 43, content 51, media 64 (including video with ffmpeg), adapter-s3 16 (SeaweedFS), adapter-smtp 4 (Mailpit).
+- SQL security tests (`database/tests/rls.sql`).
+- `next build` of the web app.
+- The 9 Playwright specs against the production build with the real worker: acceptance, api-sdk, content-model, editor, media-library, members, password-reset, roles-workflow, seo-redirects.
+
+**Not yet run:** remote CI (GitHub Actions) for this branch, including the ClamAV job (real clamd) and the Docker image job. Until that run passes, these results come from one local environment only.
 
 | Area          | What exists in code                                                                                                                                                                                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,6 +46,8 @@ Before this branch, CI on `main` had run the first-phase features above. The bra
 | Docs          | `docs/` covers installation through troubleshooting; package READMEs for every package and app                                                                                                                             |
 
 Not verified at all: Windows and macOS, browsers other than Chromium, load and performance, an accessibility audit beyond the axe checks in the UI and blocks packages.
+
+Fixed on this branch and covered by the runs above: OIDC account linking (only accounts without an external identity are linked; linking an unverified account removes its password and sessions), automatic resend of the verification link on sign-in, media in reusable blocks made public and protected from deletion, webhook delivery pinned to the checked address with IPv4-mapped IPv6 ranges blocked and `media.deleted` emitted, worker lease renewal for long jobs, case-insensitive and encoding-independent redirect matching, a 60-second minimum lead time and 366-day cap for both schedule actions, sitemap types requiring `seo.manage` (the whole settings save is rolled back otherwise), session last activity on the profile page, site-relative links rendered with the site base path, and the ESLint and Prettier configuration.
 
 ## 3. Decisions
 
@@ -51,29 +64,26 @@ ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
 
 ## 4. Known gaps and risks
 
-| Item                                 | Notes                                                                                                                                                          |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Custom domains                       | `site_domains` and `resolve_site()` exist; sites are only served under `/s/<org>/<site>`.                                                                      |
-| Locales                              | Only `en` entries are routed publicly; listings, sitemap and feed do not filter by locale.                                                                     |
-| OIDC account linking                 | Links to an existing account by email even if that account never verified its email, and marks it verified. Needs a fix before enabling SSO with open sign-up. |
-| Email verification resend            | Not implemented.                                                                                                                                               |
-| Reusable block media                 | Media inside reusable blocks is not recorded in `media_usage`, so it is not made public on publish (to be confirmed).                                          |
-| Webhook SSRF hardening               | DNS is checked before the request (rebinding window); some IPv4-mapped IPv6 ranges are not blocked. `media.deleted` is not emitted.                            |
-| Worker job lease                     | 60 s lease, no renewal; long video transcodes can be picked up twice.                                                                                          |
-| ClamAV and large videos              | clamd's default 25 MB stream limit is below the 200 MiB video default.                                                                                         |
-| Redirect sources                     | Matched against the lowercased path; sources with uppercase or non-ASCII characters never match.                                                               |
-| Public page caching                  | Pages render per request; no ISR or tag revalidation.                                                                                                          |
-| Lint and format config               | `pnpm lint` and `pnpm format:check` run in CI but no ESLint flat config or Prettier config was present when the docs were written.                             |
-| Cloudflare and AWS targets           | Not started (ADR-0002 spike; `deployments/aws` is a plan).                                                                                                     |
-| Accessibility and performance audits | Planned before a release.                                                                                                                                      |
+| Item                                 | Notes                                                                                                                                                                                        |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom domains                       | `site_domains` and `resolve_site()` exist; sites are only served under `/s/<org>/<site>`.                                                                                                    |
+| Locales                              | Only `en` entries are routed publicly; listings, sitemap and feed do not filter by locale.                                                                                                   |
+| Rendered HTML                        | `content_versions.rendered_html` is not filled; published pages and the API render from the stored document on each request.                                                                 |
+| Redirect status codes                | Next.js server components send only 307 and 308, so stored 301 and 302 redirects are served as 308 and 307 (ADR-0009).                                                                       |
+| API key last use                     | `last_used_at` is updated when the key authenticates, before scope checks, so a request refused for a missing scope still counts as use.                                                     |
+| Editor validator and Tiptap schema   | The server validator and the Tiptap schema are separate definitions. A test checks that their node and mark sets match and that a sample document round-trips; other rules can still differ. |
+| ClamAV and large videos              | clamd's default 25 MB stream limit (`StreamMaxLength`) is below the 200 MiB `MAX_VIDEO_UPLOAD_BYTES` default; larger videos fail processing until the clamd limit is raised.                 |
+| Docker image test                    | The CI job that runs the Docker images runs only the acceptance spec, not the other 8 Playwright specs.                                                                                      |
+| Public page caching                  | Pages render per request; no ISR or tag revalidation.                                                                                                                                        |
+| Cloudflare and AWS targets           | Not started (ADR-0002 spike; `deployments/aws` is a plan).                                                                                                                                   |
+| Accessibility and performance audits | Planned before a release.                                                                                                                                                                    |
 
 ## 5. Roadmap
 
-1. **Finish this branch:** full test run, extended browser tests, security review, one CI run, pull request (PROJECT_COMPLETION.md section M10).
-2. **Fixes from the gaps above:** OIDC linking, reusable block media, webhook address checks, lease renewal for long jobs.
-3. **Sites:** custom domains, multi-locale routing, ISR or cache tags for published pages.
-4. **Deployment targets:** VPS guide with systemd units, Cloudflare spike, AWS stack with SQS and GuardDuty adapters, release process.
-5. **Release:** performance budget, accessibility audit, threat-model review.
+1. **Finish this branch:** one remote CI run, security review, pull request (PROJECT_COMPLETION.md section M10).
+2. **Sites:** custom domains, multi-locale routing, ISR or cache tags for published pages.
+3. **Deployment targets:** VPS guide with systemd units, Cloudflare spike, AWS stack with SQS and GuardDuty adapters, release process.
+4. **Release:** performance budget, accessibility audit, threat-model review.
 
 ## 6. Development log
 
@@ -82,3 +92,4 @@ ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
 - **2026-11-29 (3)**: Used GitHub Actions as the execution environment (the authoring sandbox cannot install packages or run services). Built and verified: SQL security tests, Postgres and S3 adapters, media pipeline, editor and content packages, Next.js app, worker, Docker images, Playwright acceptance flow, real ClamAV. Bugs found by real execution rather than review: citext broken by a blanket function revoke; SeaweedFS unable to store real objects with default volume sizing; React server actions rejecting ProseMirror's null-prototype attrs; `NODE_ENV` in `.env.example` breaking `next build`; corepack selecting pnpm 12 for `pnpm@10`.
 - **2026-11-29 (4)**: Merged the first PR. Migration runner (found and tested edited-file detection), SMTP adapter, member management and invitations with migration 0005 (last-admin protection, rank rules, accepting an invitation verifies the mailbox). New bugs found by running it: Next's route announcer is also `role=alert` (selector), React 19 wipes the email field after a failed action (fixed by echoing non-secret values).
 - **2026-11-29 (5)**: Branch `feature/complete-cms`: CMS content model (migration 0006), editor, media, SEO, UI packages, API, webhooks, SDK, OIDC. Local toolchain bundle (`toolchain.yml`). Documentation rewritten against the code (docs/, ADR-0009, ADR-0010, package READMEs).
+- **2026-11-29 (6)**: Fixes on `feature/complete-cms` for the gaps found while documenting: OIDC linking, verification resend, reusable block media, webhook address pinning and IPv6 checks, `media.deleted`, job lease renewal, redirect matching, schedule limits, sitemap permission, session last activity, site-relative links, ESLint and Prettier configuration. Full local run with the toolchain bundle passed (see section 2.2); remote CI not run yet.

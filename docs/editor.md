@@ -43,6 +43,8 @@ Inline content: `text` and `hardBreak`, inside `paragraph`, `heading` and (text 
 
 `bold`, `italic`, `strike`, `underline`, `code`, `link`. Only `link` has an attribute, `href`. A link must be at most 2048 characters with no spaces or control characters, and be `#anchor`, a `/path` (not `//`), or an `http:`, `https:`, `mailto:` or `tel:` URL. External links render with `rel="noopener noreferrer nofollow ugc"`.
 
+A `/path` link is relative to the website, not to the app. The public site renders `/about` as `/s/<org>/<site>/about`, and the API's `html` uses the absolute URL `${NEXUS_APP_URL}/s/<org>/<site>/about`. The same applies to link fields in blocks. This is done at render time through the `resolveHref` option of `renderDocument` (and `resolveHref` in the block render context); the stored document keeps `/about`.
+
 ### Limits
 
 | Limit         | Value                                                                 |

@@ -15,13 +15,14 @@ Follow [docs/installation.md](docs/installation.md), then [docs/local-developmen
 - Security-relevant behavior needs a test that fails when the protection is removed.
 - Integration tests that need a service skip without it; add a `NEXUS_REQUIRE_*` flag so CI fails instead of skipping.
 - Update the docs in `docs/` when behavior, configuration or routes change. Every statement there should match the code.
-- Keep commits small and descriptive. CI must pass: type checks, lint, format, unit and integration tests, database tests and the browser tests.
+- Format with Prettier (`.prettierrc.json`, `pnpm format`) and lint with ESLint (`eslint.config.mjs`, `pnpm lint`). See [docs/local-development.md](docs/local-development.md#tests).
+- Keep commits small and descriptive. CI must pass: type checks, lint, format check, unit tests of every package, integration and database tests, and the browser tests.
 
 ## Checks before opening a pull request
 
 ```sh
-pnpm typecheck && pnpm lint && pnpm format:check
-pnpm test
+pnpm typecheck && pnpm lint && pnpm format:check   # pnpm format fixes formatting
+pnpm test                                           # every package; service suites skip without their service
 pnpm test:db
-pnpm e2e
+pnpm e2e                                            # app and worker must be running
 ```

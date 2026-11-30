@@ -389,7 +389,7 @@ Webhooks send a signed `POST` to your URL when something happens on a website. M
 | `entry.unpublished` | An entry is unpublished from the dashboard, the API or a schedule | `entryId`, `path`, plus `source` or `scheduled` as above                                                  |
 | `entry.archived`    | An entry is archived in the dashboard                             | `entryId`, `path`                                                                                         |
 | `media.ready`       | The worker finished processing an upload                          | `assetId`, `kind`                                                                                         |
-| `media.deleted`     | Can be subscribed to, but is not sent yet                         |                                                                                                           |
+| `media.deleted`     | A file was deleted in the dashboard                               | `assetId`, `filename`                                                                                     |
 
 Deleting an entry through the API archives it without sending `entry.archived`.
 
@@ -408,7 +408,7 @@ X-Nexus-Signature: t=1764410400,v1=5f2a...
 
 - The body is `{ event, siteId, occurredAt, data }`. Key order is not guaranteed; parse it as JSON.
 - `X-Nexus-Delivery` is the same on every retry of one delivery. Use it to ignore duplicates.
-- Redirects are not followed. Only a `2xx` answer counts as delivered. The request times out after 10 seconds.
+- Redirects are not followed: a `3xx` answer counts as a failed attempt. Only a `2xx` answer counts as delivered. The request times out after 10 seconds.
 
 ### Signature
 
@@ -446,8 +446,11 @@ app.post("/nexus-webhook", express.raw({ type: "application/json" }), (req, res)
 
 ### Address rules
 
-- The URL must be `https://` and must not contain a user name or password. When sending, the host is resolved and the delivery fails permanently if any address is private, loopback, link-local or multicast ("destination resolves to a private address").
-- `WEBHOOK_ALLOW_INSECURE=true` allows `http://` and private addresses for local testing. It is refused in production.
+- The URL must be `https://` and must not contain a user name or password.
+- When sending, the host is resolved once. If any returned address is not public, the delivery fails permanently ("destination resolves to a private address"). Otherwise the connection goes to the checked address (the first one returned) and no second lookup is made, so a DNS answer that changes between check and request (DNS rebinding) cannot redirect the delivery. TLS still verifies the certificate against the hostname.
+- Addresses treated as not public: IPv4 private, loopback, link-local, CGNAT (`100.64.0.0/10`), multicast, reserved, benchmarking and documentation ranges; IPv6 `::`, `::1`, `fc00::/7`, `fe80::/10`, `fec0::/10`, `ff00::/8`, `2002::/16` (6to4) and other addresses whose first group is `0` (IPv4-compatible and similar `::/8` forms). IPv6 addresses that embed an IPv4 address (`::ffff:a.b.c.d`, `::ffff:0:a.b.c.d`, `64:ff9b::/96`, also written in hex) are judged by the embedded IPv4 address. Brackets and zone ids (`%eth0`) are removed before the check, and anything that is not an IP address is refused. The check is `isPrivateAddress` in `packages/content/src/webhooks.ts`.
+- If the host cannot be resolved, the attempt counts and the delivery stays `pending` for a retry, or becomes `failed` on the last attempt ("cannot resolve <host>").
+- `WEBHOOK_ALLOW_INSECURE=true` allows `http://` and skips the private-address check, for local testing. It is refused in production.
 
 The signing secret is shown once when you create the webhook. It is stored encrypted with `NEXUS_SECRETS_KEY` (AES-256-GCM).
 

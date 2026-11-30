@@ -11,9 +11,9 @@ All exported as types from `@nexus-cms/core`:
 | Port             | Methods                                                                                                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `Database`       | `asUser(userId, fn)`, `asAnonymous(fn)`, `asService(fn)`, `close()`; `fn` receives a `Transaction` with `query(sql, params)` |
-| `AuthProvider`   | `signUp`, `signIn`, `getSession`, `signOut`, `verifyEmail`, `requestPasswordReset`, `resetPassword`                          |
+| `AuthProvider`   | `signUp`, `signIn`, `getSession`, `signOut`, `verifyEmail`, `resendVerification`, `requestPasswordReset`, `resetPassword`    |
 | `ObjectStorage`  | `put`, `get`, `head`, `delete`, `copy`, `list`, `createUploadTarget`                                                         |
-| `JobQueue`       | `enqueue`, `claim(limit, leaseMs)`, `complete`, `fail(id, error, { retryAt?, permanent? })`                                  |
+| `JobQueue`       | `enqueue`, `claim(limit, leaseMs)`, `extendLease(id, leaseMs)`, `complete`, `fail(id, error, { retryAt?, permanent? })`      |
 | `MalwareScanner` | `name`, `scan({ filename, bytes })` → `clean`, `infected` or `error`                                                         |
 | `EmailSender`    | `send({ to, subject, text, html? })`                                                                                         |
 | `AssetDelivery`  | `publicUrl(key)`, `signedUrl(key, ttlSeconds)`, `purge(keys)`                                                                |
@@ -34,7 +34,7 @@ All exported as types from `@nexus-cms/core`:
 
 ## Utilities
 
-- `JobWorker({ queue, handlers, log?, leaseMs?, batchSize?, backoffMs?, now? })`: `start(pollMs)`, `runOnce()`, `stop()`. Defaults: 60 s lease, 10 jobs per batch, backoff `min(2^attempt, 300)` seconds. Throw `PermanentJobError` to stop retries.
+- `JobWorker({ queue, handlers, log?, leaseMs?, batchSize?, backoffMs?, now? })`: `start(pollMs)`, `runOnce()`, `stop()`. Defaults: 60 s lease, 10 jobs per batch, backoff `min(2^attempt, 300)` seconds. While a batch runs, the worker calls `extendLease` for each unfinished job of the batch every `leaseMs / 3` (at least 250 ms). Throw `PermanentJobError` to stop retries.
 - `SecretBox(hexKey)`: AES-256-GCM `seal`/`open`, format `v1.<iv>.<tag>.<ciphertext>` (base64url). The key is 64 hex characters.
 - `signWebhook(secret, body, timestamp)` and `verifyWebhookSignature(secret, header, body, options?)`: `t=<seconds>,v1=<hex HMAC-SHA256 of "t.body">`, 300 s tolerance. Same argument order as the SDK's function.
 - `Result`, `ok`, `err`, object key validation helpers.

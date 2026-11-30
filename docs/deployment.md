@@ -124,7 +124,7 @@ The app sets the session cookie `Secure` and the CSP `upgrade-insecure-requests`
 ## Scaling
 
 - **Web:** stateless; run several instances behind the proxy. Keep `RATE_LIMIT_DRIVER=postgres` so limits are shared. The in-memory cache is per process. Public pages are rendered per request, so cache them at a CDN or the proxy if traffic is high; the delivery API already sends `s-maxage=60`.
-- **Worker:** run as many as you need. Jobs are leased for 60 seconds and claimed atomically; schedules use `SKIP LOCKED`. Videos are transcoded with 2 ffmpeg threads per job, and a worker processes one job at a time. A video transcode can take longer than the 60-second lease, in which case another worker may pick up the same job; the result is the same, but the work is duplicated. Prefer a few workers with enough CPU over many small ones if you process long videos.
+- **Worker:** run as many as you need. Jobs are leased for 60 seconds and claimed atomically; schedules use `SKIP LOCKED`. The worker renews the leases of its current batch every 20 seconds while handlers run, so a video transcode that takes longer than 60 seconds is not picked up by a second worker. Videos are transcoded with 2 ffmpeg threads per job, and a worker processes one job at a time. Prefer a few workers with enough CPU over many small ones if you process long videos.
 - **Health:** `GET /api/health` checks the database. The worker has no HTTP endpoint; monitor its JSON logs and the `background_jobs` table (jobs in status `dead` have failed permanently).
 
 ## Backups

@@ -71,9 +71,17 @@ pnpm typecheck    # tsc -p . in every package
 pnpm test         # every package's tests (pnpm -r test)
 pnpm test:db      # database/tests/rls.sql inside the Compose postgres container
 pnpm e2e          # Playwright browser tests (the app and worker must be running)
-pnpm lint         # eslint .
+pnpm lint         # eslint . (flat config in eslint.config.mjs)
+pnpm format       # prettier --write .
 pnpm format:check # prettier --check .
 ```
+
+Lint and format configuration:
+
+- **ESLint** uses the flat config `eslint.config.mjs` for the whole monorepo: the recommended JavaScript and `typescript-eslint` rules, React hooks rules for `.tsx` and browser-side packages, and the Next.js rules for `apps/web`. Type-aware checks are left to `pnpm typecheck`.
+- **Prettier** uses `.prettierrc.json` (`printWidth` 160, double quotes, trailing commas, Markdown prose not rewrapped). `.prettierignore` excludes `node_modules`, `pnpm-lock.yaml`, build output, `e2e-artifacts`, `.local-data` and `database/migrations`. Run `pnpm format` before committing, or `prettier --write <files>` for the files you changed.
+
+CI's core job runs `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` (every package; the database, S3, SMTP and ffmpeg suites skip there and run in the local-stack job), then builds the web app.
 
 Test runners:
 

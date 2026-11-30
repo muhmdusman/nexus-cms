@@ -137,7 +137,7 @@ flowchart TD
 | Rate-limit bucket sweep (Postgres limiter) | Every 15 minutes           |
 | Orphaned processed files                   | Every 6 hours              |
 
-Job handling: each poll claims up to 10 jobs with a 60 s lease and runs them one after another. A failed job is retried after `min(2^attempt, 300)` seconds. A `PermanentJobError` (and an unknown job name) moves the job to `dead` immediately. The worker polls every `WORKER_POLL_MS` when idle. On `SIGTERM` or `SIGINT` it stops the timers, finishes the current batch and exits. `--once` (`pnpm --filter @nexus-cms/worker drain`) runs due schedules, drains the queue and exits. A configuration error exits with code 2.
+Job handling: each poll claims up to 10 jobs with a 60 s lease and runs them one after another. While the batch runs, the worker renews the lease of every job in it that has not finished yet, every 20 s (a third of the lease), so a long job such as a video transcode is not claimed by another worker. If a worker dies, its leases expire and the jobs become claimable again after 60 s. A failed job is retried after `min(2^attempt, 300)` seconds. A `PermanentJobError` (and an unknown job name) moves the job to `dead` immediately. The worker polls every `WORKER_POLL_MS` when idle. On `SIGTERM` or `SIGINT` it stops the timers, finishes the current batch and exits. `--once` (`pnpm --filter @nexus-cms/worker drain`) runs due schedules, drains the queue and exits. A configuration error exits with code 2.
 
 Jobs are idempotent: `media.process:<uploadId>` and `webhook.deliver:<deliveryId>` keys prevent duplicates, and a finished job is not run again.
 
@@ -151,7 +151,7 @@ Jobs are idempotent: `media.process:<uploadId>` and `webhook.deliver:<deliveryId
 - **Production guards.** `loadConfig` refuses example secrets, the noop scanner, local file storage, console email, disabled email verification, insecure webhooks and a non-https app URL when `NEXUS_ENV=production`.
 - **HTTP headers.** `apps/web/src/proxy.ts` sets a Content-Security-Policy with a per-request nonce on pages: `default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' <storage origin>; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` (plus `upgrade-insecure-requests` on https; `'unsafe-eval'` and `ws:` only in development). `next.config.ts` adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a restrictive `Permissions-Policy` to every response. Media responses have their own sandboxed CSP.
 - **Rate limits** on sign-in, sign-up, reset, password change, invitations, uploads, OIDC and the API, shared through PostgreSQL. See [Authentication](authentication.md#rate-limits).
-- **Webhooks** are HMAC-signed and refuse private addresses in production.
+- **Webhooks** are HMAC-signed and, in production, refuse private addresses. The receiver's host is resolved once and the connection is pinned to the checked address, so DNS rebinding cannot redirect a delivery ([API](api.md#address-rules)).
 
 Known limitations are listed in [SECURITY.md](../SECURITY.md).
 

@@ -132,7 +132,7 @@ Public responses send `Cache-Control: public, max-age=86400, stale-while-revalid
 
 **`GET /api/media/<assetId>/<variant>`** is for signed-in members (dashboard previews, private downloads). Variants: `thumbnail`, `small`, `medium`, `large`, `poster` (with `?format=webp` or `avif`), `video` and `file`. `original` is never served. Access follows the database permissions (`media.read`). Responses are `Cache-Control: private, max-age=300`, sandboxed, with `Cross-Origin-Resource-Policy: same-origin`; `file` downloads as an attachment.
 
-**When is an asset public?** New assets are private. Publishing an entry marks the `READY` assets it references as public: images, videos and files in the body, the featured image, the social image, and media inside blocks. Assets stay public after the entry is unpublished. Users with `media.manage` can also change `is_public` directly in the database through their permissions; the UI does not offer it.
+**When is an asset public?** New assets are private. Publishing an entry marks the `READY` assets it references as public: images, videos and files in the body, the featured image, the social image, media inside inline blocks, and media inside the reusable blocks the entry embeds. Saving a reusable block that a published entry embeds also makes the `READY` media it now references public. Assets stay public after the entry is unpublished. Users with `media.manage` can also change `is_public` directly in the database through their permissions; the UI does not offer it.
 
 Unprocessed or rejected uploads are never reachable by anonymous users.
 
@@ -146,9 +146,9 @@ Unprocessed or rejected uploads are never reachable by anonymous users.
 
 ## Deleting media
 
-Users with `media.manage` can delete an asset from its details page. Deletion is refused while a live published version or the site settings (logo, default social image) reference it: "This file is used by published content or the site settings. Remove it there first." Drafts that reference the asset do not block deletion; publishing them later fails until the reference is removed.
+Users with `media.manage` can delete an asset from its details page. Deletion is refused while a live published version, the site settings (logo, default social image), or a reusable block embedded by a live published version reference it: "This file is used by published content or the site settings. Remove it there first." Drafts that reference the asset do not block deletion; publishing them later fails until the reference is removed.
 
-Deleting removes the database rows and every stored object of the asset (variants and original, plus any quarantine copy left over), and writes `media.delete` to the audit log.
+Deleting removes the database rows and every stored object of the asset (variants and original, plus any quarantine copy left over), and writes `media.delete` to the audit log. The dashboard then queues the `media.deleted` webhook event with `assetId` and `filename` ([API](api.md#webhooks)); if queueing fails, the deletion still stands and the error is logged.
 
 Cleanup jobs in the worker:
 

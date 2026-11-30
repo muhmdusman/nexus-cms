@@ -11,7 +11,7 @@ Each block definition carries its editor fields, a zod schema built from those f
 ## API
 
 ```ts
-import { BLOCKS, getBlock, validateBlockData, renderBlock, faqItems, schemaFromFields, isSafeUrl } from "@nexus-cms/blocks";
+import { BLOCKS, getBlock, validateBlockData, renderBlock, faqItems, schemaFromFields, isSafeUrl, linkHref } from "@nexus-cms/blocks";
 
 // Editor: list blocks and build forms from block.fields; insert block.defaults.
 // Server (on save): reject invalid data.
@@ -23,6 +23,7 @@ renderBlock(node.attrs.blockType, node.attrs.data, {
   resolveImage: (assetId) => mediaLookup.get(assetId) ?? null, // { src, alt, width?, height?, srcSet?, sizes? }
   recentEntries, // used by article_list
   siteName,
+  resolveHref: (href) => (href.startsWith("/") ? `/s/acme/blog${href}` : href), // optional
 });
 
 // SEO: FAQPage JSON-LD. Accepts a block node, its attrs, or faq data; [] otherwise.
@@ -36,6 +37,7 @@ faqItems(node);
 | `renderBlock(type, data, ctx)`         | `ReactElement` or `null`.                                                                                                    |
 | `schemaFromFields(fields)`             | zod object schema from `FieldDef[]`.                                                                                         |
 | `isSafeUrl`, `isHttpsUrl`, `isAssetId` | Validators used by the schemas.                                                                                              |
+| `linkHref(ctx, url)`                   | The URL to put in `href`: `ctx.resolveHref(url)` when set and the result passes `isSafeUrl`, otherwise `url` unchanged.      |
 | `faqItems(data)`                       | `{ question, answer }[]`.                                                                                                    |
 | `HeroData`, `CtaData`, ...             | Data types for each block.                                                                                                   |
 
@@ -76,6 +78,7 @@ faqItems(node);
 - Semantic HTML: each block is a `<section>` with an `h2` (items use `h3`), lists are `<ul>`, testimonials use `<figure>`/`<blockquote>`/`<figcaption>`, FAQ uses `<details>`/`<summary>`.
 - Images come from `ctx.resolveImage(assetId)`. Alt text comes from the data (hero `imageAlt`, gallery caption, logo name, author name, testimonial author), falling back to the asset's alt. `width`, `height`, `srcSet` and `sizes` are passed through. An unresolved image (or a throwing resolver) is omitted; gallery and logo cloud render nothing when no image resolves.
 - `article_list` skips entries whose `href` fails `isSafeUrl`.
+- Link URLs from block data (hero, CTA, pricing, author profile and logo cloud links) go through `linkHref(ctx, url)`. The optional `ctx.resolveHref` lets the caller rewrite them; the public site and the API use it to prefix site-relative links such as `/about` with the site's base path. New blocks with link fields should do the same.
 - Styling uses Tailwind classes with `@nexus-cms/themes` variables and fallbacks, e.g. `bg-[var(--site-primary,#1d4ed8)]`. Add `@source "<path>/packages/blocks/src";` to the app stylesheet so Tailwind generates them.
 
 ## Adding a block

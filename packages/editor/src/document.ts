@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { EMBED_ID_PATTERNS, EMBED_PROVIDERS } from "./embed.ts";
 
+// In the browser this module runs under a Content-Security-Policy without 'unsafe-eval'. Zod probes `new Function`
+// when the first object schema is built, and the browser reports that probe as a CSP violation even though Zod
+// catches the error. Jitless mode skips the probe; the server keeps the compiled fast path.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 /**
  * Versioned document format persisted for all content bodies:
  *   { version: 1, type: "doc", content: [ ...ProseMirror-style nodes ] }

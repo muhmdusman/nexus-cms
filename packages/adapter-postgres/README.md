@@ -22,7 +22,7 @@ The connecting role must be a member of `anon`, `authenticated` and `service_rol
 
 ## Job queue
 
-Jobs are claimed with a lease (`lease_until`); expired leases can be claimed again. A job has `max_attempts` (1-50, default 5); after the last failed attempt, or a permanent failure, it becomes `dead`. `idempotency_key` is unique among jobs that are not dead, so enqueueing a duplicate returns the existing job (`deduplicated: true`).
+Jobs are claimed with a lease (`lease_until`); expired leases can be claimed again. `extendLease(id, leaseMs)` moves `lease_until` forward for a job that is still running and returns `false` if the job is no longer leased (completed, failed, or the lease already expired). A job has `max_attempts` (1-50, default 5); after the last failed attempt, or a permanent failure, it becomes `dead`. `idempotency_key` is unique among jobs that are not dead, so enqueueing a duplicate returns the existing job (`deduplicated: true`).
 
 ## Migrations
 

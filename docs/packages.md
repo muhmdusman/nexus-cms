@@ -82,7 +82,7 @@ Pure functions: `analyzeSeo`, `scoreFindings`, `buildPageMetadata`, JSON-LD buil
 
 ## @nexus-cms/blocks, @nexus-cms/themes, @nexus-cms/ui
 
-- Blocks: `BLOCKS`, `getBlock`, `validateBlockData`, `renderBlock`, `faqItems`, `schemaFromFields`, `isSafeUrl`. React 19 peer dependency.
+- Blocks: `BLOCKS`, `getBlock`, `validateBlockData`, `renderBlock`, `faqItems`, `schemaFromFields`, `isSafeUrl`, `linkHref` (applies the render context's optional `resolveHref` to link URLs). React 19 peer dependency.
 - Themes: `THEMES` (`default`, `editorial`, `midnight`, `contrast`), `getTheme`, `validateOverrides`, `resolveTokens`, `themeCss`, `contrastRatio`, `readableForeground`.
 - UI: buttons, form controls, dialogs, menus, tabs, tables, toasts, navigation, skeletons, `ThemeProvider` and `ThemeToggle`, icons. Import `@nexus-cms/ui/styles.css` for the tokens.
 

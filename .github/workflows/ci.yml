@@ -157,6 +157,8 @@ jobs:
           mkdir -p logs
           # The webhook e2e test delivers to a server it starts on 127.0.0.1 (refused unless insecure targets are allowed).
           export EMAIL_DRIVER=smtp SMTP_URL=smtp://127.0.0.1:1025 WEBHOOK_ALLOW_INSECURE=true
+          # The OIDC e2e test runs a provider stub on 127.0.0.1:9417; the app fetches its discovery document lazily at sign-in.
+          export OIDC_ISSUER=http://127.0.0.1:9417 OIDC_CLIENT_ID=nexus-e2e OIDC_CLIENT_SECRET=e2e-secret OIDC_DISPLAY_NAME="Test SSO"
           nohup node apps/worker/src/main.ts > logs/worker.log 2>&1 &
           nohup pnpm --filter @nexus-cms/web start > logs/web.log 2>&1 &
           for i in $(seq 1 60); do

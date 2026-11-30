@@ -111,6 +111,9 @@ Output is built only with React elements. There is no `dangerouslySetInnerHTML` 
 nodes render nothing. The renderer re-checks the attributes it uses, so a document that skipped validation
 still cannot produce event handlers or `javascript:` URLs. URLs returned by `resolveVideo` and `resolveFile`
 must be http(s) or same-origin paths; any other URL omits the node.
+`resolveHref` is applied to every `link` mark that passed the safety check; its result is checked again and the
+original href is kept if the result is unsafe. The public site and the API use it to prefix site-relative links
+(`/about`) with the website's base path (`/s/<org>/<site>`).
 
 | Node            | Output                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

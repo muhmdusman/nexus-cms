@@ -19,17 +19,17 @@ The code is in `packages/core/src/adapters/local-auth.ts` (`LocalAuthProvider`),
 - A session token is 32 random bytes (base64url). Only its SHA-256 hash is stored in `auth_sessions`, with the user agent (up to 300 characters).
 - The cookie is `nexus_session`: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` when `NEXUS_APP_URL` uses `https://`, and an `Expires` date.
 - Sessions last 14 days. They are not extended on use. `last_seen_at` is updated at most every 5 minutes.
-- **Profile** (`/dashboard/profile`) lists your active sessions (device, created, last seen, expires) and has **Sign out other sessions**.
+- **Profile** (`/dashboard/profile`) lists your active sessions (device, created, last active, expires) and has **Sign out other sessions**.
 - Signing out deletes the session row and the cookie.
 
 ### Email verification
 
 - Every sign-up sends "Verify your email" with a link to `/auth/verify-email?token=...`. The token is valid for 24 hours and single-use.
 - The page does not consume the token on load. You must press **Confirm email address**, so link scanners in mail systems cannot use it up.
-- With `AUTH_REQUIRE_EMAIL_VERIFICATION=true` (the default, and required in production), sign-in fails with "Verify your email before signing in" until the address is verified.
+- With `AUTH_REQUIRE_EMAIL_VERIFICATION=true` (the default, and required in production), sign-in is refused until the address is verified. When the password is correct but the email is unverified, the sign-in form sends a new verification link automatically (at most 3 per hour per address) and shows "Verify your email before signing in. We sent a new verification link; check your inbox." A wrong password gives "Invalid email or password" and sends nothing.
 - With `false` (the `.env.example` value), sign-up signs you in immediately. The email is still sent.
 - Accepting an invitation and signing in through OIDC with a verified email also mark the address verified.
-- There is no "resend verification email" feature. If the link expires, the user cannot verify and, with verification required, cannot sign in. See [Troubleshooting](troubleshooting.md#sign-in-and-email).
+- There is no separate "resend" button; signing in again with the correct password is how a user gets a new link. `LocalAuthProvider.resendVerification(email)` (on the `AuthProvider` port) sends it; it does nothing for unknown or already verified addresses. See [Troubleshooting](troubleshooting.md#sign-in-and-email).
 
 ### Password reset
 
@@ -39,7 +39,7 @@ The code is in `packages/core/src/adapters/local-auth.ts` (`LocalAuthProvider`),
 
 ### Changing your password
 
-On the profile page. You need the current password, unless the account was created through SSO and has never had one. Changing the password signs out your other sessions and keeps the current one.
+On the profile page. You need the current password, unless the account has no password (it was created through SSO, or its password was removed when SSO was linked). Changing the password signs out your other sessions and keeps the current one.
 
 ## Single sign-on (OIDC)
 
@@ -72,10 +72,10 @@ Requirements and behavior:
 Account linking:
 
 1. A known (provider, subject) pair signs in to its account.
-2. Otherwise, an existing account with the same email is linked and marked verified.
+2. Otherwise, an existing account with the same email is linked, but only if it has no external identity yet. An account already linked to another identity is not linked again; sign-in fails with `oidc_conflict`.
 3. Otherwise, a new account without a password is created.
 
-**Known issue:** step 2 links even to an account whose email was never verified, and marks it verified. If someone else registered that email first with their own password, that password keeps working after the real owner signs in with SSO. This is tracked as a bug; until it is fixed, check for unexpected password-based accounts before enabling OIDC on an instance with open sign-up.
+If the account linked in step 2 had never verified its email, linking marks the email verified, removes the account's password (password sign-in then fails) and ends all of its sessions. Whoever registered the address first may not own it, so this prevents a pre-registered account from keeping access after the real owner signs in with SSO. The owner can set a new password later on the profile page or through password reset. An account whose email was already verified keeps its password and sessions.
 
 Errors redirect to `/sign-in?error=<code>` with the title "Single sign-on did not complete":
 

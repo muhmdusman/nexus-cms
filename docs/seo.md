@@ -132,7 +132,7 @@ Manage redirects at **Website → SEO** (needs `seo.manage`): search, create, ed
 - A redirect that would create a loop is refused ("This redirect would create a loop"). A second redirect from the same path is refused ("A redirect from this path already exists").
 - Publishing an entry at a new path creates a 301 automatically (see [Content](content.md#slugs-and-redirects)).
 
-How redirects are served: a request to a path with no live entry looks up an active redirect for that exact path. Next.js server components can only send 307 and 308, so `app/s/[org]/[site]/[...path]/layout.tsx` maps the stored types:
+How redirects are served: a request to a path with no live entry looks up an active redirect for that path. The request segments are percent-decoded and then normalized with `normalizePath` from `@nexus-cms/seo`, the same function that normalizes stored sources, so a source with non-ASCII characters (stored percent-encoded) matches whether the browser sends the path encoded or not. The lookup ignores case (`/Old-Post` matches a source `/old-post` and the other way round); if two sources differ only in case, the one that matches the request exactly wins. Next.js server components can only send 307 and 308, so `app/s/[org]/[site]/[...path]/layout.tsx` maps the stored types:
 
 | Stored type | HTTP status sent |
 | ----------- | ---------------- |
@@ -143,7 +143,7 @@ How redirects are served: a request to a path with no live entry looks up an act
 
 Search engines treat 308 like 301 and 307 like 302. Site paths in the destination are prefixed with `/s/<org>/<site>`.
 
-Any path without a live entry is checked against redirects, so deeper paths such as `/2020/01/old-post` work as sources. Limitation: the request path is lowercased before the lookup, so redirect sources containing uppercase letters (or non-ASCII characters, which are stored percent-encoded) do not match. The HTTP API returns redirects as data instead of an HTTP redirect (see [API](api.md)).
+Any path without a live entry is checked against redirects, so deeper paths such as `/2020/01/old-post` work as sources. The HTTP API returns redirects as data instead of an HTTP redirect (see [API](api.md)).
 
 ## RSS feed
 

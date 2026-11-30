@@ -77,11 +77,13 @@ Blocks live in `packages/blocks`. The editor's block dialog, the settings form, 
    };
    ```
 
+   For a `url` field, render the link with `href={linkHref(ctx, data.url)}` (import `linkHref` from `../schema.ts`; `Render` receives `{ data, ctx }`). This applies the site base path to site-relative links such as `/about`.
+
    Field kinds: `text`, `textarea`, `url`, `image` (a media asset id), `select`, `number`, `boolean`, `list` (with `itemFields` and `maxItems`). URL fields accept `https:`, `http:`, `mailto:`, `tel:` and relative paths. For rules a field cannot express, chain `.refine()` on the schema.
 
 2. Add it to `BLOCKS` in `packages/blocks/src/registry.ts` and export its data type from `packages/blocks/src/index.ts`.
 3. Add sample data to `SAMPLES` in `packages/blocks/test/blocks.test.tsx`. The shared tests then check that the defaults pass the schema, that the block renders on the server, and run axe on it. Run `pnpm --filter @nexus-cms/blocks test`.
-4. The block now appears in **Insert block** and on the reusable blocks page. Images referenced by `image` fields of inline blocks are tracked in `media_usage` and made public on publish like other media.
+4. The block now appears in **Insert block** and on the reusable blocks page. Images referenced by `image` fields of inline blocks are tracked in `media_usage` and made public on publish like other media. Images in reusable blocks are not in `media_usage`; they are made public when an entry that embeds the block is published, or when the block is saved while a published entry embeds it, and they count as in published use, so they cannot be deleted ([Content](content.md#reusable-blocks)).
 
 Block data is stored inside documents (inline blocks) or in `content_blocks` (reusable blocks). If you later change a block's fields, existing data that no longer passes the schema renders nothing and the editor shows "This block's settings are incomplete or invalid. Edit it to fix them." Keep changes backward compatible, or migrate the data with a SQL migration.
 
@@ -105,7 +107,7 @@ Then add any special rendering to `apps/web/src/components/site/entry-view.tsx` 
 Business logic only knows the ports in `packages/core/src/ports`. To support another provider (a different object store, queue, scanner, mail service, cache or rate limiter):
 
 1. Create a package `packages/adapter-<name>` with `"type": "module"`, an `exports` entry pointing at `src/index.ts`, and a dependency on `@nexus-cms/core`. Put the provider SDK only in this package.
-2. Implement the port interface. For example, `ObjectStorage` requires `put`, `get`, `head`, `delete`, `copy`, `list` and `createUploadTarget` (a browser upload target that enforces the exact content type and size and expires).
+2. Implement the port interface. For example, `JobQueue` requires `enqueue`, `claim`, `extendLease` (the worker renews leases of running jobs with it), `complete` and `fail`, and `ObjectStorage` requires `put`, `get`, `head`, `delete`, `copy`, `list` and `createUploadTarget` (a browser upload target that enforces the exact content type and size and expires).
 3. Run the contract suite from `@nexus-cms/core/testing` against it. The suites use `node:test`, so run the file with `node --test`:
 
    ```ts

@@ -25,12 +25,12 @@ Main groups (see [Packages](../../docs/packages.md#nexus-cmscontent) for the ful
 | Types                | `createContentType`, `updateContentType`, `deleteContentType`, `validateFieldValues`                                                                                                                                                                                      |
 | Entries              | `listEntries`, `createEntry`, `getEntry`, `saveEntry`, `publishEntry`, `unpublishEntry`, `requestReview`, `requestChanges`, `schedulePublish`, `scheduleUnpublish`, `runDueSchedules`, `archiveEntry`, `restoreEntry`, `deleteEntry`, `duplicateEntry`, `restoreRevision` |
 | SEO, blocks          | `saveRedirect`, `listRedirects`, `saveReusableBlock`, `deleteReusableBlock`                                                                                                                                                                                               |
-| API                  | `createApiKey`, `authenticateApiKey`, `createWebhook`, `emitEvent`, `createWebhookDeliveryHandler`                                                                                                                                                                        |
+| API                  | `createApiKey`, `authenticateApiKey`, `createWebhook`, `emitEvent`, `createWebhookDeliveryHandler`, `isPrivateAddress`                                                                                                                                                    |
 | Public               | `resolvePublicPath`, `listPublished`, `listSitemapEntries`, `getPublicBlocks`, `listPublicRobots`                                                                                                                                                                         |
 
 Behavior is documented in [Content](../../docs/content.md), [Authentication](../../docs/authentication.md) and [API](../../docs/api.md). `saveEntry` and `publishEntry` take `EntryOptions` with an optional `validateBlock` hook; the web app passes the `@nexus-cms/blocks` registry.
 
-Dependencies: `@nexus-cms/core`, `@nexus-cms/editor` (document validation), `@nexus-cms/seo` (redirect validation, robots sanitizing), `@nexus-cms/themes` (theme override validation), `zod`.
+Dependencies: `@nexus-cms/core`, `@nexus-cms/editor` (document validation), `@nexus-cms/seo` (redirect validation and path normalization, robots sanitizing), `@nexus-cms/themes` (theme override validation), `zod`.
 
 ## Tests
 

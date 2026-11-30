@@ -114,8 +114,8 @@ An entry has a **status** (`draft`, `scheduled`, `published`, `archived`) and a 
 | Request changes    | can publish the entry                                          | Needs a note ("Explain what should change"). Only from `pending`.                                                                                                   |
 | Publish            | can publish the entry                                          | Creates a new published version (see below). Publishing approves a pending review.                                                                                  |
 | Unpublish          | can publish the entry                                          | `published` → `draft`. The public page disappears.                                                                                                                  |
-| Schedule publish   | can publish                                                    | At least 30 seconds and at most 366 days ahead. A draft becomes `scheduled`. A published entry keeps its live version and publishes the current draft at that time. |
-| Schedule unpublish | can publish                                                    | For published or scheduled entries, at least 30 seconds ahead.                                                                                                      |
+| Schedule publish   | can publish                                                    | At least 60 seconds and at most 366 days ahead. A draft becomes `scheduled`. A published entry keeps its live version and publishes the current draft at that time. |
+| Schedule unpublish | can publish                                                    | For published or scheduled entries, at least 60 seconds and at most 366 days ahead.                                                                                 |
 | Cancel schedule    | can publish                                                    | Removes the queued action. A scheduled entry goes back to `draft`.                                                                                                  |
 | Archive            | `content.delete`, or the creator if the entry is not published | Status `archived`. Cancels scheduled actions.                                                                                                                       |
 | Restore            | same as archive                                                | `archived` → `draft`.                                                                                                                                               |
@@ -160,6 +160,12 @@ A block can be used two ways:
 - **Inline:** inserted into one document, with its data stored inside the document (`block` node).
 - **Reusable:** saved once at **Website → Blocks** and referenced from documents (`reusableBlock` node with the block id). Editing it changes every page that uses it, after those pages are rendered again. Public pages read reusable blocks through `get_public_blocks`, so the current block data is shown, not a copy from publish time.
 
+Media inside reusable blocks is not recorded in `media_usage`. It is handled separately:
+
+- Publishing an entry also makes public the ready media referenced by the reusable blocks the entry embeds (`publish_entry`).
+- Saving a reusable block that a published entry embeds makes the media it now references public (`publish_reusable_block_media`, called by `saveReusableBlock`).
+- Media used by a reusable block that a published entry embeds counts as in published use (`media_in_published_use`), so it cannot be deleted.
+
 Reusable block rules: name 1 to 120 characters and unique per website ("A reusable block with this name already exists"); the type cannot change after creation; a block used by entries cannot be deleted ("This block is used by entries. Remove it from them first.").
 
 Block data is validated against the block's schema when saved. Media ids inside inline block data are recorded in `media_usage`, so publishing waits for that media and then makes it public.
@@ -180,7 +186,7 @@ Block data is validated against the block's schema when saved. Media ids inside 
 | Posts per page               | 1 to 50, default 10                                                                                                                                                                 |
 | SEO defaults                 | title template, default description, default social image, hide site from search engines, extra robots.txt rules, organization name, `sameAs` profile URLs ([SEO](seo.md#metadata)) |
 
-The sitemap content types are saved on the SEO page and need `seo.manage` as well.
+The sitemap content types are saved on the SEO page and need `seo.manage` as well. If a save includes sitemap types and you lack `seo.manage`, the whole save fails with "You cannot change this site's settings" and nothing is changed.
 
 **Deleting a website** is at the bottom of the settings page. Only organization admins can do it ("Only organization admins can delete websites"), and you must type the website's slug to confirm. It deletes the website and everything it owns from the database, then deletes its stored files. Files that fail to delete are logged (`deleteSite: N of M stored objects could not be deleted`); the worker's orphan cleanup removes leftover processed files later.
 
