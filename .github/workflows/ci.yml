@@ -29,12 +29,10 @@ jobs:
           path: pnpm-lock.yaml
           if-no-files-found: warn
       - run: pnpm typecheck
-      - run: pnpm --filter @nexus-cms/core test
-      - run: pnpm --filter @nexus-cms/media test
-      - run: pnpm --filter @nexus-cms/editor test
-      - run: pnpm --filter @nexus-cms/content test
-      - run: pnpm --filter @nexus-cms/runtime test
-      - run: pnpm --filter @nexus-cms/seo test
+      - run: pnpm lint
+      - run: pnpm format:check
+      # Every package's unit tests (database, S3, SMTP and ffmpeg suites skip here; the local-stack job runs them).
+      - run: pnpm test
       - name: Build the web app
         run: |
           set -a; . ./.env.example; set +a
@@ -79,10 +77,13 @@ jobs:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
         run: pnpm --filter @nexus-cms/adapter-postgres test
-      - name: Media pipeline end-to-end (real database)
+      - name: Install ffmpeg (video transcoding)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Media pipeline end-to-end (real database and ffmpeg)
         env:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
+          NEXUS_REQUIRE_FFMPEG: "1"
         run: pnpm --filter @nexus-cms/media test
       - name: Content services (real database)
         env:
@@ -148,6 +149,8 @@ jobs:
         run: |
           set -a; . ./.env.example; set +a
           pnpm --filter @nexus-cms/web build
+      - name: Install ffmpeg (the worker transcodes videos)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Start the media worker and the web app
         run: |
           set -a; . ./.env.example; set +a
@@ -162,7 +165,7 @@ jobs:
           curl -fsS http://localhost:3000/api/health
       - name: Install browser
         run: pnpm --filter @nexus-cms/web exec playwright install --with-deps chromium
-      - name: Run the browser tests (acceptance flow, members and invitations, password reset)
+      - name: Run the browser tests
         env:
           MAILPIT_API_URL: http://127.0.0.1:8025
         run: |
