@@ -419,3 +419,14 @@ describe("pricing and feature grid", () => {
     expect(container.querySelectorAll('[aria-hidden="true"] svg')).toHaveLength(2);
   });
 });
+
+describe("link resolution", () => {
+  it("applies ctx.resolveHref to block links and keeps the original when the result is unsafe", () => {
+    const base: BlockRenderContext = { resolveImage: () => null, recentEntries: [], siteName: "Site" };
+    const data = { ...getBlock("cta")!.defaults, heading: "Go", buttonLabel: "Pricing", buttonUrl: "/pricing" };
+    const mapped = renderToStaticMarkup(<>{renderBlock("cta", data, { ...base, resolveHref: (h) => `/s/o/s${h}` })}</>);
+    expect(mapped).toContain('href="/s/o/s/pricing"');
+    const unsafe = renderToStaticMarkup(<>{renderBlock("cta", data, { ...base, resolveHref: () => "javascript:alert(1)" })}</>);
+    expect(unsafe).toContain('href="/pricing"');
+  });
+});

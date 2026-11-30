@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { schemaFromFields } from "../schema.ts";
+import { schemaFromFields, linkHref } from "../schema.ts";
 import { Img, resolve } from "../image.tsx";
 import { cn, s } from "../styles.ts";
 import type { BlockDefinition, FieldDef } from "../types.ts";
@@ -55,7 +55,7 @@ export const logoCloud: BlockDefinition<LogoCloudData> = {
               return (
                 <li key={i}>
                   {item.url ? (
-                    <a href={item.url} className={cn("inline-block rounded-sm", s.focus)}>
+                    <a href={linkHref(ctx, item.url)} className={cn("inline-block rounded-sm", s.focus)}>
                       {img}
                     </a>
                   ) : (

@@ -42,6 +42,11 @@ export interface RenderOptions {
   renderBlock?: (blockType: string, data: Record<string, unknown>, key: string) => ReactNode;
   /** Loads a reusable block by id. Reusable blocks are omitted when absent, unresolved, or without `renderBlock`. */
   resolveReusableBlock?: (blockId: string) => ResolvedReusableBlock | null;
+  /**
+   * Maps a safe link href before rendering, e.g. to prefix site-relative links ("/about") with the site's base path.
+   * The result is checked again and the original href is kept when it is not safe.
+   */
+  resolveHref?: (href: string) => string;
 }
 
 /**
@@ -87,7 +92,7 @@ function renderNode(node: DocNode, options: RenderOptions, key: string): ReactNo
     case "image":
       return renderImage(node, options, key);
     case "text":
-      return renderText(node, key);
+      return renderText(node, key, options);
     case "table":
       return h("div", { key, className: "nx-table-wrap" }, h("table", null, h("tbody", null, ...renderChildren(node, options, key))));
     case "tableRow":
@@ -287,14 +292,14 @@ function renderAttachment(node: DocNode, options: RenderOptions, key: string): R
   );
 }
 
-function renderText(node: DocNode, key: string): ReactNode {
+function renderText(node: DocNode, key: string, options?: RenderOptions): ReactNode {
   let out: ReactNode = node.text ?? "";
   // The first mark is the outermost element (ProseMirror order), so wrap from the last one inward.
-  for (const mark of [...(node.marks ?? [])].reverse()) out = applyMark(mark, out);
+  for (const mark of [...(node.marks ?? [])].reverse()) out = applyMark(mark, out, options);
   return h(Fragment, { key }, out);
 }
 
-function applyMark(mark: TextMark, child: ReactNode): ReactNode {
+function applyMark(mark: TextMark, child: ReactNode, options?: RenderOptions): ReactNode {
   switch (mark.type) {
     case "bold":
       return h("strong", null, child);
@@ -307,8 +312,10 @@ function applyMark(mark: TextMark, child: ReactNode): ReactNode {
     case "code":
       return h("code", null, child);
     case "link": {
-      const href = mark.attrs?.href;
-      if (!isSafeHref(href)) return child; // defence in depth for documents that bypassed validation
+      const raw = mark.attrs?.href;
+      if (!isSafeHref(raw)) return child; // defence in depth for documents that bypassed validation
+      const mapped = options?.resolveHref ? options.resolveHref(raw) : raw;
+      const href = isSafeHref(mapped) ? mapped : raw;
       const external = /^https?:/i.test(href);
       return h("a", { href, ...(external ? { rel: "noopener noreferrer nofollow ugc" } : {}) }, child);
     }

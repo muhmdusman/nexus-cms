@@ -89,11 +89,11 @@ export class PostgresAuthStore implements AuthStore {
 
   listSessions(userId: string): Promise<StoredSession[]> {
     return this.#db.asService(async (tx) => {
-      const r = await tx.query<{ token_hash: string; user_id: string; created_at: Date; expires_at: Date; user_agent: string | null }>(
-        `select token_hash, user_id, created_at, expires_at, user_agent from public.auth_sessions where user_id = $1 order by created_at desc limit 100`,
+      const r = await tx.query<{ token_hash: string; user_id: string; created_at: Date; expires_at: Date; user_agent: string | null; last_seen_at: Date | null }>(
+        `select token_hash, user_id, created_at, expires_at, user_agent, last_seen_at from public.auth_sessions where user_id = $1 order by created_at desc limit 100`,
         [userId],
       );
-      return r.rows.map((x) => ({ tokenHash: x.token_hash, userId: x.user_id, createdAt: x.created_at, expiresAt: x.expires_at, userAgent: x.user_agent }));
+      return r.rows.map((x) => ({ tokenHash: x.token_hash, userId: x.user_id, createdAt: x.created_at, expiresAt: x.expires_at, userAgent: x.user_agent, lastSeenAt: x.last_seen_at }));
     });
   }
 
@@ -103,8 +103,14 @@ export class PostgresAuthStore implements AuthStore {
 
   findSession(tokenHash: string): Promise<{ userId: string; expiresAt: Date } | null> {
     return this.#db.asService(async (tx) => {
+      // Records activity at most every 5 minutes, so the sessions list can show when a device was last used
+      // without a write on every request.
       const r = await tx.query<{ user_id: string; expires_at: Date }>(
-        `select user_id, expires_at from public.auth_sessions where token_hash = $1`,
+        `with seen as (
+           update public.auth_sessions set last_seen_at = now()
+            where token_hash = $1 and (last_seen_at is null or last_seen_at < now() - interval '5 minutes')
+         )
+         select user_id, expires_at from public.auth_sessions where token_hash = $1`,
         [tokenHash],
       );
       return r.rows[0] ? { userId: r.rows[0].user_id, expiresAt: r.rows[0].expires_at } : null;

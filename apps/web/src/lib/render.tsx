@@ -60,6 +60,8 @@ export interface RenderContextInput {
   reusableBlocks?: Map<string, { blockType: string; data: Record<string, unknown> }>;
   recentEntries?: BlockEntrySummary[];
   siteName: string;
+  /** Maps site-relative links in documents and blocks (e.g. "/about" -> "/s/org/site/about"). */
+  resolveHref?: (href: string) => string;
 }
 
 /** Renderer options shared by the public site, the API and the draft preview. Only processed variants are used. */
@@ -71,7 +73,7 @@ export function buildRenderOptions(input: RenderContextInput): RenderOptions {
     const webp = img.sources?.find((s) => s.type === "image/webp");
     return { src: img.src, alt: media.get(assetId)?.alt ?? "", ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}), ...(webp ? { srcSet: webp.srcSet, sizes: webp.sizes ?? "100vw" } : {}) };
   };
-  const ctx = { resolveImage: blockImage, recentEntries: input.recentEntries ?? [], siteName: input.siteName };
+  const ctx = { resolveImage: blockImage, recentEntries: input.recentEntries ?? [], siteName: input.siteName, ...(input.resolveHref ? { resolveHref: input.resolveHref } : {}) };
   return {
     resolveImage: (id) => resolveImageFrom(media, urlFor, id),
     resolveVideo: (id) => {
@@ -89,5 +91,6 @@ export function buildRenderOptions(input: RenderContextInput): RenderOptions {
     },
     renderBlock: (type, data, key) => <div key={key} className="not-prose my-8">{renderBlock(type, data, ctx)}</div>,
     resolveReusableBlock: (id) => input.reusableBlocks?.get(id) ?? null,
+    ...(input.resolveHref ? { resolveHref: input.resolveHref } : {}),
   };
 }

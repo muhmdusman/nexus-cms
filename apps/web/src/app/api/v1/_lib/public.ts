@@ -218,7 +218,7 @@ export async function loadPublicEntry(org: string, site: string, segments: strin
             image: img ? { src: img.src, alt: media.get(r.featuredMediaId!)?.alt ?? "", ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}) } : null,
           };
         });
-      html = await renderHtml(renderDocument(e.document, buildRenderOptions({ media, urlFor: render, reusableBlocks: reusable, recentEntries, siteName: s.name })));
+      html = await renderHtml(renderDocument(e.document, buildRenderOptions({ media, urlFor: render, reusableBlocks: reusable, recentEntries, siteName: s.name, resolveHref: (h) => (h.startsWith("/") && !h.startsWith("//") ? siteUrl(org, site, h) : h) })));
     }
   }
 

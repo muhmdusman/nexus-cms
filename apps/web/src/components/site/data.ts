@@ -6,7 +6,7 @@ import type { Document } from "@nexus-cms/editor";
 import type { BlockEntrySummary } from "@nexus-cms/blocks";
 import { container } from "@/server/container";
 import { buildRenderOptions, collectMediaIds, collectReusableIds, largestImage, resolveImageFrom, type MediaMap, type VariantRef } from "@/lib/render";
-import { appOrigin, classifyFieldValue, isUuidString, RESERVED_FIELD_KEYS, siteBasePath, type FieldValue } from "@/lib/public-site";
+import { appOrigin, classifyFieldValue, siteHref, isUuidString, RESERVED_FIELD_KEYS, siteBasePath, type FieldValue } from "@/lib/public-site";
 
 /**
  * Data access for the public website. Every read runs as the anonymous database role through the published-snapshot
@@ -165,7 +165,7 @@ export async function loadEntryPageData(ctx: SiteContext, entry: PublishedEntry,
   const media = await getPublicMedia(db, collectMediaIds(doc, extra, reusable), ctx.site.siteId);
 
   const recentEntries: BlockEntrySummary[] = (recent?.items ?? []).filter((i) => i.entryId !== entry.entryId).map((i) => toBlockEntry(ctx, media, i));
-  const renderOptions = buildRenderOptions({ media, urlFor, reusableBlocks: reusable, recentEntries, siteName: ctx.site.name });
+  const renderOptions = buildRenderOptions({ media, urlFor, reusableBlocks: reusable, recentEntries, siteName: ctx.site.name, resolveHref: (h) => siteHref(ctx.base, h) ?? h });
   return { media, reusable, summaries, listing, customFields, renderOptions };
 }
 

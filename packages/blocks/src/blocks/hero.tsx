@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { schemaFromFields } from "../schema.ts";
+import { schemaFromFields, linkHref } from "../schema.ts";
 import { Img, resolve } from "../image.tsx";
 import { cn, s } from "../styles.ts";
 import type { BlockDefinition, FieldDef } from "../types.ts";
@@ -75,12 +75,12 @@ export const hero: BlockDefinition<HeroData> = {
             {hasPrimary || hasSecondary ? (
               <div className={cn("flex flex-wrap gap-3", centered ? "justify-center" : "")}>
                 {hasPrimary ? (
-                  <a href={data.primaryCtaUrl} className={cn(s.buttonPrimary, s.focus)}>
+                  <a href={linkHref(ctx, data.primaryCtaUrl)} className={cn(s.buttonPrimary, s.focus)}>
                     {data.primaryCtaLabel}
                   </a>
                 ) : null}
                 {hasSecondary ? (
-                  <a href={data.secondaryCtaUrl} className={cn(s.buttonSecondary, s.focus)}>
+                  <a href={linkHref(ctx, data.secondaryCtaUrl)} className={cn(s.buttonSecondary, s.focus)}>
                     {data.secondaryCtaLabel}
                   </a>
                 ) : null}

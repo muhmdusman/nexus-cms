@@ -43,12 +43,14 @@ export interface StoredSession {
   createdAt: Date;
   expiresAt: Date;
   userAgent: string | null;
+  /** Last time the session was used (updated at most every few minutes); null when never recorded. */
+  lastSeenAt?: Date | null;
 }
 
 export class MemoryAuthStore implements AuthStore {
   readonly #users = new Map<string, StoredUser>();
   readonly #external = new Map<string, string>();
-  readonly #sessions = new Map<string, { userId: string; expiresAt: Date; createdAt: Date; userAgent: string | null }>();
+  readonly #sessions = new Map<string, { userId: string; expiresAt: Date; createdAt: Date; userAgent: string | null; lastSeenAt?: Date }>();
   readonly #tokens = new Map<string, { userId: string; purpose: TokenPurpose; expiresAt: Date }>();
 
   async findUserByEmail(email: string) {
@@ -71,7 +73,9 @@ export class MemoryAuthStore implements AuthStore {
     this.#sessions.set(s.tokenHash, { userId: s.userId, expiresAt: s.expiresAt, createdAt: new Date(), userAgent: s.userAgent ?? null });
   }
   async findSession(tokenHash: string) {
-    return this.#sessions.get(tokenHash) ?? null;
+    const s = this.#sessions.get(tokenHash);
+    if (s) s.lastSeenAt = new Date();
+    return s ?? null;
   }
   async deleteSession(tokenHash: string) {
     this.#sessions.delete(tokenHash);
@@ -213,14 +217,14 @@ export class LocalAuthProvider implements AuthProvider {
   }
 
   /** Sessions of the signed-in user. `id` is a short, non-secret identifier derived from the stored hash. */
-  async listSessions(token: string): Promise<{ id: string; createdAt: Date; expiresAt: Date; userAgent: string | null; current: boolean }[]> {
+  async listSessions(token: string): Promise<{ id: string; createdAt: Date; expiresAt: Date; lastSeenAt: Date | null; userAgent: string | null; current: boolean }[]> {
     const session = await this.getSession(token);
     if (!session) return [];
     const current = sha256(token);
     const all = await this.#o.store.listSessions(session.user.id);
     return all
       .filter((s) => s.expiresAt > this.#o.now())
-      .map((s) => ({ id: s.tokenHash.slice(0, 12), createdAt: s.createdAt, expiresAt: s.expiresAt, userAgent: s.userAgent, current: s.tokenHash === current }))
+      .map((s) => ({ id: s.tokenHash.slice(0, 12), createdAt: s.createdAt, expiresAt: s.expiresAt, lastSeenAt: s.lastSeenAt ?? null, userAgent: s.userAgent, current: s.tokenHash === current }))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 

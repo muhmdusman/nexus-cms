@@ -39,6 +39,8 @@ export interface BlockRenderContext {
   resolveImage(assetId: string): BlockImage | null;
   recentEntries: BlockEntrySummary[];
   siteName: string;
+  /** Maps link URLs from block data (e.g. prefixes site-relative "/about" with the site base path). Optional. */
+  resolveHref?: (href: string) => string;
 }
 
 export interface BlockDefinition<T = Record<string, unknown>> {

@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { schemaFromFields } from "../schema.ts";
+import { schemaFromFields, linkHref } from "../schema.ts";
 import { Img, resolve } from "../image.tsx";
 import { cn, s } from "../styles.ts";
 import type { BlockDefinition, FieldDef } from "../types.ts";
@@ -59,7 +59,7 @@ export const authorProfile: BlockDefinition<AuthorProfileData> = {
               <ul className="flex flex-wrap gap-x-4 gap-y-2">
                 {data.links.map((l, i) => (
                   <li key={i}>
-                    <a href={l.url} className={cn(s.link, s.focus, "rounded-sm")} {...(/^https?:/i.test(l.url) ? { rel: "noopener noreferrer me" } : {})}>
+                    <a href={linkHref(ctx, l.url)} className={cn(s.link, s.focus, "rounded-sm")} {...(/^https?:/i.test(l.url) ? { rel: "noopener noreferrer me" } : {})}>
                       {l.label}
                     </a>
                   </li>

@@ -70,6 +70,7 @@ export default async function ProfilePage() {
                 <TableRow>
                   <TableHead>Device</TableHead>
                   <TableHead>Signed in</TableHead>
+                  <TableHead>Last active</TableHead>
                   <TableHead>Expires</TableHead>
                 </TableRow>
               </TableHeader>
@@ -89,6 +90,7 @@ export default async function ProfilePage() {
                         </div>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{when(s.createdAt)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{s.lastSeenAt ? when(s.lastSeenAt) : "\u2014"}</TableCell>
                       <TableCell className="whitespace-nowrap">{when(s.expiresAt)}</TableCell>
                     </TableRow>
                   );

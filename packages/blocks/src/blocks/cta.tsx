@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { schemaFromFields } from "../schema.ts";
+import { schemaFromFields, linkHref } from "../schema.ts";
 import { cn, s } from "../styles.ts";
 import type { BlockDefinition, FieldDef } from "../types.ts";
 
@@ -64,7 +64,7 @@ export const cta: BlockDefinition<CtaData> = {
     buttonUrl: "/contact",
     tone: "primary",
   },
-  Render({ data }) {
+  Render({ data, ctx }) {
     const t = tones[data.tone];
     return (
       <section className={s.section}>
@@ -79,7 +79,7 @@ export const cta: BlockDefinition<CtaData> = {
             <h2 className={cn(s.heading, "text-2xl sm:text-3xl", t.heading)}>{data.heading}</h2>
             {data.text ? <p className={cn("text-lg", t.text)}>{data.text}</p> : null}
           </div>
-          <a href={data.buttonUrl} className={cn(t.button, "shrink-0")}>
+          <a href={linkHref(ctx, data.buttonUrl)} className={cn(t.button, "shrink-0")}>
             {data.buttonLabel}
           </a>
         </div>

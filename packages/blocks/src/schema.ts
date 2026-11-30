@@ -99,3 +99,10 @@ export function schemaFromFields(fields: FieldDef[]): ZodType {
   }
   return z.object(shape);
 }
+
+/** Link URL for rendering: applies the context's resolveHref (site base path) and keeps the original if unsafe. */
+export function linkHref(ctx: { resolveHref?: (href: string) => string }, url: string): string {
+  if (!ctx.resolveHref) return url;
+  const mapped = ctx.resolveHref(url);
+  return isSafeUrl(mapped) ? mapped : url;
+}

@@ -114,3 +114,16 @@ describe("Tiptap schema agrees with the allow-list", () => {
     schema.nodeFromJSON(pm).check();
   });
 });
+
+describe("renderDocument resolveHref", () => {
+  it("maps site-relative links and refuses unsafe results", () => {
+    const r = validateDocument(doc({ type: "paragraph", content: [text("about", [{ type: "link", attrs: { href: "/about" } }]), text(" ext", [{ type: "link", attrs: { href: "https://example.com/" } }])] }));
+    assert.ok(r.ok);
+    const mapped = renderToStaticMarkup(renderDocument(r.value, { resolveImage, resolveHref: (h) => (h.startsWith("/") ? `/s/o/s${h}` : h) }));
+    assert.match(mapped, /href="\/s\/o\/s\/about"/);
+    assert.match(mapped, /href="https:\/\/example.com\/"/);
+    const unsafe = renderToStaticMarkup(renderDocument(r.value, { resolveImage, resolveHref: () => "javascript:alert(1)" }));
+    assert.match(unsafe, /href="\/about"/);
+    assert.doesNotMatch(unsafe, /javascript:/);
+  });
+});

@@ -100,6 +100,19 @@ if (!url) {
       await db.asService((tx) => tx.query("delete from public.users where id = $1", [id]));
     });
 
+    it("findSession records when a session was last used", async () => {
+      const store = new PostgresAuthStore({ db });
+      const id = "00000000-0000-0000-0000-0000000000b3";
+      await store.createUser({ id, email: "seen@example.com", emailVerifiedAt: null, passwordHash: "x" });
+      await store.createSession({ tokenHash: "s1", userId: id, expiresAt: new Date(Date.now() + 60_000), userAgent: "Test/1.0" });
+      assert.equal((await store.listSessions(id))[0]?.lastSeenAt, null);
+      assert.equal((await store.findSession("s1"))?.userId, id);
+      const [s] = await store.listSessions(id);
+      assert.ok(s?.lastSeenAt instanceof Date);
+      assert.equal(s.userAgent, "Test/1.0");
+      await db.asService((tx) => tx.query("delete from public.users where id = $1", [id]));
+    });
+
     it("rejects tokens used for a different purpose or after expiry", async () => {
       const store = new PostgresAuthStore({ db });
       const id = "00000000-0000-0000-0000-0000000000b2";

@@ -1,6 +1,6 @@
 import type { ZodType } from "zod";
 import { ICONS } from "@nexus-cms/ui/icons";
-import { schemaFromFields } from "../schema.ts";
+import { schemaFromFields, linkHref } from "../schema.ts";
 import { cn, s } from "../styles.ts";
 import type { BlockDefinition, FieldDef } from "../types.ts";
 
@@ -80,7 +80,7 @@ export const pricing: BlockDefinition<PricingData> = {
       },
     ],
   },
-  Render({ data }) {
+  Render({ data, ctx }) {
     if (data.plans.length === 0) return null;
     return (
       <section className={s.section}>
@@ -127,7 +127,7 @@ export const pricing: BlockDefinition<PricingData> = {
                   )}
                   {plan.ctaLabel && plan.ctaUrl ? (
                     <a
-                      href={plan.ctaUrl}
+                      href={linkHref(ctx, plan.ctaUrl)}
                       className={cn(plan.highlighted ? s.buttonPrimary : s.buttonSecondary, s.focus, "w-full")}
                     >
                       {plan.ctaLabel}

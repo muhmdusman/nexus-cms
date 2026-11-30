@@ -119,7 +119,7 @@ export async function updateSite(
       const media = [settings.logoMediaId, settings.seo.defaultOgImageId].filter((x): x is string => !!x);
       if (media.length) {
         const found = await tx.query<{ id: string }>(`select id from public.media_assets where site_id = $1 and id = any($2::uuid[]) and status = 'READY'`, [input.siteId, media]);
-        if (found.rowCount !== new Set(media).size) return fail("invalid_input", "Choose a ready image from this site's media library");
+        if (found.rowCount !== new Set(media).size) return fail("invalid_input", "The logo or default social image is no longer available in this site's media library; choose another image or clear it");
         await tx.query(`update public.media_assets set is_public = true where id = any($1::uuid[])`, [media]);
       }
       if (settings.homePageId) {
@@ -128,7 +128,11 @@ export async function updateSite(
       }
       if (name) await tx.query(`update public.sites set name = $2 where id = $1`, [input.siteId, name]);
       await tx.query(`update public.site_settings set settings = $2::jsonb, updated_at = now() where site_id = $1`, [input.siteId, JSON.stringify(settings)]);
-      if (input.sitemapTypes) await tx.query(`update public.sitemap_settings set include_types = $2::text[], updated_at = now() where site_id = $1`, [input.siteId, input.sitemapTypes.filter((t) => /^[a-z][a-z0-9_]{1,62}$/.test(t))]);
+      if (input.sitemapTypes) {
+        const sm = await tx.query(`update public.sitemap_settings set include_types = $2::text[], updated_at = now() where site_id = $1`, [input.siteId, input.sitemapTypes.filter((t) => /^[a-z][a-z0-9_]{1,62}$/.test(t))]);
+        // Row security on sitemap_settings requires seo.manage; zero rows means the caller lacks it. Roll back everything.
+        if (sm.rowCount === 0) throw Object.assign(new Error("seo.manage required for sitemap settings"), { code: "42501" });
+      }
       await tx.query(`select public.record_audit(organization_id, id, 'site.settings_update', 'site', id::text, '{}'::jsonb) from public.sites where id = $1`, [input.siteId]);
       return ok({ settings });
     });
