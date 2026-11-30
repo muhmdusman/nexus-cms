@@ -58,6 +58,7 @@ export class PgDatabase implements Database {
 
   async #run<T>(setup: (client: pg.PoolClient) => Promise<void>, fn: (tx: Transaction) => Promise<T>): Promise<T> {
     const client = await this.#pool.connect();
+    let broken: Error | undefined;
     try {
       await client.query("begin");
       await setup(client);
@@ -73,12 +74,13 @@ export class PgDatabase implements Database {
     } catch (e) {
       try {
         await client.query("rollback");
-      } catch {
-        // the connection is unusable; release(err) below discards it
+      } catch (rollbackError) {
+        // The connection is unusable: release(err) discards it instead of returning it to the pool.
+        broken = rollbackError instanceof Error ? rollbackError : new Error(String(rollbackError));
       }
       throw e;
     } finally {
-      client.release();
+      client.release(broken);
     }
   }
 }

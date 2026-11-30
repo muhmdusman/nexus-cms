@@ -48,6 +48,11 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
   if (await throttled("signin", parsed.data.email, 8)) return { error: "Too many attempts. Wait a minute and try again.", values: echoEmail(form) };
 
   const result = await container().auth.signIn({ ...parsed.data, userAgent: await userAgent() });
+  if (!result.ok && result.error.code === "email_not_verified") {
+    // The password was correct; send a fresh link (at most 3 per hour per address) so the user is not stuck.
+    if (await allow(`verify-resend:id:${parsed.data.email}`, 3, 3600)) await container().auth.resendVerification(parsed.data.email);
+    return { error: "Verify your email before signing in. We sent a new verification link; check your inbox.", values: echoEmail(form) };
+  }
   if (!result.ok) return { error: result.error.message, values: echoEmail(form) };
   await setSessionCookie(result.value.token, result.value.session.expiresAt);
   redirect(safeNextPath(form.get("next")));

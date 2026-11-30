@@ -32,7 +32,8 @@ export interface AuthStore {
   findUserByExternal(provider: string, subject: string): Promise<StoredUser | null>;
   /** Creates a user that signs in through an external identity provider (no local password). False if the email exists. */
   createExternalUser(user: { id: string; email: string; emailVerifiedAt: Date; provider: string; subject: string }): Promise<boolean>;
-  linkExternal(userId: string, provider: string, subject: string): Promise<void>;
+  /** Links an external identity to a user that has none yet. Returns false when the user is already linked. */
+  linkExternal(userId: string, provider: string, subject: string): Promise<boolean>;
   listSessions(userId: string): Promise<StoredSession[]>;
   deleteSessionsForUserExcept(userId: string, keepTokenHash: string): Promise<void>;
 }
@@ -102,7 +103,9 @@ export class MemoryAuthStore implements AuthStore {
     return true;
   }
   async linkExternal(userId: string, provider: string, subject: string) {
+    if ([...this.#external.values()].includes(userId)) return false;
     this.#external.set(`${provider}\n${subject}`, userId);
+    return true;
   }
   async listSessions(userId: string) {
     return [...this.#sessions.entries()].filter(([, v]) => v.userId === userId).map(([tokenHash, v]) => ({ tokenHash, ...v }));
@@ -179,8 +182,9 @@ export class LocalAuthProvider implements AuthProvider {
 
   /**
    * Signs in a person authenticated by an external identity provider (OIDC). Only verified email addresses are
-   * accepted. An existing account with the same email is linked (the provider has proven control of the mailbox);
-   * otherwise a new account without a local password is created.
+   * accepted. An existing account with the same email is linked (the provider has proven control of the mailbox) unless
+   * it is already linked to another identity. Linking an account whose email was never verified revokes its password
+   * and sessions. Otherwise a new account without a local password is created.
    */
   async signInExternal(input: { provider: string; subject: string; email: string; emailVerified: boolean; userAgent?: string | null }): Promise<Result<{ token: string; session: AuthSession }, AuthErrorCode>> {
     if (!input.emailVerified) return err("email_not_verified", "Your identity provider has not verified this email address");
@@ -190,9 +194,19 @@ export class LocalAuthProvider implements AuthProvider {
     if (!user) {
       const existing = await this.#o.store.findUserByEmail(email);
       if (existing) {
-        await this.#o.store.linkExternal(existing.id, input.provider, input.subject);
-        if (!existing.emailVerifiedAt) await this.#o.store.updateUser(existing.id, { emailVerifiedAt: this.#o.now() });
-        user = { ...existing, emailVerifiedAt: existing.emailVerifiedAt ?? this.#o.now() };
+        // An account that is already linked to another identity is never re-linked by email.
+        if (!(await this.#o.store.linkExternal(existing.id, input.provider, input.subject))) {
+          return err("email_taken", "This account is linked to a different sign-in. Sign in the way you did before.");
+        }
+        if (!existing.emailVerifiedAt) {
+          // Nobody proved control of this mailbox before; the identity provider now has. Whoever registered it
+          // first may not be its owner (pre-registration takeover), so their password and sessions are revoked.
+          await this.#o.store.updateUser(existing.id, { emailVerifiedAt: this.#o.now(), passwordHash: "" });
+          await this.#o.store.deleteSessionsForUser(existing.id);
+          user = { ...existing, emailVerifiedAt: this.#o.now(), passwordHash: "" };
+        } else {
+          user = existing;
+        }
       } else {
         const id = randomUUID();
         if (!(await this.#o.store.createExternalUser({ id, email, emailVerifiedAt: this.#o.now(), provider: input.provider, subject: input.subject }))) return err("email_taken", "An account with this email already exists");
@@ -256,6 +270,13 @@ export class LocalAuthProvider implements AuthProvider {
     if (!user) return err("invalid_token", "This link is invalid or has expired");
     await this.#o.store.updateUser(user.id, { emailVerifiedAt: this.#o.now() });
     return ok({ ...toUser(user), emailVerified: true });
+  }
+
+  /** Sends a new verification link to an unverified account. Resolves the same way whether or not the account exists. */
+  async resendVerification(email: string): Promise<void> {
+    const normalized = normalizeEmail(email);
+    const user = normalized ? await this.#o.store.findUserByEmail(normalized) : null;
+    if (user && !user.emailVerifiedAt) await this.#sendToken(user, "verify_email", 24 * 3600 * 1000);
   }
 
   async requestPasswordReset(email: string): Promise<void> {

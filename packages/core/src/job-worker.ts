@@ -40,6 +40,23 @@ export class JobWorker {
   /** Claims and processes one batch. Returns the number of jobs handled (success or failure). */
   async runOnce(): Promise<number> {
     const jobs = await this.#o.queue.claim(this.#o.batchSize, this.#o.leaseMs);
+    if (jobs.length === 0) return 0;
+    // Heartbeat: keep every not-yet-finished job of this batch leased while handlers run (a video transcode can
+    // take longer than one lease; jobs later in the batch wait for earlier ones).
+    const pending = new Set(jobs.map((j) => j.id));
+    const heartbeat = setInterval(() => {
+      for (const id of pending) void this.#o.queue.extendLease(id, this.#o.leaseMs).catch(() => {});
+    }, Math.max(250, Math.floor(this.#o.leaseMs / 3)));
+    heartbeat.unref?.();
+    try {
+      await this.#runBatch(jobs, pending);
+    } finally {
+      clearInterval(heartbeat);
+    }
+    return jobs.length;
+  }
+
+  async #runBatch(jobs: Awaited<ReturnType<JobQueue["claim"]>>, pending: Set<string>): Promise<void> {
     for (const job of jobs) {
       const handler = this.#o.handlers[job.name];
       try {
@@ -55,9 +72,10 @@ export class JobWorker {
           retryAt: new Date(this.#o.now().getTime() + this.#o.backoffMs(job.attempt)),
         });
         this.#o.log({ level: "error", msg: `job failed: ${message}`, jobId: job.id, name: job.name, attempt: job.attempt });
+      } finally {
+        pending.delete(job.id);
       }
     }
-    return jobs.length;
   }
 
   start(pollMs = 1000): void {

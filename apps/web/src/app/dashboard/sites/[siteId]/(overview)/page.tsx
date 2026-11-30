@@ -54,7 +54,7 @@ export default async function SiteOverviewPage({ params }: { params: Promise<{ s
         description={
           <>
             Public address:{" "}
-            <a href={publicPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+            <a href={publicPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline" data-testid="site-public-link">
               {publicPath}
               <ExternalLink aria-hidden="true" className="size-3" />
               <span className="sr-only">(opens in a new tab)</span>

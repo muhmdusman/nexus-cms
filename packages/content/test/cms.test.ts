@@ -24,6 +24,7 @@ import {
   duplicateEntry,
   emitEvent,
   getDashboardSummary,
+  isPrivateAddress,
   getEntry,
   getPublicBlocks,
   getPublicSite,
@@ -80,6 +81,17 @@ describe("field validation (no database)", () => {
     for (const bad of [{}, { price: -1 }, { price: "10" }, { price: 1, colour: "green" }, { price: 1, site: "javascript:alert(1)" }, { price: 1, site: "//evil.example" }, { price: 1, launch: "tomorrow" }, { price: 1, photo: "../x" }]) {
       assert.ok(!validateFieldValues(defs, bad).ok, JSON.stringify(bad));
     }
+  });
+});
+
+describe("webhook destination checks (no database)", () => {
+  it("refuses loopback, private, link-local, mapped and reserved addresses", () => {
+    for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "::1", "::", "[::1]", "fd00::1", "fe80::1%eth0", "ff02::1", "::ffff:127.0.0.1", "::ffff:172.16.0.1", "::ffff:169.254.169.254", "::ffff:a9fe:a9fe", "64:ff9b::10.0.0.1", "2002:7f00:1::1", "not-an-ip"]) {
+      assert.equal(isPrivateAddress(ip), true, ip);
+    }
+  });
+  it("allows public addresses", () => {
+    for (const ip of ["93.184.216.34", "1.1.1.1", "172.32.0.1", "2606:4700:4700::1111", "::ffff:8.8.8.8"]) assert.equal(isPrivateAddress(ip), false, ip);
   });
 });
 
@@ -464,6 +476,25 @@ if (!url) {
         const pub = await getPublicBlocks(db, { orgSlug, siteSlug, ids: [b.value.id] });
         assert.equal(pub.get(b.value.id)?.blockType, "cta");
       });
+
+      it("reusable block media becomes public when an embedding entry is published, and is protected while live", async () => {
+        const newAsset = (name: string) =>
+          db.asService(async (tx) => (await tx.query<{ id: string }>(`insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', $3) returning id`, [siteId, orgId, name])).rows[0]!.id);
+        const isPublic = (id: string) => db.asService(async (tx) => (await tx.query<{ p: boolean }>(`select is_public as p from public.media_assets where id = $1`, [id])).rows[0]!.p);
+        const first = await newAsset("block-one.png");
+        const second = await newAsset("block-two.png");
+        const b = await saveReusableBlock(db, u.editor, { siteId, name: "Hero with image", blockType: "hero", data: { heading: "Hi", image: first } });
+        assert.ok(b.ok, JSON.stringify(b));
+        const e = await createEntry(db, u.editor, { siteId, typeKey: "page", title: "Embeds hero", document: { version: 1, type: "doc", content: [{ type: "reusableBlock", attrs: { blockId: b.value.id } }] } });
+        assert.ok(e.ok);
+        assert.equal(await isPublic(first), false);
+        assert.ok((await publishEntry(db, u.editor, e.value.id)).ok);
+        assert.equal(await isPublic(first), true, "publishing makes the block's media deliverable");
+        const inUse = await db.asUser(u.editor, async (tx) => (await tx.query<{ u: boolean }>(`select public.media_in_published_use($1) as u`, [first])).rows[0]!.u);
+        assert.equal(inUse, true);
+        assert.ok((await saveReusableBlock(db, u.editor, { siteId, id: b.value.id, name: "Hero with image", blockType: "hero", data: { heading: "Hi", image: second } })).ok);
+        assert.equal(await isPublic(second), true, "editing a live block publishes its new media");
+      });
     });
 
     describe("site roles and robots", () => {
@@ -554,7 +585,7 @@ if (!url) {
         await worker.runOnce();
         assert.equal(received.length, 2, "retried after a 500");
         const last = received[1]!;
-        assert.ok(verifyWebhookSignature(w.value.secret, last.body, String(last.headers["x-nexus-signature"])));
+        assert.ok(verifyWebhookSignature(w.value.secret, String(last.headers["x-nexus-signature"]), last.body));
         assert.equal(JSON.parse(last.body).data.path, "/a");
         const deliveries = await listDeliveries(db, u.admin, { siteId, webhookId: w.value.id });
         assert.ok(deliveries.ok && deliveries.value[0]?.status === "succeeded" && deliveries.value[0].attempts === 2);

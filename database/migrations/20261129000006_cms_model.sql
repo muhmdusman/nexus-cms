@@ -246,6 +246,12 @@ begin
       and (id in (select asset_id from public.media_usage where entry_id = p_entry)
            or id = e.featured_media_id
            or id = (select og_image_media_id from public.seo_metadata where entry_id = p_entry));
+  -- Media inside reusable blocks that this entry embeds is shown on the public page too.
+  update public.media_assets a set is_public = true
+    from public.content_blocks b
+    where a.site_id = e.site_id and b.site_id = e.site_id and a.status = 'READY' and not a.is_public
+      and b.id::text in (select jsonb_path_query(coalesce(e.document, '{}'::jsonb), 'lax $.**.blockId') #>> '{}')
+      and b.data::text like '%' || a.id::text || '%';
   delete from public.publishing_schedules where entry_id = p_entry and action = 'publish' and status = 'queued';
   insert into public.audit_logs (organization_id, site_id, actor_id, action, resource_type, resource_id, metadata)
     values (e.organization_id, e.site_id, private.current_user_id(), 'content.publish', 'content_entry', p_entry::text, jsonb_build_object('version', n, 'path', new_path));
@@ -318,8 +324,11 @@ returns table (destination text, type text)
 language plpgsql security definer set search_path = '' as $$
 declare r public.redirects;
 begin
+  -- Paths match case-insensitively (public URLs are lowercase); an exact-case source wins if both exist.
   select * into r from public.redirects
-    where site_id = private.public_site_id(p_org_slug, p_site_slug) and source_path = p_path and is_active;
+    where site_id = private.public_site_id(p_org_slug, p_site_slug) and lower(source_path) = lower(p_path) and is_active
+    order by (source_path = p_path) desc
+    limit 1;
   if not found then return; end if;
   update public.redirects set hit_count = hit_count + 1 where id = r.id;
   return query select r.destination, r.type::text;
@@ -380,8 +389,36 @@ language sql stable security definer set search_path = '' as $$
   ) or exists (
     select 1 from public.site_settings s
     where s.site_id = (select site_id from public.media_assets where id = p_asset) and s.settings::text like '%' || p_asset::text || '%'
+  ) or exists (
+    -- used by a reusable block that a published entry embeds
+    select 1 from public.content_blocks b
+    join public.content_entries e on e.site_id = b.site_id and e.status = 'published'
+    join public.content_versions v on v.id = e.published_version_id
+    where b.site_id = (select site_id from public.media_assets where id = p_asset)
+      and b.data::text like '%' || p_asset::text || '%'
+      and v.document::text like '%' || b.id::text || '%'
   )
 $$;
+
+-- After a reusable block is edited: media it now references becomes public if a published entry embeds the block.
+create function public.publish_reusable_block_media(p_block uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare b public.content_blocks;
+begin
+  select * into b from public.content_blocks where id = p_block;
+  if not found then return; end if;
+  if not private.has_permission(b.organization_id, b.site_id, 'content.update') then
+    raise exception 'insufficient permission' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.content_entries e join public.content_versions v on v.id = e.published_version_id
+    where e.site_id = b.site_id and e.status = 'published' and v.document::text like '%' || b.id::text || '%'
+  ) then return; end if;
+  update public.media_assets a set is_public = true
+    where a.site_id = b.site_id and a.status = 'READY' and not a.is_public and b.data::text like '%' || a.id::text || '%';
+end $$;
+revoke execute on function public.publish_reusable_block_media(uuid) from public, anon;
+grant execute on function public.publish_reusable_block_media(uuid) to authenticated, service_role;
 revoke execute on function public.media_in_published_use(uuid) from public, anon;
 grant execute on function public.media_in_published_use(uuid) to authenticated, service_role;
 

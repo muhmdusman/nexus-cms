@@ -1,5 +1,7 @@
 "use server";
 
+import { emitEvent } from "@nexus-cms/content";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { deleteMedia, getMediaDetail, listMedia, updateMedia, type MediaListItem } from "@nexus-cms/media";
@@ -95,6 +97,12 @@ export async function deleteMediaAction(input: { siteId: string; assetId: string
   if (detail.value.siteId !== input.siteId) return { ok: false, code: "not_found", message: "Media not found" };
   const r = await deleteMedia({ db: c.db, processed: c.processed, quarantine: c.quarantine }, user.id, input.assetId);
   if (!r.ok) return toAction(r);
+  try {
+    await emitEvent({ db: c.db, queue: c.queue }, { siteId: input.siteId, event: "media.deleted", data: { assetId: input.assetId, filename: detail.value.filename } });
+  } catch (e) {
+    // The file is already gone; a webhook that cannot be queued must not turn that into an error.
+    console.error("media.deleted webhook could not be queued", e instanceof Error ? e.message : e);
+  }
   revalidatePath(`/dashboard/sites/${input.siteId}/media`);
   return { ok: true, value: { deleted: true } };
 }

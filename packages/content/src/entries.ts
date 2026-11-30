@@ -624,7 +624,7 @@ export async function requestChanges(db: Database, userId: string, entryId: stri
   }
 }
 
-const MIN_SCHEDULE_LEAD_MS = 30_000;
+const MIN_SCHEDULE_LEAD_MS = 60_000;
 
 /**
  * Schedules publishing. A draft becomes "scheduled"; an already published entry keeps serving its current
@@ -658,6 +658,7 @@ export async function schedulePublish(db: Database, userId: string, entryId: str
 export async function scheduleUnpublish(db: Database, userId: string, entryId: string, at: Date, now = new Date()): Promise<ContentResult<{ runAt: string }>> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   if (Number.isNaN(at.getTime()) || at.getTime() < now.getTime() + MIN_SCHEDULE_LEAD_MS) return fail("invalid_input", "Choose a time at least a minute in the future");
+  if (at.getTime() > now.getTime() + 366 * 24 * 3600 * 1000) return fail("invalid_input", "Schedules can be at most a year ahead");
   try {
     return await db.asUser(userId, async (tx) => {
       const e = await tx.query<{ status: string; site_id: string; organization_id: string }>(`select status, site_id, organization_id from public.content_entries where id = $1`, [entryId]);

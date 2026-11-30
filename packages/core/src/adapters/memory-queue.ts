@@ -76,6 +76,14 @@ export class MemoryJobQueue implements JobQueue {
     return claimed;
   }
 
+  async extendLease(jobId: string, leaseMs: number): Promise<boolean> {
+    const job = this.#jobs.get(jobId);
+    const now = this.#now();
+    if (!job || job.state !== "leased" || !job.leaseUntil || job.leaseUntil <= now) return false;
+    job.leaseUntil = new Date(now.getTime() + leaseMs);
+    return true;
+  }
+
   async complete(jobId: string): Promise<void> {
     const job = this.#require(jobId);
     if (job.state !== "leased") return; // late ack after lease loss or duplicate ack

@@ -157,6 +157,25 @@ export function queueContract(
       }
     });
 
+    it("extends a running lease, but not an expired or completed one", async () => {
+      const { queue, clock, cleanup } = await setup();
+      try {
+        await queue.enqueue({ name: "t", payload: 1 });
+        const [job] = await queue.claim(1, 1000);
+        clock.now = new Date(clock.now.getTime() + 800);
+        assert.equal(await queue.extendLease(job!.id, 1000), true);
+        clock.now = new Date(clock.now.getTime() + 800);
+        assert.equal((await queue.claim(1, 1000)).length, 0, "the extended lease is still held");
+        clock.now = new Date(clock.now.getTime() + 2000);
+        assert.equal(await queue.extendLease(job!.id, 1000), false, "an expired lease cannot be extended");
+        const [again] = await queue.claim(1, 1000);
+        await queue.complete(again!.id);
+        assert.equal(await queue.extendLease(again!.id, 1000), false);
+      } finally {
+        await cleanup();
+      }
+    });
+
     it("deduplicates by idempotency key, including after completion", async () => {
       const { queue, cleanup } = await setup();
       try {
@@ -416,6 +435,24 @@ export function authContract(
       }
     });
 
+    it("resending verification sends a new link only to unverified accounts", async () => {
+      const { auth, lastToken, cleanup } = await setup();
+      try {
+        const mail = `resend-${Math.random().toString(36).slice(2, 10)}@example.com`;
+        await auth.signUp({ email: mail, password: PW });
+        const first = lastToken(mail);
+        await auth.resendVerification(mail);
+        const second = lastToken(mail);
+        assert.notEqual(second, first);
+        assert.ok((await auth.verifyEmail(second)).ok);
+        await auth.resendVerification(mail);
+        assert.equal(lastToken(mail), second, "verified accounts get no new link");
+        await auth.resendVerification("nobody@example.com"); // resolves without revealing anything
+      } finally {
+        await cleanup();
+      }
+    });
+
     it("verification tokens are single-use", async () => {
       const { auth, lastToken, cleanup } = await setup();
       try {
@@ -543,6 +580,12 @@ export function localAuthStoreContract(name: string, factory: () => Promise<{ st
         assert.ok(up.ok);
         const linked = await auth.signInExternal({ provider: "oidc", subject: "s-1", email: mail.toUpperCase(), emailVerified: true });
         assert.ok(linked.ok && linked.value.session.user.id === up.value.id);
+        if (!up.value.emailVerified) {
+          // Whoever registered an unverified address first loses the password: the provider proved the mailbox owner.
+          assert.ok(!(await auth.signIn({ email: mail, password: PW })).ok, "password of an unverified pre-registered account is revoked");
+        }
+        const other = await auth.signInExternal({ provider: "oidc", subject: "s-other", email: mail, emailVerified: true });
+        assert.ok(!other.ok, "an account linked to one identity is not re-linked to another by email");
         assert.ok(!(await auth.signInExternal({ provider: "oidc", subject: "s-2", email: unique(), emailVerified: false })).ok);
         assert.ok(!(await auth.signInExternal({ provider: "bad provider!", subject: "s", email: unique(), emailVerified: true })).ok);
       } finally {

@@ -30,11 +30,11 @@ describe("webhook signatures", () => {
   it("verifies a fresh signature and rejects changed bodies, wrong secrets and old timestamps", () => {
     const t = 1_800_000_000;
     const h = signWebhook("s3cret", body, t);
-    assert.ok(verifyWebhookSignature("s3cret", body, h, { now: t + 10 }));
-    assert.ok(!verifyWebhookSignature("s3cret", body + " ", h, { now: t }));
-    assert.ok(!verifyWebhookSignature("other", body, h, { now: t }));
-    assert.ok(!verifyWebhookSignature("s3cret", body, h, { now: t + 301 }));
-    assert.ok(!verifyWebhookSignature("s3cret", body, "t=abc,v1=zz", { now: t }));
+    assert.ok(verifyWebhookSignature("s3cret", h, body, { now: t + 10 }));
+    assert.ok(!verifyWebhookSignature("s3cret", h, body + " ", { now: t }));
+    assert.ok(!verifyWebhookSignature("other", h, body, { now: t }));
+    assert.ok(!verifyWebhookSignature("s3cret", h, body, { now: t + 301 }));
+    assert.ok(!verifyWebhookSignature("s3cret", "t=abc,v1=zz", body, { now: t }));
   });
 });
 

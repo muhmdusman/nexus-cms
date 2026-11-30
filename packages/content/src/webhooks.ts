@@ -1,4 +1,6 @@
 import { lookup } from "node:dns/promises";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { randomBytes } from "node:crypto";
 import { ok, PermanentJobError, signWebhook, type Database, type JobHandler, type JobQueue, type SecretBox } from "@nexus-cms/core";
@@ -133,13 +135,83 @@ export async function emitEvent(deps: { db: Database; queue: JobQueue }, input: 
   return created.rowCount;
 }
 
-function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number) as [number, number];
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v = ip.toLowerCase();
-  return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.");
+function isPrivateV4(ip: string): boolean {
+  const [a, b, c] = ip.split(".").map(Number) as [number, number, number];
+  return (
+    a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
+    (a === 169 && b === 254) || // link-local, cloud metadata
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 198 && (b === 18 || b === 19)) || // benchmarking
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113)
+  );
+}
+
+/** The IPv4 address embedded in an IPv4-mapped or -translated IPv6 address (::ffff:a.b.c.d, ::ffff:0:a.b.c.d, 64:ff9b::/96), if any. */
+function embeddedV4(v6: string): string | null {
+  const m = /^(?:::ffff:(?:0:)?|64:ff9b::)(.+)$/.exec(v6);
+  if (!m) return null;
+  const rest = m[1]!;
+  if (isIP(rest) === 4) return rest;
+  const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(rest);
+  if (!hex) return null;
+  const hi = parseInt(hex[1]!, 16);
+  const lo = parseInt(hex[2]!, 16);
+  return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+}
+
+/** Loopback, private, link-local, multicast and other non-public addresses (IPv4 and IPv6). Exported for tests. */
+export function isPrivateAddress(raw: string): boolean {
+  const ip = raw.replace(/^\[|\]$/g, "").toLowerCase().split("%")[0]!;
+  const family = isIP(ip);
+  if (family === 4) return isPrivateV4(ip);
+  if (family !== 6) return true; // not an address: refuse
+  const v4 = embeddedV4(ip);
+  if (v4) return isPrivateV4(v4);
+  if (ip === "::" || ip === "::1") return true;
+  const first = parseInt(ip.split(":")[0] || "0", 16);
+  return (
+    (first & 0xfe00) === 0xfc00 || // fc00::/7 unique local
+    (first & 0xffc0) === 0xfe80 || // fe80::/10 link-local
+    (first & 0xffc0) === 0xfec0 || // fec0::/10 site-local (deprecated)
+    (first & 0xff00) === 0xff00 || // multicast
+    first === 0x2002 || // 6to4 can embed any IPv4 address
+    first === 0 // ::/8 other reserved forms (IPv4-compatible etc.)
+  );
+}
+
+/**
+ * POSTs to a webhook receiver connecting only to `address` (already validated), so a DNS answer that changes
+ * between the check and the request (DNS rebinding) cannot redirect the delivery. TLS still verifies the hostname.
+ */
+function postPinned(url: URL, address: string, headers: Record<string, string>, body: string, timeoutMs: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const family = isIP(address) === 6 ? 6 : 4;
+    const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+    const req = send(
+      url,
+      {
+        method: "POST",
+        headers: { ...headers, "Content-Length": String(Buffer.byteLength(body)) },
+        timeout: timeoutMs,
+        lookup: (_host, options, cb) => {
+          if ((options as { all?: boolean }).all) (cb as unknown as (e: null, a: { address: string; family: number }[]) => void)(null, [{ address, family }]);
+          else cb(null, address, family);
+        },
+      },
+      (res) => {
+        res.resume(); // the response body is not used; drain it so the socket is released
+        res.on("end", () => resolve(res.statusCode ?? 0));
+        res.on("error", reject);
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error(`timed out after ${timeoutMs} ms`)));
+    req.on("error", reject);
+    req.end(body);
+  });
 }
 
 /**
@@ -147,7 +219,6 @@ function isPrivateAddress(ip: string): boolean {
  * (stops webhooks from being used to reach internal services). Non-2xx responses are retried with backoff.
  */
 export function createWebhookDeliveryHandler(deps: { db: Database; secrets: SecretBox; policy: WebhookPolicy; fetch?: typeof fetch; timeoutMs?: number }): JobHandler {
-  const doFetch = deps.fetch ?? fetch;
   return async (job) => {
     const id = (job.payload as { deliveryId?: unknown } | null)?.deliveryId;
     if (typeof id !== "string" || !UUID_RE.test(id)) throw new PermanentJobError("webhook.deliver needs a deliveryId");
@@ -173,39 +244,46 @@ export function createWebhookDeliveryHandler(deps: { db: Database; secrets: Secr
       return;
     }
     const url = new URL(d.url);
-    if (!deps.policy.allowInsecure) {
-      if (url.protocol !== "https:") {
-        await finish("failed", null, "insecure URL");
-        throw new PermanentJobError("webhook URL is not https");
-      }
-      const addrs = isIP(url.hostname) ? [{ address: url.hostname }] : await lookup(url.hostname, { all: true });
-      if (addrs.some((a) => isPrivateAddress(a.address))) {
+    const last = job.attempt >= job.maxAttempts;
+    if (!deps.policy.allowInsecure && url.protocol !== "https:") {
+      await finish("failed", null, "insecure URL");
+      throw new PermanentJobError("webhook URL is not https");
+    }
+    // Resolve once and connect only to the checked address (no second lookup that could answer differently).
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+    let address: string;
+    try {
+      const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true, verbatim: true });
+      if (!addrs.length) throw new Error("no address");
+      if (!deps.policy.allowInsecure && addrs.some((a) => isPrivateAddress(a.address))) {
         await finish("failed", null, "destination resolves to a private address");
         throw new PermanentJobError("webhook destination is a private address");
       }
+      address = addrs[0]!.address;
+    } catch (e) {
+      if (e instanceof PermanentJobError) throw e;
+      await finish(last ? "failed" : "pending", null, `cannot resolve ${host}`);
+      throw e;
     }
     const body = JSON.stringify(d.payload);
     const signature = signWebhook(deps.secrets.open(d.secret_ciphertext), body, Math.floor(Date.now() / 1000));
-    let res: Response;
+    const headers = { "Content-Type": "application/json", "User-Agent": "NEXUS-CMS-Webhook/1", "X-Nexus-Signature": signature, "X-Nexus-Delivery": id, "X-Nexus-Event": (d.payload as { event?: string }).event ?? "" };
+    const timeoutMs = deps.timeoutMs ?? 10_000;
+    let status: number;
     try {
-      res = await doFetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "User-Agent": "NEXUS-CMS-Webhook/1", "X-Nexus-Signature": signature, "X-Nexus-Delivery": id, "X-Nexus-Event": (d.payload as { event?: string }).event ?? "" },
-        body,
-        redirect: "manual",
-        signal: AbortSignal.timeout(deps.timeoutMs ?? 10_000),
-      });
+      // Redirects are never followed (a 3xx counts as a failed delivery).
+      status = deps.fetch
+        ? (await deps.fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) })).status
+        : await postPinned(url, address, headers, body, timeoutMs);
     } catch (e) {
-      const last = job.attempt >= job.maxAttempts;
       await finish(last ? "failed" : "pending", null, e instanceof Error ? e.message : String(e));
       throw e;
     }
-    if (res.status >= 200 && res.status < 300) {
-      await finish("succeeded", res.status, null);
+    if (status >= 200 && status < 300) {
+      await finish("succeeded", status, null);
       return;
     }
-    const last = job.attempt >= job.maxAttempts;
-    await finish(last ? "failed" : "pending", res.status, `HTTP ${res.status}`);
-    throw new Error(`webhook receiver answered HTTP ${res.status}`);
+    await finish(last ? "failed" : "pending", status, `HTTP ${status}`);
+    throw new Error(`webhook receiver answered HTTP ${status}`);
   };
 }

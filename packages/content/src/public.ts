@@ -1,3 +1,4 @@
+import { normalizePath } from "@nexus-cms/seo";
 import type { Database } from "@nexus-cms/core";
 import { validateDocument, type Document, type ValidateOptions } from "@nexus-cms/editor";
 import { parseSiteSettings, type SiteSettings } from "./sites.ts";
@@ -155,7 +156,6 @@ const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 export async function resolvePublicPath(db: Database, input: { orgSlug: string; siteSlug: string; segments: string[]; validateBlock?: NonNullable<ValidateOptions["validateBlock"]> }): Promise<ResolvedPath> {
   const segs = input.segments.map((s) => s.toLowerCase());
-  const path = `/${segs.join("/")}`;
   if (segs.length >= 1 && segs.length <= 2 && segs.every((s) => SEGMENT_RE.test(s))) {
     const [prefix, slug] = segs.length === 1 ? ["", segs[0]!] : [segs[0]!, segs[1]!];
     const r = await db.asAnonymous((tx) =>
@@ -196,8 +196,18 @@ export async function resolvePublicPath(db: Database, input: { orgSlug: string; 
       };
     }
   }
-  if (path.length > 2048) return null;
-  const red = await db.asAnonymous((tx) => tx.query<{ destination: string; type: string }>(`select * from public.find_public_redirect($1, $2, $3)`, [input.orgSlug, input.siteSlug, path]));
+  // Redirect sources are stored normalized (percent-encoded, see @nexus-cms/seo normalizePath). Segments may arrive
+  // decoded or encoded, so decode them and normalize the same way before the lookup.
+  const decoded = input.segments.map((seg) => {
+    try {
+      return decodeURIComponent(seg);
+    } catch {
+      return seg;
+    }
+  });
+  const lookupPath = normalizePath(`/${decoded.join("/")}`);
+  if (!lookupPath || lookupPath.length > 2048) return null;
+  const red = await db.asAnonymous((tx) => tx.query<{ destination: string; type: string }>(`select * from public.find_public_redirect($1, $2, $3)`, [input.orgSlug, input.siteSlug, lookupPath]));
   const rr = red.rows[0];
   if (rr) return { kind: "redirect", destination: rr.destination, status: Number(rr.type) as 301 | 302 | 307 | 308 };
   return null;

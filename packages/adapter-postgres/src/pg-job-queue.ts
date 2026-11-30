@@ -75,6 +75,14 @@ export class PostgresJobQueue implements JobQueue {
     });
   }
 
+  async extendLease(jobId: string, leaseMs: number): Promise<boolean> {
+    const now = this.#now();
+    const r = await this.#db.asService((tx) =>
+      tx.query(`update public.background_jobs set lease_until = $3 where id = $1 and status = 'running' and lease_until > $2`, [jobId, now, new Date(now.getTime() + leaseMs)]),
+    );
+    return r.rowCount === 1;
+  }
+
   async complete(jobId: string): Promise<void> {
     await this.#db.asService((tx) =>
       tx.query(`update public.background_jobs set status = 'succeeded', lease_until = null where id = $1 and status = 'running'`, [jobId]),

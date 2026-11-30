@@ -83,8 +83,11 @@ export class PostgresAuthStore implements AuthStore {
     });
   }
 
-  async linkExternal(userId: string, provider: string, subject: string): Promise<void> {
-    await this.#db.asService((tx) => tx.query(`update public.users set external_provider = $2, external_subject = $3 where id = $1`, [userId, provider, subject]));
+  async linkExternal(userId: string, provider: string, subject: string): Promise<boolean> {
+    const r = await this.#db.asService((tx) =>
+      tx.query(`update public.users set external_provider = $2, external_subject = $3 where id = $1 and external_provider is null`, [userId, provider, subject]),
+    );
+    return r.rowCount === 1;
   }
 
   listSessions(userId: string): Promise<StoredSession[]> {

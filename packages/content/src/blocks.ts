@@ -58,7 +58,10 @@ export async function saveReusableBlock(
           JSON.stringify(validated.value),
           input.blockType,
         ]);
-        return u.rows[0] ? ok({ id: u.rows[0].id }) : fail("forbidden", "You cannot edit this block");
+        if (!u.rows[0]) return fail("forbidden", "You cannot edit this block");
+        // Published pages that embed this block show its (possibly new) images.
+        await tx.query(`select public.publish_reusable_block_media($1)`, [u.rows[0].id]);
+        return ok({ id: u.rows[0].id });
       }
       const r = await tx.query<{ id: string }>(
         `insert into public.content_blocks (site_id, organization_id, block_type, name, data, created_by)
