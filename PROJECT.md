@@ -19,7 +19,7 @@ Provider-independent (ADR-0008). Local default: PostgreSQL, an S3-compatible sto
 | Media pipeline (images), editor document model, content services, SEO package, configuration guards, migration runner                                                                                     | Package test suites in CI                                                                   |
 | Members and invitations, password reset                                                                                                                                                                   | Service tests on Postgres and browser tests through real SMTP                               |
 
-### 2.2 Implemented on `feature/complete-cms` (verified locally, not yet in CI)
+### 2.2 Implemented on `feature/complete-cms` (verified locally and in CI)
 
 Before this branch, CI on `main` had run the first-phase features above. The branch adds the features below.
 
@@ -30,9 +30,9 @@ Before this branch, CI on `main` had run the first-phase features above. The bra
 - Suites against real services: adapter-postgres 43, content 51, media 64 (including video with ffmpeg), adapter-s3 16 (SeaweedFS), adapter-smtp 4 (Mailpit).
 - SQL security tests (`database/tests/rls.sql`).
 - `next build` of the web app.
-- The 9 Playwright specs against the production build with the real worker: acceptance, api-sdk, content-model, editor, media-library, members, password-reset, roles-workflow, seo-redirects.
+- The 11 Playwright spec files (16 tests) against the production build with the real worker: acceptance, api-sdk, content-model, editor, media-library, members, oidc, password-reset, profile-security, roles-workflow, seo-redirects.
 
-**Not yet run:** remote CI (GitHub Actions) for this branch, including the ClamAV job (real clamd) and the Docker image job. Until that run passes, these results come from one local environment only.
+**Remote CI:** [run 46335789582](https://github.com/muhmdusman/nexus-cms/actions/runs/46335789582) on commit `cd2c744` passed all five jobs on the first attempt: core (typecheck, lint, format check, all unit tests, web build), local stack (migrations, RLS checks, database, S3, SMTP and ffmpeg suites), end-to-end (16 Playwright tests passed), ClamAV with a real clamd, and Docker images with the acceptance spec.
 
 | Area          | What exists in code                                                                                                                                                                                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,14 +73,14 @@ ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
 | API key last use                     | `last_used_at` is updated when the key authenticates, before scope checks, so a request refused for a missing scope still counts as use.                                                     |
 | Editor validator and Tiptap schema   | The server validator and the Tiptap schema are separate definitions. A test checks that their node and mark sets match and that a sample document round-trips; other rules can still differ. |
 | ClamAV and large videos              | clamd's default 25 MB stream limit (`StreamMaxLength`) is below the 200 MiB `MAX_VIDEO_UPLOAD_BYTES` default; larger videos fail processing until the clamd limit is raised.                 |
-| Docker image test                    | The CI job that runs the Docker images runs only the acceptance spec, not the other 8 Playwright specs.                                                                                      |
+| Docker image test                    | The CI job that runs the Docker images runs only the acceptance spec, not the other 10 Playwright spec files.                                                                                |
 | Public page caching                  | Pages render per request; no ISR or tag revalidation.                                                                                                                                        |
 | Cloudflare and AWS targets           | Not started (ADR-0002 spike; `deployments/aws` is a plan).                                                                                                                                   |
 | Accessibility and performance audits | Planned before a release.                                                                                                                                                                    |
 
 ## 5. Roadmap
 
-1. **Finish this branch:** one remote CI run, security review, pull request (PROJECT_COMPLETION.md section M10).
+1. **Finish this branch:** review and merge the pull request.
 2. **Sites:** custom domains, multi-locale routing, ISR or cache tags for published pages.
 3. **Deployment targets:** VPS guide with systemd units, Cloudflare spike, AWS stack with SQS and GuardDuty adapters, release process.
 4. **Release:** performance budget, accessibility audit, threat-model review.
@@ -92,4 +92,4 @@ ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
 - **2026-11-29 (3)**: Used GitHub Actions as the execution environment (the authoring sandbox cannot install packages or run services). Built and verified: SQL security tests, Postgres and S3 adapters, media pipeline, editor and content packages, Next.js app, worker, Docker images, Playwright acceptance flow, real ClamAV. Bugs found by real execution rather than review: citext broken by a blanket function revoke; SeaweedFS unable to store real objects with default volume sizing; React server actions rejecting ProseMirror's null-prototype attrs; `NODE_ENV` in `.env.example` breaking `next build`; corepack selecting pnpm 12 for `pnpm@10`.
 - **2026-11-29 (4)**: Merged the first PR. Migration runner (found and tested edited-file detection), SMTP adapter, member management and invitations with migration 0005 (last-admin protection, rank rules, accepting an invitation verifies the mailbox). New bugs found by running it: Next's route announcer is also `role=alert` (selector), React 19 wipes the email field after a failed action (fixed by echoing non-secret values).
 - **2026-11-29 (5)**: Branch `feature/complete-cms`: CMS content model (migration 0006), editor, media, SEO, UI packages, API, webhooks, SDK, OIDC. Local toolchain bundle (`toolchain.yml`). Documentation rewritten against the code (docs/, ADR-0009, ADR-0010, package READMEs).
-- **2026-11-29 (6)**: Fixes on `feature/complete-cms` for the gaps found while documenting: OIDC linking, verification resend, reusable block media, webhook address pinning and IPv6 checks, `media.deleted`, job lease renewal, redirect matching, schedule limits, sitemap permission, session last activity, site-relative links, ESLint and Prettier configuration. Full local run with the toolchain bundle passed (see section 2.2); remote CI not run yet.
+- **2026-11-29 (6)**: Fixes on `feature/complete-cms` for the gaps found while documenting: OIDC linking, verification resend, reusable block media, webhook address pinning and IPv6 checks, `media.deleted`, job lease renewal, redirect matching, schedule limits, sitemap permission, session last activity, site-relative links, ESLint and Prettier configuration. Full local run with the toolchain bundle passed, then remote CI passed (see section 2.2).
