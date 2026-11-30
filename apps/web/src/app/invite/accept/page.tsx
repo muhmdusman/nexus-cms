@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonVariants } from "@nexus-cms/ui";
 import { acceptInvitationAction } from "@/actions/members";
 import { AuthForm } from "@/components/auth-form";
 import { AuthShell } from "@/components/auth-shell";
-import { buttonClass } from "@/components/ui";
 import { getCurrentUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Accept invitation", robots: { index: false } };
@@ -18,11 +18,11 @@ export default async function AcceptInvitationPage({ searchParams }: { searchPar
   if (!user) {
     return (
       <AuthShell title="You have been invited" subtitle="Sign in or create an account with the email address that received the invitation.">
-        <div className="flex flex-col gap-3">
-          <Link href={`/sign-in?next=${encodeURIComponent(here)}`} className={buttonClass("primary", "w-full")}>
+        <div className="grid gap-3">
+          <Link href={`/sign-in?next=${encodeURIComponent(here)}`} className={buttonVariants("primary", "md", "w-full")}>
             Sign in
           </Link>
-          <Link href={`/sign-up?next=${encodeURIComponent(here)}`} className={buttonClass("secondary", "w-full")}>
+          <Link href={`/sign-up?next=${encodeURIComponent(here)}`} className={buttonVariants("secondary", "md", "w-full")}>
             Create an account
           </Link>
         </div>

@@ -2,57 +2,89 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createArticle, createOrganization, createSite, publishArticle, saveDraft, unpublishArticle, type SaveDraftInput } from "@nexus-cms/content";
+import {
+  archiveEntry,
+  createEntry,
+  createOrganization,
+  createSite,
+  deleteEntry,
+  duplicateEntry,
+  restoreEntry,
+} from "@nexus-cms/content";
+import { entryOptions } from "@/server/blocks";
 import { container } from "@/server/container";
 import { requireUser } from "@/server/session";
+import { formText, toResult } from "./result";
 import type { FormState } from "./auth";
 
 const text = (form: FormData, key: string): string => (typeof form.get(key) === "string" ? (form.get(key) as string) : "");
 
+/** Echoes typed values back so React 19's automatic form reset keeps them after an error. */
+const echo = (form: FormData, ...keys: string[]): Record<string, string> => Object.fromEntries(keys.map((k) => [k, text(form, k)]));
+
 export async function createOrganizationAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   const r = await createOrganization(container().db, user.id, { name: text(form, "name") });
-  if (!r.ok) return { error: r.error.message };
-  revalidatePath("/dashboard");
+  if (!r.ok) return { error: r.error.message, values: echo(form, "name") };
+  revalidatePath("/dashboard", "layout");
   redirect("/dashboard");
 }
 
 export async function createSiteAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   const r = await createSite(container().db, user.id, { organizationId: text(form, "organizationId"), name: text(form, "name") });
-  if (!r.ok) return { error: r.error.message };
+  if (!r.ok) return { error: r.error.message, values: echo(form, "name") };
+  revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/sites/${r.value.id}`);
 }
 
+/** Quick draft: creates a blog post and opens it in the editor. */
 export async function createArticleAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
-  const r = await createArticle(container().db, user.id, { siteId: text(form, "siteId"), title: text(form, "title") });
-  if (!r.ok) return { error: r.error.message };
-  redirect(`/dashboard/articles/${r.value.id}`);
+  const siteId = formText(form, "siteId");
+  const r = await createEntry(container().db, user.id, { siteId, typeKey: "post", title: formText(form, "title") }, entryOptions);
+  if (!r.ok) return { error: r.error.message, values: echo(form, "title") };
+  revalidatePath(`/dashboard/sites/${siteId}`, "layout");
+  redirect(`/dashboard/entries/${r.value.id}`);
 }
 
-/** Plain, serializable result for client components (the editor autosaves through this). */
-export type ActionResult<T> = { ok: true; value: T } | { ok: false; code: string; message: string; details?: string[] };
-
-export async function saveDraftAction(input: SaveDraftInput): Promise<ActionResult<{ updatedAt: string; slug: string }>> {
+/**
+ * Creates an entry of any content type from a form (`siteId`, `typeKey`, `title`) and opens it in the editor.
+ * Access is checked by the service (the type must exist in a site the user can write to).
+ */
+export async function createEntryFormAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
-  const r = await saveDraft(container().db, user.id, input);
-  if (!r.ok && r.error.code === "invalid_document") {
-    // Diagnostics: structure only (types of values), never document text.
-    const shape = (v: unknown, depth = 0): unknown => (depth > 4 ? "…" : Array.isArray(v) ? v.slice(0, 4).map((x) => shape(x, depth + 1)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0, 8).map(([k, x]) => [k, shape(x, depth + 1)])) : typeof v === "string" ? `string(${v.length})` : typeof v);
-    console.error("saveDraft: invalid document", JSON.stringify({ details: r.error.details, shape: shape(input.document) }));
-  }
-  return r.ok ? { ok: true, value: r.value } : { ok: false, code: r.error.code, message: r.error.message, ...(r.error.details ? { details: r.error.details } : {}) };
+  const siteId = formText(form, "siteId");
+  const r = await createEntry(container().db, user.id, { siteId, typeKey: formText(form, "typeKey"), title: formText(form, "title") }, entryOptions);
+  if (!r.ok) return { error: r.error.message, values: echo(form, "title") };
+  revalidatePath(`/dashboard/sites/${siteId}`, "layout");
+  redirect(`/dashboard/entries/${r.value.id}`);
 }
 
-export async function publishAction(entryId: string): Promise<ActionResult<{ versionId: string }>> {
+export async function duplicateEntryAction(entryId: string) {
   const user = await requireUser();
-  const r = await publishArticle(container().db, user.id, entryId);
-  return r.ok ? { ok: true, value: r.value } : { ok: false, code: r.error.code, message: r.error.message, ...(r.error.details ? { details: r.error.details } : {}) };
+  const r = await duplicateEntry(container().db, user.id, entryId, entryOptions);
+  if (r.ok) revalidatePath("/dashboard", "layout");
+  return toResult(r);
 }
 
-export async function unpublishAction(entryId: string): Promise<ActionResult<{ status: string }>> {
+export async function archiveEntryAction(entryId: string) {
   const user = await requireUser();
-  const r = await unpublishArticle(container().db, user.id, entryId);
-  return r.ok ? { ok: true, value: r.value } : { ok: false, code: r.error.code, message: r.error.message };
+  const r = await archiveEntry(container().db, user.id, entryId);
+  if (r.ok) revalidatePath("/dashboard", "layout");
+  return toResult(r);
+}
+
+export async function restoreEntryAction(entryId: string) {
+  const user = await requireUser();
+  const r = await restoreEntry(container().db, user.id, entryId);
+  if (r.ok) revalidatePath("/dashboard", "layout");
+  return toResult(r);
+}
+
+export async function deleteEntryAction(entryId: string) {
+  const user = await requireUser();
+  const r = await deleteEntry(container().db, user.id, entryId);
+  if (r.ok) revalidatePath("/dashboard", "layout");
+  return toResult(r);
 }

@@ -2,9 +2,9 @@
 
 import { useActionState } from "react";
 import type { FormState } from "@/actions/auth";
-import { Alert, Button, Input, Label } from "./ui";
+import { Alert, Button, Field, Input } from "@nexus-cms/ui";
 
-interface Field {
+interface AuthField {
   name: string;
   label: string;
   type?: "email" | "password" | "text";
@@ -12,6 +12,7 @@ interface Field {
   hint?: string;
 }
 
+/** Form for the auth pages. Errors render as an Alert inside the form (`form [role=alert]`). */
 export function AuthForm({
   action,
   fields,
@@ -19,27 +20,31 @@ export function AuthForm({
   hidden,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
-  fields: Field[];
+  fields: AuthField[];
   submit: string;
   hidden?: Record<string, string>;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
-    <form action={formAction} className="space-y-4" noValidate={false}>
+    <form action={formAction} className="grid gap-4">
       {Object.entries(hidden ?? {}).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      {state?.error ? <Alert kind="error">{state.error}</Alert> : null}
-      {state?.message ? <Alert kind="success">{state.message}</Alert> : null}
+      {state?.error ? <Alert tone="danger">{state.error}</Alert> : null}
+      {state?.message ? <Alert tone="success">{state.message}</Alert> : null}
       {fields.map((f) => (
-        <div key={f.name}>
-          <Label htmlFor={f.name}>{f.label}</Label>
-          <Input id={f.name} name={f.name} type={f.type ?? "text"} autoComplete={f.autoComplete} required defaultValue={f.type === "password" ? undefined : state?.values?.[f.name]} />
-          {f.hint ? <p className="mt-1 text-xs text-neutral-500">{f.hint}</p> : null}
-        </div>
+        <Field key={f.name} label={f.label} htmlFor={f.name} {...(f.hint ? { hint: f.hint } : {})}>
+          <Input
+            name={f.name}
+            type={f.type ?? "text"}
+            required
+            {...(f.autoComplete ? { autoComplete: f.autoComplete } : {})}
+            {...(f.type === "password" ? {} : { defaultValue: state?.values?.[f.name] ?? "" })}
+          />
+        </Field>
       ))}
-      <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Please wait\u2026" : submit}
+      <Button type="submit" className="w-full" loading={pending}>
+        {submit}
       </Button>
     </form>
   );

@@ -1,96 +1,168 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { listArticles, listMyOrganizations, listSiteMedia } from "@nexus-cms/content";
-import { createArticleAction } from "@/actions/content";
-import { SimpleForm } from "@/components/simple-form";
+import { listContentTypes, listEntries, listSiteMedia, type ListEntriesInput } from "@nexus-cms/content";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants } from "@nexus-cms/ui";
+import { ExternalLink, FileText } from "lucide-react";
+import { CreateEntryForm } from "@/components/dashboard/create-forms";
+import { singular, timeAgo, withParams } from "@/components/dashboard/format";
+import { NewEntryDialog } from "@/components/dashboard/new-entry-dialog";
+import { EntryStatusBadges } from "@/components/dashboard/status-badge";
 import { SiteMediaUploader } from "@/components/site-media-uploader";
-import { Badge, Card } from "@/components/ui";
 import { container } from "@/server/container";
-import { requireUser } from "@/server/session";
+import { loadSite, publicSitePath } from "@/server/site";
 
 export const metadata: Metadata = { title: "Website" };
 
-export default async function SitePage({ params }: { params: Promise<{ siteId: string }> }) {
+export default async function SiteOverviewPage({ params }: { params: Promise<{ siteId: string }> }) {
   const { siteId } = await params;
-  const user = await requireUser(`/dashboard/sites/${siteId}`);
-  const c = container();
-  const orgs = await listMyOrganizations(c.db, user.id);
-  const org = orgs.find((o) => o.sites.some((s) => s.id === siteId));
-  const site = org?.sites.find((s) => s.id === siteId);
-  if (!org || !site) notFound();
+  const { user, site } = await loadSite(siteId);
+  const db = container().db;
+  const count = async (status: ListEntriesInput["status"]) => {
+    const r = await listEntries(db, user.id, { siteId: site.id, status, pageSize: 1 });
+    return r.ok ? r.value.total : 0;
+  };
+  const [drafts, published, scheduled, review, recent, media, types] = await Promise.all([
+    count("draft"),
+    count("published"),
+    count("scheduled"),
+    count("review"),
+    listEntries(db, user.id, { siteId: site.id, pageSize: 8, sort: "updated" }),
+    listSiteMedia(db, user.id, site.id, { limit: 500 }),
+    listContentTypes(db, user.id, site.id),
+  ]);
+  const base = `/dashboard/sites/${site.id}`;
+  const publicPath = publicSitePath(site);
+  const mediaItems = media.ok ? media.value : [];
+  const processing = mediaItems.filter((m) => m.status === "PROCESSING" || m.status === "UPLOADED").length;
+  const typeList = types.ok ? types.value : [];
+  const postType = typeList.find((t) => t.key === "post");
+  const pageType = typeList.find((t) => t.key === "page");
+  const now = Date.now();
 
-  const [articles, media] = await Promise.all([listArticles(c.db, user.id, siteId), listSiteMedia(c.db, user.id, siteId, { limit: 60 })]);
-  const publicHome = `/s/${org.slug}/${site.slug}`;
+  const stats = [
+    { label: "Drafts", value: drafts, href: withParams(`${base}/content`, { status: "draft" }) },
+    { label: "Published", value: published, href: withParams(`${base}/content`, { status: "published" }) },
+    { label: "Scheduled", value: scheduled, href: withParams(`${base}/content`, { status: "scheduled" }) },
+    { label: "In review", value: review, href: withParams(`${base}/content`, { status: "review" }) },
+    { label: "Media", value: mediaItems.length, href: `${base}/media`, extra: processing ? `${processing} processing` : undefined },
+  ];
 
   return (
-    <div className="space-y-8">
-      <div>
-        <Link href="/dashboard" className="text-sm text-brand-700 hover:underline">
-          &larr; All websites
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{site.name}</h1>
-        <p className="text-sm text-neutral-500">
-          Public address:{" "}
-          <Link href={publicHome} className="text-brand-700 hover:underline" target="_blank">
-            {publicHome}
-          </Link>
-        </p>
-      </div>
+    <div className="grid gap-8">
+      <PageHeader
+        title={site.name}
+        description={
+          <>
+            Public address:{" "}
+            <a href={publicPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+              {publicPath}
+              <ExternalLink aria-hidden="true" className="size-3" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </>
+        }
+        actions={
+          <>
+            {pageType ? <NewEntryDialog siteId={site.id} typeKey="page" typeLabel={singular(pageType.name)} variant="secondary" /> : null}
+            {postType ? <NewEntryDialog siteId={site.id} typeKey="post" typeLabel={singular(postType.name)} /> : null}
+          </>
+        }
+      />
 
-      <section aria-labelledby="articles-heading" className="space-y-3">
-        <h2 id="articles-heading" className="text-lg font-medium">
-          Articles
-        </h2>
-        <Card>
-          <SimpleForm action={createArticleAction} name="title" label="New article title" placeholder="My first article" submit="Create article" hidden={{ siteId }} />
-        </Card>
-        {articles.ok && articles.value.length > 0 ? (
-          <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white" data-testid="article-list">
-            {articles.value.map((a) => (
-              <li key={a.id}>
-                <Link href={`/dashboard/articles/${a.id}`} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-neutral-50">
-                  <span className="font-medium">{a.title}</span>
-                  <span className="flex items-center gap-3 text-sm text-neutral-500">
-                    <Badge tone={a.status === "published" ? "green" : "amber"}>{a.status === "published" ? "Published" : "Draft"}</Badge>
-                    <time dateTime={a.updatedAt}>{new Date(a.updatedAt).toLocaleDateString("en", { dateStyle: "medium" })}</time>
-                  </span>
+      <section aria-label="Site totals">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+          {stats.map((s) => (
+            <div key={s.label} className="relative rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/60">
+              <dt className="text-sm text-muted-fg">
+                <Link href={s.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {s.label}
                 </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-neutral-500">No articles yet.</p>
-        )}
+              </dt>
+              <dd className="mt-2 text-2xl font-semibold tabular-nums text-fg">{s.value.toLocaleString("en")}</dd>
+              {s.extra ? <dd className="mt-1 text-xs text-warning">{s.extra}</dd> : null}
+            </div>
+          ))}
+        </dl>
       </section>
 
-      <section aria-labelledby="media-heading" className="space-y-3">
-        <h2 id="media-heading" className="text-lg font-medium">
-          Media library
-        </h2>
-        <SiteMediaUploader siteId={siteId} />
-        {media.ok && media.value.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" data-testid="media-grid">
-            {media.value.map((m) => (
-              <li key={m.id} className="overflow-hidden rounded-lg border border-neutral-200 bg-white" data-status={m.status}>
-                {m.status === "READY" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/api/media/${m.id}/thumbnail`} alt={m.filename} className="aspect-square w-full object-cover" loading="lazy" />
-                ) : (
-                  <div className="flex aspect-square items-center justify-center p-2 text-center">
-                    <Badge tone={m.status === "PROCESSING" ? "blue" : "red"}>{m.status.toLowerCase()}</Badge>
-                  </div>
-                )}
-                <div className="truncate px-2 py-1 text-xs" title={m.rejectionReason ?? m.filename}>
-                  {m.filename}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-neutral-500">No media yet.</p>
-        )}
-      </section>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle as="h2" className="text-base">
+              Recent entries
+            </CardTitle>
+            <Link href={`${base}/content`} className={buttonVariants("ghost", "sm")}>
+              View all
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {recent.ok && recent.value.items.length > 0 ? (
+              <Table scrollLabel="Recent entries" data-testid="article-list">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Updated</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recent.value.items.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell className="max-w-72">
+                        <Link href={`/dashboard/entries/${e.id}`} className="block truncate font-medium text-fg hover:text-primary hover:underline">
+                          {e.title || "Untitled"}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-muted-fg">{singular(e.typeName)}</TableCell>
+                      <TableCell>
+                        <EntryStatusBadges status={e.status} reviewStatus={e.reviewStatus} scheduledFor={e.scheduledFor} hasUnpublishedChanges={e.hasUnpublishedChanges} />
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-fg">
+                        <time dateTime={e.updatedAt}>{timeAgo(e.updatedAt, now)}</time>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState icon={<FileText />} headingLevel={3} title="No content yet" description="Write your first post with the form on this page, or create a page." />
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid content-start gap-6">
+          {postType ? (
+            <Card>
+              <CardHeader>
+                <CardTitle as="h2" className="text-base">
+                  Quick draft
+                </CardTitle>
+                <CardDescription>Start a {singular(postType.name).toLowerCase()} and continue in the editor.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CreateEntryForm siteId={site.id} typeKey="post" label="New article title" submit="Create article" placeholder="My first article" />
+              </CardContent>
+            </Card>
+          ) : null}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <div className="grid gap-1.5">
+                <CardTitle as="h2" className="text-base">
+                  Upload media
+                </CardTitle>
+                <CardDescription>Images are scanned and processed before they can be used.</CardDescription>
+              </div>
+              <Link href={`${base}/media`} className={buttonVariants("ghost", "sm")}>
+                Library
+              </Link>
+            </CardHeader>
+            <CardContent>
+              <SiteMediaUploader siteId={site.id} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

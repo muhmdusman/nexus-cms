@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p .",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test": "node --test \"src/**/*.test.ts\" \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@next/env": "^16.4.6",

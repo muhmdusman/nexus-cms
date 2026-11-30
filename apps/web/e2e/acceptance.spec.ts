@@ -80,7 +80,7 @@ test("a user can sign up, create a website, write an article with an image, set 
   await test.step("article", async () => {
     await page.getByLabel("New article title").fill(articleTitle);
     await page.getByRole("button", { name: "Create article" }).click();
-    await page.waitForURL("**/dashboard/articles/*");
+    await page.waitForURL("**/dashboard/entries/*");
     await expect(page.getByTestId("title-input")).toHaveValue(articleTitle);
   });
   const editorUrl = page.url();
@@ -116,6 +116,7 @@ test("a user can sign up, create a website, write an article with an image, set 
   });
 
   await test.step("SEO metadata", async () => {
+    await page.getByTestId("tab-seo").click();
     await page.getByTestId("seo-title").fill(seoTitle);
     await page.getByTestId("seo-description").fill(seoDescription);
     await page.waitForTimeout(1600);
@@ -126,8 +127,10 @@ test("a user can sign up, create a website, write an article with an image, set 
   await test.step("reload: nothing was lost", async () => {
     await page.reload();
     await expect(page.getByTestId("title-input")).toHaveValue(articleTitle);
-    await expect(page.getByTestId("seo-title")).toHaveValue(seoTitle);
     await expect(page.getByTestId("editor-body")).toContainText("written in the editor");
+    await page.getByTestId("tab-seo").click();
+    await expect(page.getByTestId("seo-title")).toHaveValue(seoTitle);
+    await page.getByTestId("tab-document").click();
     await expect(page.getByTestId("featured-preview")).toBeVisible();
     await expect(page.getByTestId("editor-body").locator("img[data-asset-id]")).toBeVisible();
   });
@@ -204,13 +207,13 @@ test("a user can sign up, create a website, write an article with an image, set 
     await signUp(other, `e2e-other-${unique}@example.com`);
     const r = await other.goto(editorUrl);
     expect(r?.status()).toBe(404);
-    const preview = await other.goto(editorUrl.replace("/dashboard/articles/", "/preview/"));
+    const preview = await other.goto(editorUrl.replace("/dashboard/entries/", "/preview/"));
     expect(preview?.status()).toBe(404);
     await other.context().close();
   });
 
   await test.step("a disguised file is rejected by the pipeline", async () => {
-    await page.goto(editorUrl.replace(/\/articles\/.*/, "")); // dashboard
+    await page.goto("/dashboard");
     await page.getByRole("link", { name: /E2E Blog/ }).click();
     await page.getByTestId("media-file-input").setInputFiles({ name: "innocent.png", mimeType: "image/png", buffer: Buffer.from("<html><script>alert('xss')</script></html>") });
     await expect(page.getByTestId("upload-list")).toContainText(/rejected/i, { timeout: 60_000 });
