@@ -14,17 +14,7 @@ export interface ButtonProps extends ComponentProps<"button"> {
   loading?: boolean;
 }
 
-export function Button({
-  variant = "primary",
-  size = "md",
-  asChild = false,
-  loading = false,
-  className,
-  disabled,
-  children,
-  type,
-  ...props
-}: ButtonProps) {
+export function Button({ variant = "primary", size = "md", asChild = false, loading = false, className, disabled, children, type, ...props }: ButtonProps) {
   const classes = buttonVariants(variant, size, className);
   if (asChild) {
     return (
@@ -39,13 +29,7 @@ export function Button({
     );
   }
   return (
-    <button
-      type={type ?? "button"}
-      className={classes}
-      disabled={disabled === true || loading}
-      aria-busy={loading || undefined}
-      {...props}
-    >
+    <button type={type ?? "button"} className={classes} disabled={disabled === true || loading} aria-busy={loading || undefined} {...props}>
       {loading ? <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : null}
       {children}
     </button>

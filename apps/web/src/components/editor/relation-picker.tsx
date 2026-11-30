@@ -78,7 +78,12 @@ export function RelationPicker({
                 {v.title}
                 {v.status !== "published" ? <span className="text-xs opacity-70">({v.status})</span> : null}
                 {!disabled ? (
-                  <button type="button" aria-label={`Remove ${v.title}`} className="rounded-sm p-0.5 hover:bg-muted" onClick={() => onChange(value.filter((x) => x.id !== v.id))}>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${v.title}`}
+                    className="rounded-sm p-0.5 hover:bg-muted"
+                    onClick={() => onChange(value.filter((x) => x.id !== v.id))}
+                  >
                     <X className="size-3" aria-hidden />
                   </button>
                 ) : null}
@@ -122,7 +127,12 @@ export function RelationPicker({
             }}
           />
           {open ? (
-            <ul id={listId} role="listbox" aria-label={`${label} results`} className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border border-border bg-surface p-1 shadow-md">
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={`${label} results`}
+              className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border border-border bg-surface p-1 shadow-md"
+            >
               {loading && results === null ? (
                 <li className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-fg">
                   <Spinner size="sm" label="Searching" /> Searching…

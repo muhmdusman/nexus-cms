@@ -63,13 +63,16 @@ test("upload, find, describe and delete media", async ({ page }) => {
   await test.step("upload an image, a PDF and a video; each becomes ready", async () => {
     await page.goto(library);
     await expect(page.getByText("No media yet")).toBeVisible();
-    const png = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#3a7d44" } }).png().toBuffer();
+    const png = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#3a7d44" } })
+      .png()
+      .toBuffer();
     await upload(page, `meadow-${unique}.png`, "image/png", png);
     await upload(page, `brochure-${unique}.pdf`, "application/pdf", pdf());
     if (video) await upload(page, `clip-${unique}.mp4`, "video/mp4", video);
     await page.reload();
     await expect(page.getByTestId("media-item")).toHaveCount(video ? 3 : 2);
-    for (const name of [`meadow-${unique}.png`, `brochure-${unique}.pdf`, ...(video ? [`clip-${unique}.mp4`] : [])]) await expect(item(page, name)).toHaveAttribute("data-status", "READY");
+    for (const name of [`meadow-${unique}.png`, `brochure-${unique}.pdf`, ...(video ? [`clip-${unique}.mp4`] : [])])
+      await expect(item(page, name)).toHaveAttribute("data-status", "READY");
   });
   if (!video) test.info().annotations.push({ type: "skip", description: "ffmpeg is not installed: the video upload part was skipped" });
 
@@ -145,7 +148,10 @@ test("upload, find, describe and delete media", async ({ page }) => {
     await createEntry(page, site.siteId, "post", `Meadow post ${unique}`);
     await page.getByTestId("tab-document").click();
     await page.getByTestId("document-panel").getByRole("button", { name: "Choose from library" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: new RegExp(`Green meadow ${unique}`) }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: new RegExp(`Green meadow ${unique}`) })
+      .click();
     await expect(page.getByTestId("featured-preview")).toBeVisible();
     await waitUntilSaved(page);
     await publish(page);

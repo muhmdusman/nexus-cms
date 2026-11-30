@@ -86,7 +86,14 @@ export const pricing: BlockDefinition<PricingData> = {
       <section className={s.section}>
         <div className={cn(s.container, "grid gap-10")}>
           {data.heading ? <h2 className={cn(s.heading, "text-center")}>{data.heading}</h2> : null}
-          <ul className={cn("grid gap-6", data.plans.length > 1 ? "md:grid-cols-2" : "", data.plans.length > 2 ? "lg:grid-cols-3" : "", data.plans.length > 3 ? "xl:grid-cols-4" : "")}>
+          <ul
+            className={cn(
+              "grid gap-6",
+              data.plans.length > 1 ? "md:grid-cols-2" : "",
+              data.plans.length > 2 ? "lg:grid-cols-3" : "",
+              data.plans.length > 3 ? "xl:grid-cols-4" : "",
+            )}
+          >
             {data.plans.map((plan, i) => {
               const lines = featureLines(plan.features);
               return (
@@ -126,10 +133,7 @@ export const pricing: BlockDefinition<PricingData> = {
                     <div className="flex-1" />
                   )}
                   {plan.ctaLabel && plan.ctaUrl ? (
-                    <a
-                      href={linkHref(ctx, plan.ctaUrl)}
-                      className={cn(plan.highlighted ? s.buttonPrimary : s.buttonSecondary, s.focus, "w-full")}
-                    >
+                    <a href={linkHref(ctx, plan.ctaUrl)} className={cn(plan.highlighted ? s.buttonPrimary : s.buttonSecondary, s.focus, "w-full")}>
                       {plan.ctaLabel}
                       <span className="sr-only">: {plan.name}</span>
                     </a>

@@ -9,12 +9,7 @@ export function Input({ className, type = "text", ...props }: InputProps) {
   return (
     <input
       type={type}
-      className={cn(
-        controlClasses.input,
-        focusRing,
-        "file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium",
-        className,
-      )}
+      className={cn(controlClasses.input, focusRing, "file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium", className)}
       {...props}
     />
   );
@@ -23,13 +18,7 @@ export function Input({ className, type = "text", ...props }: InputProps) {
 export type TextareaProps = ComponentProps<"textarea">;
 
 export function Textarea({ className, rows = 4, ...props }: TextareaProps) {
-  return (
-    <textarea
-      rows={rows}
-      className={cn(controlClasses.input, focusRing, "h-auto min-h-20", className)}
-      {...props}
-    />
-  );
+  return <textarea rows={rows} className={cn(controlClasses.input, focusRing, "h-auto min-h-20", className)} {...props} />;
 }
 
 export interface SelectOption {
@@ -58,10 +47,7 @@ export function Select({ className, options, placeholder, children, ...props }: 
         ))}
         {children}
       </select>
-      <ChevronDown
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-fg"
-      />
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-fg" />
     </div>
   );
 }

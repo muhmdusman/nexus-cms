@@ -73,7 +73,9 @@ export function BlockEditor({ siteId, siteName, blockType, id, name: initialName
           </Alert>
         ) : null}
         {!canEdit ? <Alert tone="info">You can view this block but not change it.</Alert> : null}
-        {id && usageCount > 0 ? <Alert tone="info">{`Used by ${usageCount} ${usageCount === 1 ? "entry" : "entries"}. Changes appear everywhere it is used.`}</Alert> : null}
+        {id && usageCount > 0 ? (
+          <Alert tone="info">{`Used by ${usageCount} ${usageCount === 1 ? "entry" : "entries"}. Changes appear everywhere it is used.`}</Alert>
+        ) : null}
         <Card>
           <CardContent className="grid gap-5 pt-6">
             <Field label="Name" required hint="Shown to editors when they insert the block">
@@ -115,7 +117,10 @@ export function BlockEditor({ siteId, siteName, blockType, id, name: initialName
             </Alert>
           ) : preview ? (
             // The public site's theme variables are not set here, so blocks use their light fallback colors.
-            <div className="nx-block-preview overflow-hidden rounded-md border border-border bg-[var(--site-bg,#ffffff)] text-[var(--site-fg,#111827)]" data-testid="block-preview">
+            <div
+              className="nx-block-preview overflow-hidden rounded-md border border-border bg-[var(--site-bg,#ffffff)] text-[var(--site-fg,#111827)]"
+              data-testid="block-preview"
+            >
               {preview}
             </div>
           ) : (

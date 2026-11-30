@@ -34,10 +34,9 @@ export class PostgresJobQueue implements JobQueue {
         );
         const row = inserted.rows[0];
         if (row) return { id: row.id, deduplicated: false };
-        const existing = await tx.query<{ id: string }>(
-          `select id from public.background_jobs where idempotency_key = $1 and status <> 'dead' limit 1`,
-          [request.idempotencyKey],
-        );
+        const existing = await tx.query<{ id: string }>(`select id from public.background_jobs where idempotency_key = $1 and status <> 'dead' limit 1`, [
+          request.idempotencyKey,
+        ]);
         const dup = existing.rows[0];
         if (dup) return { id: dup.id, deduplicated: true };
         // The conflicting job died between the two statements; try inserting again.
@@ -78,7 +77,11 @@ export class PostgresJobQueue implements JobQueue {
   async extendLease(jobId: string, leaseMs: number): Promise<boolean> {
     const now = this.#now();
     const r = await this.#db.asService((tx) =>
-      tx.query(`update public.background_jobs set lease_until = $3 where id = $1 and status = 'running' and lease_until > $2`, [jobId, now, new Date(now.getTime() + leaseMs)]),
+      tx.query(`update public.background_jobs set lease_until = $3 where id = $1 and status = 'running' and lease_until > $2`, [
+        jobId,
+        now,
+        new Date(now.getTime() + leaseMs),
+      ]),
     );
     return r.rowCount === 1;
   }

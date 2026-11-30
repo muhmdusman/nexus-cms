@@ -18,7 +18,6 @@ export interface RobotsOptions {
   noindexSite?: boolean;
 }
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
 
 /** A rule path: starts with "/" or "*", no whitespace or control characters. */
@@ -42,7 +41,13 @@ export function buildRobotsTxt(options: RobotsOptions): string {
 }
 
 const DIRECTIVE = /^(user-agent|allow|disallow|crawl-delay|sitemap)[ \t]*:[ \t]*(.*)$/i;
-const CANONICAL: Record<string, string> = { "user-agent": "User-agent", allow: "Allow", disallow: "Disallow", "crawl-delay": "Crawl-delay", sitemap: "Sitemap" };
+const CANONICAL: Record<string, string> = {
+  "user-agent": "User-agent",
+  allow: "Allow",
+  disallow: "Disallow",
+  "crawl-delay": "Crawl-delay",
+  sitemap: "Sitemap",
+};
 
 function sanitizeLine(raw: string): string | null {
   const line = raw.replace(CONTROL, "").trim();

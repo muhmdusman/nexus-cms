@@ -31,8 +31,14 @@ if (!url) {
       const key = `processed/${orgId}/${siteId}/${id}/small/image.webp`;
       await processed.put(key, new Uint8Array([1, 2, 3]), { contentType: "image/webp" });
       await db.asService(async (tx) => {
-        await tx.query(`insert into public.media_assets (id, site_id, organization_id, kind, status, filename, size_bytes) values ($1, $2, $3, $4::public.media_kind, 'READY', $5, 3)`, [id, siteId, orgId, kind, filename]);
-        await tx.query(`insert into public.media_variants (asset_id, site_id, organization_id, variant, format, size_bytes, storage_key) values ($1, $2, $3, 'small', 'webp', 3, $4)`, [id, siteId, orgId, key]);
+        await tx.query(
+          `insert into public.media_assets (id, site_id, organization_id, kind, status, filename, size_bytes) values ($1, $2, $3, $4::public.media_kind, 'READY', $5, 3)`,
+          [id, siteId, orgId, kind, filename],
+        );
+        await tx.query(
+          `insert into public.media_variants (asset_id, site_id, organization_id, variant, format, size_bytes, storage_key) values ($1, $2, $3, 'small', 'webp', 3, $4)`,
+          [id, siteId, orgId, key],
+        );
       });
       return { id, key };
     }
@@ -42,11 +48,20 @@ if (!url) {
       processed = new LocalFsStorage({ rootDir: dirs[0]!, publicBaseUrl: "http://x", signingSecret: "l".repeat(40) });
       quarantine = new LocalFsStorage({ rootDir: dirs[1]!, publicBaseUrl: "http://x", signingSecret: "l".repeat(40) });
       await db.asService(async (tx) => {
-        for (const [k, id] of Object.entries(u)) await tx.query(`insert into public.users (id, email) values ($1, $2)`, [id, `${k}-${id.slice(0, 6)}@example.com`]);
+        for (const [k, id] of Object.entries(u))
+          await tx.query(`insert into public.users (id, email) values ($1, $2)`, [id, `${k}-${id.slice(0, 6)}@example.com`]);
       });
-      orgId = await db.asUser(u.admin, async (tx) => (await tx.query<{ id: string }>(`select public.create_organization('Lib Org', $1) as id`, [`lib-${u.admin.slice(0, 8)}`])).rows[0]!.id);
-      siteId = await db.asUser(u.admin, async (tx) => (await tx.query<{ id: string }>(`select public.create_site($1, 'Lib', 'lib') as id`, [orgId])).rows[0]!.id);
-      await db.asService((tx) => tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, 'VIEWER')`, [orgId, u.viewer]));
+      orgId = await db.asUser(
+        u.admin,
+        async (tx) => (await tx.query<{ id: string }>(`select public.create_organization('Lib Org', $1) as id`, [`lib-${u.admin.slice(0, 8)}`])).rows[0]!.id,
+      );
+      siteId = await db.asUser(
+        u.admin,
+        async (tx) => (await tx.query<{ id: string }>(`select public.create_site($1, 'Lib', 'lib') as id`, [orgId])).rows[0]!.id,
+      );
+      await db.asService((tx) =>
+        tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, 'VIEWER')`, [orgId, u.viewer]),
+      );
     });
     after(async () => {
       await db.asService(async (tx) => {
@@ -80,7 +95,10 @@ if (!url) {
       assert.ok(d2.ok && d2.value.title === "Edited" && d2.value.altText === "A description" && !d2.value.canManage);
       assert.ok(!(await updateMedia(db, u.viewer, { assetId: a.id, title: "Nope" })).ok);
       assert.ok(!(await getMediaDetail(db, u.outsider, a.id)).ok);
-      await assert.rejects(db.asUser(u.admin, (tx) => tx.query(`update public.media_assets set status = 'PROCESSING' where id = $1`, [a.id])), /permission denied/);
+      await assert.rejects(
+        db.asUser(u.admin, (tx) => tx.query(`update public.media_assets set status = 'PROCESSING' where id = $1`, [a.id])),
+        /permission denied/,
+      );
     });
 
     it("deletion removes rows and files; refused while used by published content; refused for viewers", async () => {
@@ -94,13 +112,10 @@ if (!url) {
       const used = await asset("used.png");
       await db.asUser(u.admin, async (tx) => {
         const t = await tx.query<{ id: string }>(`select id from public.content_types where site_id = $1 and key = 'post'`, [siteId]);
-        const e = await tx.query<{ id: string }>(`insert into public.content_entries (site_id, organization_id, content_type_id, slug, title, created_by, featured_media_id) values ($1, $2, $3, 'with-image', 'With image', $4, $5) returning id`, [
-          siteId,
-          orgId,
-          t.rows[0]!.id,
-          u.admin,
-          used.id,
-        ]);
+        const e = await tx.query<{ id: string }>(
+          `insert into public.content_entries (site_id, organization_id, content_type_id, slug, title, created_by, featured_media_id) values ($1, $2, $3, 'with-image', 'With image', $4, $5) returning id`,
+          [siteId, orgId, t.rows[0]!.id, u.admin, used.id],
+        );
         await tx.query(`select public.publish_entry($1)`, [e.rows[0]!.id]);
       });
       const blocked = await deleteMedia({ db, processed, quarantine }, u.admin, used.id);

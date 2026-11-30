@@ -8,7 +8,21 @@ import { changeRoleAction, removeMemberAction, revokeInvitationAction, setSiteRo
 const roleLabel = (role: string) => role.charAt(0) + role.slice(1).toLowerCase().replace(/_/g, " ");
 
 /** Role select + Save and Remove for one organization member. Keeps the e2e labels ("Role for …", "Save", "Remove …"). */
-export function MemberRowActions({ organizationId, memberId, email, role, roles, isSelf }: { organizationId: string; memberId: string; email: string; role: string; roles: readonly string[]; isSelf: boolean }) {
+export function MemberRowActions({
+  organizationId,
+  memberId,
+  email,
+  role,
+  roles,
+  isSelf,
+}: {
+  organizationId: string;
+  memberId: string;
+  email: string;
+  role: string;
+  roles: readonly string[];
+  isSelf: boolean;
+}) {
   const router = useRouter();
   const [value, setValue] = useState(role);
   const [saving, startSave] = useTransition();
@@ -30,7 +44,14 @@ export function MemberRowActions({ organizationId, memberId, email, role, roles,
           })
         }
       >
-        <Select name="role" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Role for ${email}`} className="w-48" options={roles.map((r) => ({ value: r, label: roleLabel(r) }))} />
+        <Select
+          name="role"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label={`Role for ${email}`}
+          className="w-48"
+          options={roles.map((r) => ({ value: r, label: roleLabel(r) }))}
+        />
         <Button type="submit" variant="secondary" size="sm" loading={saving} disabled={value === role}>
           Save
         </Button>
@@ -80,7 +101,21 @@ export function RevokeInvitationButton({ organizationId, invitationId, email }: 
 export const NO_SITE_ROLE = "";
 
 /** Site-role select for one member; saves on change. "No extra role" removes the site grant. */
-export function SiteRoleSelect({ siteId, memberId, email, role, roles, disabled }: { siteId: string; memberId: string; email: string; role: string | null; roles: readonly string[]; disabled: boolean }) {
+export function SiteRoleSelect({
+  siteId,
+  memberId,
+  email,
+  role,
+  roles,
+  disabled,
+}: {
+  siteId: string;
+  memberId: string;
+  email: string;
+  role: string | null;
+  roles: readonly string[];
+  disabled: boolean;
+}) {
   const router = useRouter();
   const [value, setValue] = useState(role ?? NO_SITE_ROLE);
   const [pending, start] = useTransition();
@@ -98,7 +133,11 @@ export function SiteRoleSelect({ siteId, memberId, email, role, roles, disabled 
           setValue(next);
           start(async () => {
             const r = await setSiteRoleAction({ siteId, memberId, role: next === NO_SITE_ROLE ? null : next });
-            if (r.ok) toast({ title: r.value.role ? `${email}: ${roleLabel(r.value.role).toLowerCase()} on this site` : `${email}: site role removed`, tone: "success" });
+            if (r.ok)
+              toast({
+                title: r.value.role ? `${email}: ${roleLabel(r.value.role).toLowerCase()} on this site` : `${email}: site role removed`,
+                tone: "success",
+              });
             else {
               setValue(previous);
               toast({ title: "Site role not changed", description: r.message, tone: "danger" });

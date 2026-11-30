@@ -23,7 +23,12 @@ export async function entryMetadata(ctx: SiteContext, entry: PublishedEntry, opt
   const title = explicit ? `${explicit}${pageSuffix(opts.page)}` : applyTitleTemplate(s.seo.titleTemplate, `${entry.title}${pageSuffix(opts.page)}`);
   const m = buildPageMetadata({
     title,
-    metaDescription: entry.seo.meta_description || entry.summary || (typeof entry.fields.description === "string" ? entry.fields.description : null) || s.seo.defaultDescription || s.description,
+    metaDescription:
+      entry.seo.meta_description ||
+      entry.summary ||
+      (typeof entry.fields.description === "string" ? entry.fields.description : null) ||
+      s.seo.defaultDescription ||
+      s.description,
     // A canonical override only applies to the first page of a listing; later pages are their own canonical.
     canonicalUrl: opts.page > 1 ? null : entry.seo.canonical_url,
     pageUrl,

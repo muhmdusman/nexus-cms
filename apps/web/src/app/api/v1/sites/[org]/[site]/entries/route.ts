@@ -14,7 +14,10 @@ const filtersSchema = z
   .object({
     type: z.string().regex(KEY, "type must be a content type key").optional(),
     relation: z.string().regex(KEY, "relation must be a field key").optional(),
-    target: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "target must be an entry id").optional(),
+    target: z
+      .string()
+      .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "target must be an entry id")
+      .optional(),
   })
   .refine((v) => (v.relation === undefined) === (v.target === undefined), { message: "relation and target must be given together", path: ["target"] });
 
@@ -26,7 +29,15 @@ export function GET(request: Request, ctx: Ctx): Promise<Response> {
     const page = parsePagination(q);
     const f = parseWith(filtersSchema, { type: q.type, relation: q.relation, target: q.target }, "Invalid filter");
     await requirePublicSite(org, site);
-    const r = await listPublished(container().db, { orgSlug: org, siteSlug: site, type: f.type ?? null, relation: f.relation ?? null, target: f.target ?? null, limit: page.limit, offset: page.offset });
+    const r = await listPublished(container().db, {
+      orgSlug: org,
+      siteSlug: site,
+      type: f.type ?? null,
+      relation: f.relation ?? null,
+      target: f.target ?? null,
+      limit: page.limit,
+      offset: page.offset,
+    });
     return json("public", { items: r.items.map((e) => serializeListEntry(org, site, e)), pagination: paginationMeta(page, r.total) });
   });
 }

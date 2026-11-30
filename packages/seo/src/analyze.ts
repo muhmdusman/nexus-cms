@@ -143,7 +143,11 @@ function readability(text: string): SeoAnalysis["readability"] {
 // ---------------------------------------------------------------------------------------------------------------
 // Links
 
-const normalizeHost = (h: string): string => h.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+const normalizeHost = (h: string): string =>
+  h
+    .toLowerCase()
+    .replace(/^www\./, "")
+    .replace(/\.$/, "");
 
 function hostOf(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -183,7 +187,9 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
   const isListing = LISTING_TYPES.has(type);
   const title = (input.seoTitle?.trim() || input.title?.trim() || "").replace(/\s+/g, " ");
   const description = (input.metaDescription?.trim() ?? "").replace(/\s+/g, " ");
-  const slug = safeDecode(input.slug ?? "").trim().replace(/^\/+|\/+$/g, "");
+  const slug = safeDecode(input.slug ?? "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "");
   const keyword = tokenize(input.focusKeyword ?? "");
   const keywordLabel = (input.focusKeyword ?? "").trim();
   const keywordCore = keyword.filter((w) => !STOP_WORDS.has(w));
@@ -196,7 +202,12 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
 
   // Indexing
   if (input.robotsIndex === false) {
-    add("noindex", "problem", "This page is set to noindex, so search engines will not show it in search results.", "Turn on indexing in the SEO settings if this page should appear in search results.");
+    add(
+      "noindex",
+      "problem",
+      "This page is set to noindex, so search engines will not show it in search results.",
+      "Turn on indexing in the SEO settings if this page should appear in search results.",
+    );
   }
 
   // Title
@@ -204,18 +215,47 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
     add("title-missing", "problem", "The page has no title.", "Add a title that describes the page in 30 to 60 characters.");
   } else {
     const len = charLength(title);
-    if (len > TITLE_MAX) add("title-length", "improvement", `The SEO title is ${len} characters. Titles longer than ${TITLE_MAX} characters may be truncated in search results.`, `Shorten the SEO title by ${len - TITLE_MAX} characters, keeping the most important words first.`);
-    else if (len < TITLE_MIN) add("title-length", "improvement", `The SEO title is ${plural(len, "character")}, which is short.`, `Add ${TITLE_MIN - len} or more characters so the title describes the page in ${TITLE_MIN} to ${TITLE_MAX} characters.`);
+    if (len > TITLE_MAX)
+      add(
+        "title-length",
+        "improvement",
+        `The SEO title is ${len} characters. Titles longer than ${TITLE_MAX} characters may be truncated in search results.`,
+        `Shorten the SEO title by ${len - TITLE_MAX} characters, keeping the most important words first.`,
+      );
+    else if (len < TITLE_MIN)
+      add(
+        "title-length",
+        "improvement",
+        `The SEO title is ${plural(len, "character")}, which is short.`,
+        `Add ${TITLE_MIN - len} or more characters so the title describes the page in ${TITLE_MIN} to ${TITLE_MAX} characters.`,
+      );
     else add("title-length", "good", `The SEO title is ${len} characters, within the ${TITLE_MIN}-${TITLE_MAX} range.`);
   }
 
   // Description
   if (description === "") {
-    add("description-missing", "improvement", "There is no meta description. Search engines will build a snippet from the page text instead.", `Write a meta description of ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters that summarises the page.`);
+    add(
+      "description-missing",
+      "improvement",
+      "There is no meta description. Search engines will build a snippet from the page text instead.",
+      `Write a meta description of ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters that summarises the page.`,
+    );
   } else {
     const len = charLength(description);
-    if (len > DESCRIPTION_MAX) add("description-length", "improvement", `The meta description is ${len} characters. Descriptions longer than ${DESCRIPTION_MAX} characters may be truncated.`, `Shorten it by ${len - DESCRIPTION_MAX} characters.`);
-    else if (len < DESCRIPTION_MIN) add("description-length", "improvement", `The meta description is ${plural(len, "character")}, which is short.`, `Expand it to at least ${DESCRIPTION_MIN} characters.`);
+    if (len > DESCRIPTION_MAX)
+      add(
+        "description-length",
+        "improvement",
+        `The meta description is ${len} characters. Descriptions longer than ${DESCRIPTION_MAX} characters may be truncated.`,
+        `Shorten it by ${len - DESCRIPTION_MAX} characters.`,
+      );
+    else if (len < DESCRIPTION_MIN)
+      add(
+        "description-length",
+        "improvement",
+        `The meta description is ${plural(len, "character")}, which is short.`,
+        `Expand it to at least ${DESCRIPTION_MIN} characters.`,
+      );
     else add("description-length", "good", `The meta description is ${len} characters, within the ${DESCRIPTION_MIN}-${DESCRIPTION_MAX} range.`);
   }
 
@@ -235,14 +275,26 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
       else if (folded.length > 0 && folded.every((w) => STOP_WORDS.has(w))) issues.push("it contains only stop words such as 'the' or 'and'");
       if (keywordSlugWords.length && !keywordSlugWords.every((w) => folded.includes(w))) issues.push(`it does not contain the focus keyword "${keywordLabel}"`);
     }
-    if (issues.length) add("slug-quality", severity, `The URL slug could be clearer: ${issues.join("; ")}.`, "Use a short, descriptive slug of a few lowercase words separated by hyphens. Add a redirect from the old URL if the page is already published.");
+    if (issues.length)
+      add(
+        "slug-quality",
+        severity,
+        `The URL slug could be clearer: ${issues.join("; ")}.`,
+        "Use a short, descriptive slug of a few lowercase words separated by hyphens. Add a redirect from the old URL if the page is already published.",
+      );
     else add("slug-quality", "good", "The URL slug is short and descriptive.");
   }
 
   // Headings
   {
     const h1 = headings.filter((h) => h.level === 1).length;
-    if (h1 > 0) add("headings-h1", "problem", `The content contains ${plural(h1, "H1 heading")}. The page title is already the H1.`, "Change the H1 headings in the content to H2.");
+    if (h1 > 0)
+      add(
+        "headings-h1",
+        "problem",
+        `The content contains ${plural(h1, "H1 heading")}. The page title is already the H1.`,
+        "Change the H1 headings in the content to H2.",
+      );
     else if (headings.length) add("headings-h1", "good", "The content has no extra H1 heading.");
 
     if (headings.length) {
@@ -252,12 +304,24 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
         if (h.level > prev + 1) skips.push(`H${prev} → H${h.level} at "${h.text.trim().slice(0, 40)}"`);
         prev = h.level;
       }
-      if (skips.length) add("headings-order", "improvement", `Heading levels are skipped ${plural(skips.length, "time")}: ${skips.slice(0, 3).join(", ")}${skips.length > 3 ? ", …" : ""}.`, "Use heading levels in order (H2, then H3 inside it) without skipping a level.");
+      if (skips.length)
+        add(
+          "headings-order",
+          "improvement",
+          `Heading levels are skipped ${plural(skips.length, "time")}: ${skips.slice(0, 3).join(", ")}${skips.length > 3 ? ", …" : ""}.`,
+          "Use heading levels in order (H2, then H3 inside it) without skipping a level.",
+        );
       else add("headings-order", "good", "Heading levels are used in order.");
     }
 
     if (wordCount > 300) {
-      if (headings.length === 0) add("headings-none", "improvement", `The content has ${wordCount} words and no subheadings.`, "Break the text into sections with H2 subheadings so readers can scan it.");
+      if (headings.length === 0)
+        add(
+          "headings-none",
+          "improvement",
+          `The content has ${wordCount} words and no subheadings.`,
+          "Break the text into sections with H2 subheadings so readers can scan it.",
+        );
       else add("headings-none", "good", `The content uses ${plural(headings.length, "subheading")}.`);
     }
   }
@@ -265,7 +329,13 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
   // Images
   if (images.length) {
     const missing = images.filter((i) => !i.alt?.trim()).length;
-    if (missing) add("images-alt", "improvement", `${missing} of ${plural(images.length, "image")} ${missing === 1 ? "has" : "have"} no alt text.`, "Describe each informative image in its alt text. Purely decorative images can keep empty alt text.");
+    if (missing)
+      add(
+        "images-alt",
+        "improvement",
+        `${missing} of ${plural(images.length, "image")} ${missing === 1 ? "has" : "have"} no alt text.`,
+        "Describe each informative image in its alt text. Purely decorative images can keep empty alt text.",
+      );
     else add("images-alt", "good", images.length === 1 ? "The image has alt text." : `All ${images.length} images have alt text.`);
   } else if (type === "post" && wordCount > 600) {
     add("images-none", "improvement", `The post has ${wordCount} words and no images.`, "Consider adding a relevant image, chart or screenshot with alt text.");
@@ -281,24 +351,47 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
       if (kind === "internal") internal++;
       else if (kind === "external") external++;
     }
-    if (internal === 0) add("links-internal", "improvement", "The content has no links to other pages on this site.", "Link to one or more related pages on your site.");
+    if (internal === 0)
+      add("links-internal", "improvement", "The content has no links to other pages on this site.", "Link to one or more related pages on your site.");
     else add("links-internal", "good", `The content has ${plural(internal, "internal link")}.`);
-    if (external === 0) add("links-external", "improvement", "The content has no links to other websites.", "Where it helps readers, link to a relevant source on another site.");
+    if (external === 0)
+      add("links-external", "improvement", "The content has no links to other websites.", "Where it helps readers, link to a relevant source on another site.");
     else add("links-external", "good", `The content has ${plural(external, "external link")}.`);
   }
   if (links.length) {
     const vague = links.filter((l) => {
-      const t = (l.text ?? "").trim().toLowerCase().replace(/[.!:]+$/, "");
+      const t = (l.text ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/[.!:]+$/, "");
       return t === "" || VAGUE_LINK_TEXT.has(t);
     }).length;
-    if (vague) add("links-empty-text", "improvement", `${vague} of ${plural(links.length, "link")} ${vague === 1 ? "has" : "have"} empty or vague text such as "click here".`, "Use link text that says where the link goes, for example \"pricing plans\" instead of \"click here\".");
+    if (vague)
+      add(
+        "links-empty-text",
+        "improvement",
+        `${vague} of ${plural(links.length, "link")} ${vague === 1 ? "has" : "have"} empty or vague text such as "click here".`,
+        'Use link text that says where the link goes, for example "pricing plans" instead of "click here".',
+      );
     else add("links-empty-text", "good", "All links have descriptive text.");
   }
 
   // Content length
   if (!isListing) {
-    if (wordCount < 100) add("content-length", "problem", `The content has ${plural(wordCount, "word")}, which is very little text.`, "Expand the content to at least 300 words, or merge it into a related page.");
-    else if (wordCount < 300) add("content-length", "improvement", `The content has ${wordCount} words.`, "Consider expanding it to at least 300 words if the topic needs more explanation.");
+    if (wordCount < 100)
+      add(
+        "content-length",
+        "problem",
+        `The content has ${plural(wordCount, "word")}, which is very little text.`,
+        "Expand the content to at least 300 words, or merge it into a related page.",
+      );
+    else if (wordCount < 300)
+      add(
+        "content-length",
+        "improvement",
+        `The content has ${wordCount} words.`,
+        "Consider expanding it to at least 300 words if the topic needs more explanation.",
+      );
     else add("content-length", "good", `The content has ${wordCount} words.`);
   }
 
@@ -306,32 +399,72 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
   if (keyword.length) {
     const q = `"${keywordLabel}"`;
     const inTitle = findPhrase(tokenize(title), keyword) !== -1;
-    add("keyword-title", inTitle ? "good" : "improvement", inTitle ? `The SEO title contains the focus keyword ${q}.` : `The SEO title does not contain the focus keyword ${q}.`, inTitle ? undefined : "Use the focus keyword in the SEO title, preferably near the start.");
+    add(
+      "keyword-title",
+      inTitle ? "good" : "improvement",
+      inTitle ? `The SEO title contains the focus keyword ${q}.` : `The SEO title does not contain the focus keyword ${q}.`,
+      inTitle ? undefined : "Use the focus keyword in the SEO title, preferably near the start.",
+    );
 
     const inDesc = findPhrase(tokenize(description), keyword) !== -1;
-    add("keyword-description", inDesc ? "good" : "improvement", inDesc ? `The meta description contains the focus keyword ${q}.` : `The meta description does not contain the focus keyword ${q}.`, inDesc ? undefined : "Mention the focus keyword in the meta description.");
+    add(
+      "keyword-description",
+      inDesc ? "good" : "improvement",
+      inDesc ? `The meta description contains the focus keyword ${q}.` : `The meta description does not contain the focus keyword ${q}.`,
+      inDesc ? undefined : "Mention the focus keyword in the meta description.",
+    );
 
     const introWords = Math.max(100, Math.ceil(textWords.length * 0.1));
     const pos = findPhrase(textWords, keyword);
     const inIntro = pos !== -1 && pos < introWords;
-    add("keyword-intro", inIntro ? "good" : "improvement", inIntro ? `The focus keyword ${q} appears in the introduction.` : `The focus keyword ${q} does not appear in the first ${introWords} words.`, inIntro ? undefined : "Mention the focus keyword in the first paragraph.");
+    add(
+      "keyword-intro",
+      inIntro ? "good" : "improvement",
+      inIntro ? `The focus keyword ${q} appears in the introduction.` : `The focus keyword ${q} does not appear in the first ${introWords} words.`,
+      inIntro ? undefined : "Mention the focus keyword in the first paragraph.",
+    );
 
     const sub = headings.filter((h) => h.level >= 2);
     const inHeadings = sub.filter((h) => findPhrase(tokenize(h.text), keyword) !== -1).length;
     if (inHeadings) add("keyword-headings", "good", `The focus keyword ${q} appears in ${plural(inHeadings, "subheading")}.`);
-    else add("keyword-headings", "improvement", sub.length ? `${sub.length === 1 ? "The subheading does not contain" : `None of the ${sub.length} subheadings contain`} the focus keyword ${q}.` : `There are no subheadings containing the focus keyword ${q}.`, "Use the focus keyword or a close variant in at least one subheading.");
+    else
+      add(
+        "keyword-headings",
+        "improvement",
+        sub.length
+          ? `${sub.length === 1 ? "The subheading does not contain" : `None of the ${sub.length} subheadings contain`} the focus keyword ${q}.`
+          : `There are no subheadings containing the focus keyword ${q}.`,
+        "Use the focus keyword or a close variant in at least one subheading.",
+      );
 
     const slugWords = slug.split(/[-_\s/]+/).flatMap((w) => tokenize(w));
     const inSlug = keywordSlugWords.every((w) => slugWords.includes(w));
-    add("keyword-slug", inSlug ? "good" : "improvement", inSlug ? `The slug contains the focus keyword ${q}.` : `The slug does not contain the focus keyword ${q}.`, inSlug ? undefined : "Include the focus keyword words in the slug and add a redirect from the old URL if the page is published.");
+    add(
+      "keyword-slug",
+      inSlug ? "good" : "improvement",
+      inSlug ? `The slug contains the focus keyword ${q}.` : `The slug does not contain the focus keyword ${q}.`,
+      inSlug ? undefined : "Include the focus keyword words in the slug and add a redirect from the old URL if the page is published.",
+    );
 
     if (textWords.length) {
       // Density counts every word of each occurrence: 2 occurrences of a 2-word keyword in 400 words = 1%.
       const occurrences = countPhrase(textWords, keyword);
       const density = round(((occurrences * keyword.length) / textWords.length) * 100, 2);
       const stats = `The focus keyword ${q} appears ${plural(occurrences, "time")} in ${plural(textWords.length, "word")} (${density}% density).`;
-      if (density > KEYWORD_DENSITY_MAX) add("keyword-density", "problem", `${stats} Above ${KEYWORD_DENSITY_MAX}% reads as keyword stuffing.`, "Replace some occurrences with synonyms or pronouns and write for readers first.");
-      else if (density < KEYWORD_DENSITY_MIN) add("keyword-density", "improvement", `${stats} That is below ${KEYWORD_DENSITY_MIN}%.`, "Mention the focus keyword a few more times where it fits naturally.");
+      if (density > KEYWORD_DENSITY_MAX)
+        add(
+          "keyword-density",
+          "problem",
+          `${stats} Above ${KEYWORD_DENSITY_MAX}% reads as keyword stuffing.`,
+          "Replace some occurrences with synonyms or pronouns and write for readers first.",
+        );
+      else if (density < KEYWORD_DENSITY_MIN)
+        add(
+          "keyword-density",
+          "improvement",
+          `${stats} That is below ${KEYWORD_DENSITY_MIN}%.`,
+          "Mention the focus keyword a few more times where it fits naturally.",
+        );
       else add("keyword-density", "good", stats);
     }
   }
@@ -340,12 +473,24 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
   if (input.duplicates) {
     const t = Math.max(0, Math.floor(input.duplicates.titles));
     if (title !== "") {
-      if (t > 0) add("duplicate-title", "problem", `${plural(t, "other entry", "other entries")} on this site ${t === 1 ? "uses" : "use"} the same SEO title.`, "Give this page a unique SEO title.");
+      if (t > 0)
+        add(
+          "duplicate-title",
+          "problem",
+          `${plural(t, "other entry", "other entries")} on this site ${t === 1 ? "uses" : "use"} the same SEO title.`,
+          "Give this page a unique SEO title.",
+        );
       else add("duplicate-title", "good", "The SEO title is unique on this site.");
     }
     const d = Math.max(0, Math.floor(input.duplicates.descriptions));
     if (description !== "") {
-      if (d > 0) add("duplicate-description", "problem", `${plural(d, "other entry", "other entries")} on this site ${d === 1 ? "uses" : "use"} the same meta description.`, "Write a unique meta description for this page.");
+      if (d > 0)
+        add(
+          "duplicate-description",
+          "problem",
+          `${plural(d, "other entry", "other entries")} on this site ${d === 1 ? "uses" : "use"} the same meta description.`,
+          "Write a unique meta description for this page.",
+        );
       else add("duplicate-description", "good", "The meta description is unique on this site.");
     }
   }
@@ -354,7 +499,13 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
   const read = readability(input.text ?? "");
   if (read.longSentencesRatio !== null) {
     const pct = Math.round(read.longSentencesRatio * 100);
-    if (read.longSentencesRatio > LONG_SENTENCES_MAX_RATIO) add("readability-sentences", "improvement", `${pct}% of sentences have more than ${LONG_SENTENCE_WORDS} words (recommended: at most ${LONG_SENTENCES_MAX_RATIO * 100}%).`, "Split long sentences into shorter ones.");
+    if (read.longSentencesRatio > LONG_SENTENCES_MAX_RATIO)
+      add(
+        "readability-sentences",
+        "improvement",
+        `${pct}% of sentences have more than ${LONG_SENTENCE_WORDS} words (recommended: at most ${LONG_SENTENCES_MAX_RATIO * 100}%).`,
+        "Split long sentences into shorter ones.",
+      );
     else add("readability-sentences", "good", `${pct}% of sentences have more than ${LONG_SENTENCE_WORDS} words.`);
   }
 

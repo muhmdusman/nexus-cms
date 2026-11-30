@@ -1,14 +1,17 @@
 ---
 inclusion: always
 ---
+
 # NEXUS CMS: technology and conventions
 
 Read `PROJECT.md` for status and `docs/adr/` for decisions. ADR-0008 (provider independence) governs everything below.
 
 ## Principle
+
 Business logic depends on ports from `@nexus-cms/core`, never on a provider SDK. Only a composition root names concrete adapters. Local development needs no cloud account.
 
 ## Stack
+
 - App: Next.js, React, strict TypeScript, Tailwind, shadcn/ui + Radix, React Hook Form, Zod, Lucide, TanStack Query for server state only.
 - Baseline runtime: Node server (`next start` / container). Cloudflare Workers is an optional target (vinext or OpenNext, ADR-0002).
 - Database: PostgreSQL 15+ over the wire protocol (`pg`). Supabase is a possible host, not a dependency.
@@ -19,6 +22,7 @@ Business logic depends on ports from `@nexus-cms/core`, never on a provider SDK.
 - License: Apache-2.0. New files need no header; `NOTICE` carries attribution.
 
 ## Conventions
+
 - pnpm workspaces; packages `@nexus-cms/*`; ESM only.
 - `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. No `any` without a comment.
 - New port or adapter: add the interface, the adapter, and run the port's contract suite from `@nexus-cms/core/testing`.

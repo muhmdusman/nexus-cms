@@ -27,7 +27,12 @@ export async function createApiKeyAction(input: z.input<typeof keyInput>): Promi
   const parsed = keyInput.safeParse(input);
   if (!parsed.success) return invalid();
   if (!(await allow(`apikey:create:${user.id}`, 20, 3600))) return tooMany;
-  const r = await createApiKey(container().db, user.id, { siteId: parsed.data.siteId, name: parsed.data.name, scopes: parsed.data.scopes, expiresInDays: parsed.data.expiresInDays ?? null });
+  const r = await createApiKey(container().db, user.id, {
+    siteId: parsed.data.siteId,
+    name: parsed.data.name,
+    scopes: parsed.data.scopes,
+    expiresInDays: parsed.data.expiresInDays ?? null,
+  });
   if (r.ok) revalidatePath(path(parsed.data.siteId));
   return toResult(r);
 }

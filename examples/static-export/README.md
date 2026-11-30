@@ -10,13 +10,13 @@ node src/export.ts --url http://localhost:3000 --org acme --site blog --out ./ou
 node src/export.ts --org acme --site blog --type post --type page   # only some content types; NEXUS_URL from the env
 ```
 
-| option | default | meaning |
-| --- | --- | --- |
-| `--url` | `$NEXUS_URL` | Origin of the NEXUS CMS app |
-| `--org`, `--site` | required | Organization and site slugs (as in `/s/{org}/{site}`) |
-| `--out` | `out` | Output directory (created; existing files are overwritten, others are left alone) |
-| `--type` | all types | Content type key; repeat for several |
-| `--concurrency` | `4` | Parallel entry requests (1-16) |
+| option            | default      | meaning                                                                           |
+| ----------------- | ------------ | --------------------------------------------------------------------------------- |
+| `--url`           | `$NEXUS_URL` | Origin of the NEXUS CMS app                                                       |
+| `--org`, `--site` | required     | Organization and site slugs (as in `/s/{org}/{site}`)                             |
+| `--out`           | `out`        | Output directory (created; existing files are overwritten, others are left alone) |
+| `--type`          | all types    | Content type key; repeat for several                                              |
+| `--concurrency`   | `4`          | Parallel entry requests (1-16)                                                    |
 
 Output:
 

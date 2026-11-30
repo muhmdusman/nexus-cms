@@ -20,7 +20,19 @@ interface SingleFieldFormProps {
 }
 
 /** One text field + submit, bound to a server action that redirects on success and returns FormState on error. */
-export function SingleFieldForm({ action, name, label, placeholder, submit, pendingLabel = "Creating…", hidden, hint, layout = "inline", autoFocus, testId }: SingleFieldFormProps) {
+export function SingleFieldForm({
+  action,
+  name,
+  label,
+  placeholder,
+  submit,
+  pendingLabel = "Creating…",
+  hidden,
+  hint,
+  layout = "inline",
+  autoFocus,
+  testId,
+}: SingleFieldFormProps) {
   const [state, formAction, pending] = useActionState(action, null);
   const id = useId();
   return (
@@ -64,11 +76,36 @@ export function CreateOrganizationForm({ layout = "inline" }: { layout?: "inline
 }
 
 export function CreateSiteForm({ organizationId }: { organizationId: string }) {
-  return <SingleFieldForm action={createSiteAction} name="name" label="New website" placeholder="My blog" submit="Create website" hidden={{ organizationId }} layout="stacked" testId="create-site-form" />;
+  return (
+    <SingleFieldForm
+      action={createSiteAction}
+      name="name"
+      label="New website"
+      placeholder="My blog"
+      submit="Create website"
+      hidden={{ organizationId }}
+      layout="stacked"
+      testId="create-site-form"
+    />
+  );
 }
 
 /** Creates an entry of `typeKey` and opens the editor. */
-export function CreateEntryForm({ siteId, typeKey, label, submit, placeholder, autoFocus }: { siteId: string; typeKey: string; label: string; submit: string; placeholder?: string; autoFocus?: boolean }) {
+export function CreateEntryForm({
+  siteId,
+  typeKey,
+  label,
+  submit,
+  placeholder,
+  autoFocus,
+}: {
+  siteId: string;
+  typeKey: string;
+  label: string;
+  submit: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
   return (
     <SingleFieldForm
       action={createEntryFormAction}

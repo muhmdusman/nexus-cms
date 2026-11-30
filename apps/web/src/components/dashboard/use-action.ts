@@ -19,7 +19,10 @@ export function useAction() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<ActionError | null>(null);
 
-  function run<T>(fn: () => Promise<ActionResult<T>>, opts: { success?: string; onSuccess?: (value: T) => void; refresh?: boolean; toastError?: boolean } = {}): Promise<ActionResult<T>> {
+  function run<T>(
+    fn: () => Promise<ActionResult<T>>,
+    opts: { success?: string; onSuccess?: (value: T) => void; refresh?: boolean; toastError?: boolean } = {},
+  ): Promise<ActionResult<T>> {
     return new Promise((resolve) => {
       startTransition(async () => {
         setError(null);

@@ -418,33 +418,22 @@ Verify with the SDK. You need the raw body bytes, not re-serialized JSON:
 
 ```ts
 import express from "express";
-import {
-  verifyWebhookSignature,
-  type WebhookPayload,
-} from "@nexus-cms/sdk/webhooks";
+import { verifyWebhookSignature, type WebhookPayload } from "@nexus-cms/sdk/webhooks";
 
 const app = express();
 
-app.post(
-  "/nexus-webhook",
-  express.raw({ type: "application/json" }),
-  (req, res) => {
-    const ok = verifyWebhookSignature(
-      process.env.NEXUS_WEBHOOK_SECRET!,
-      req.get("x-nexus-signature"),
-      req.body,
-    );
-    if (!ok) return res.status(400).send("bad signature");
-    const event = JSON.parse(req.body.toString("utf8")) as WebhookPayload<{
-      entryId: string;
-      path: string;
-    }>;
-    if (event.event === "entry.published") {
-      // rebuild or purge event.data.path
-    }
-    res.sendStatus(204);
-  },
-);
+app.post("/nexus-webhook", express.raw({ type: "application/json" }), (req, res) => {
+  const ok = verifyWebhookSignature(process.env.NEXUS_WEBHOOK_SECRET!, req.get("x-nexus-signature"), req.body);
+  if (!ok) return res.status(400).send("bad signature");
+  const event = JSON.parse(req.body.toString("utf8")) as WebhookPayload<{
+    entryId: string;
+    path: string;
+  }>;
+  if (event.event === "entry.published") {
+    // rebuild or purge event.data.path
+  }
+  res.sendStatus(204);
+});
 ```
 
 `verifyWebhookSignature(secret, header, body, { toleranceSeconds = 300, now })` accepts a string or `Uint8Array` body and compares in constant time. `@nexus-cms/core` exports the same function with the same argument order.

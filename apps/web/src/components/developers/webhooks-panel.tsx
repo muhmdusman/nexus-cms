@@ -63,7 +63,11 @@ function DeliveriesDialog({ siteId, hook, onClose }: { siteId: string; hook: Web
   return (
     <Dialog open={hook !== null} onOpenChange={(o) => !o && onClose()}>
       {hook ? (
-        <DialogContent title={`Deliveries: ${hook.name}`} description="The 50 most recent attempts. Failed deliveries are retried with backoff." className="max-w-3xl">
+        <DialogContent
+          title={`Deliveries: ${hook.name}`}
+          description="The 50 most recent attempts. Failed deliveries are retried with backoff."
+          className="max-w-3xl"
+        >
           <div className="flex justify-end">
             <Button variant="secondary" size="sm" onClick={load} loading={loading}>
               <RefreshCw aria-hidden /> Refresh
@@ -98,8 +102,16 @@ function DeliveriesDialog({ siteId, hook, onClose }: { siteId: string; hook: Web
                     </TableCell>
                     <TableCell>{d.attempts}</TableCell>
                     <TableCell className="max-w-56">
-                      {d.responseStatus !== null ? <span className="font-mono text-xs">HTTP {d.responseStatus}</span> : <span className="text-muted-fg">&mdash;</span>}
-                      {d.error ? <span className="block truncate text-xs text-danger" title={d.error}>{d.error}</span> : null}
+                      {d.responseStatus !== null ? (
+                        <span className="font-mono text-xs">HTTP {d.responseStatus}</span>
+                      ) : (
+                        <span className="text-muted-fg">&mdash;</span>
+                      )}
+                      {d.error ? (
+                        <span className="block truncate text-xs text-danger" title={d.error}>
+                          {d.error}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{fmt(d.createdAt)}</TableCell>
                   </TableRow>
@@ -140,7 +152,19 @@ function ActiveSwitch({ siteId, hook }: { siteId: string; hook: WebhookItem }) {
   );
 }
 
-export function WebhooksPanel({ siteId, items, canManage, events, allowInsecure }: { siteId: string; items: WebhookItem[]; canManage: boolean; events: readonly string[]; allowInsecure: boolean }) {
+export function WebhooksPanel({
+  siteId,
+  items,
+  canManage,
+  events,
+  allowInsecure,
+}: {
+  siteId: string;
+  items: WebhookItem[];
+  canManage: boolean;
+  events: readonly string[];
+  allowInsecure: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -178,7 +202,8 @@ export function WebhooksPanel({ siteId, items, canManage, events, allowInsecure 
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-fg">
-          NEXUS POSTs a JSON payload to your URL when events happen. Verify the <code className="font-mono text-xs">X-Nexus-Signature</code> header with the webhook secret.
+          NEXUS POSTs a JSON payload to your URL when events happen. Verify the <code className="font-mono text-xs">X-Nexus-Signature</code> header with the
+          webhook secret.
         </p>
         <Button onClick={() => setOpen(true)} data-testid="create-webhook">
           <Plus aria-hidden /> Add webhook
@@ -186,7 +211,12 @@ export function WebhooksPanel({ siteId, items, canManage, events, allowInsecure 
       </div>
 
       {items.length === 0 ? (
-        <EmptyState headingLevel={3} icon={<Webhook />} title="No webhooks" description="Add one to rebuild a static site, purge a cache or notify a chat channel when content changes." />
+        <EmptyState
+          headingLevel={3}
+          icon={<Webhook />}
+          title="No webhooks"
+          description="Add one to rebuild a static site, purge a cache or notify a chat channel when content changes."
+        />
       ) : (
         <Table scrollLabel="Webhooks" data-testid="webhook-list">
           <TableHeader>
@@ -280,14 +310,23 @@ export function WebhooksPanel({ siteId, items, canManage, events, allowInsecure 
               <Field label="Name">
                 <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Rebuild static site" autoFocus />
               </Field>
-              <Field label="Payload URL" hint={allowInsecure ? "http:// and private addresses are allowed on this development server." : "Must use https:// and point to a public address."}>
+              <Field
+                label="Payload URL"
+                hint={
+                  allowInsecure ? "http:// and private addresses are allowed on this development server." : "Must use https:// and point to a public address."
+                }
+              >
                 <Input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/hooks/nexus" required inputMode="url" />
               </Field>
               <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium text-fg">Events</legend>
                 {events.map((ev) => (
                   <div key={ev} className="flex items-start gap-3">
-                    <Checkbox id={`event-${ev}`} checked={chosen.includes(ev)} onCheckedChange={(v) => setChosen((cur) => (v === true ? [...new Set([...cur, ev])] : cur.filter((x) => x !== ev)))} />
+                    <Checkbox
+                      id={`event-${ev}`}
+                      checked={chosen.includes(ev)}
+                      onCheckedChange={(v) => setChosen((cur) => (v === true ? [...new Set([...cur, ev])] : cur.filter((x) => x !== ev)))}
+                    />
                     <Label htmlFor={`event-${ev}`} className="grid gap-0.5">
                       <span className="font-mono text-xs">{ev}</span>
                       <span className="font-normal text-muted-fg">{EVENT_HELP[ev] ?? ""}</span>
@@ -310,7 +349,8 @@ export function WebhooksPanel({ siteId, items, canManage, events, allowInsecure 
 
       <SecretDialog title="Webhook signing secret" label="Webhook secret" secret={secret} onClose={() => setSecret(null)}>
         <p className="text-sm text-muted-fg">
-          Each request carries <code className="font-mono text-xs">X-Nexus-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, an HMAC-SHA256 of <code className="font-mono text-xs">{"${t}.${body}"}</code> with this secret. Reject old timestamps.
+          Each request carries <code className="font-mono text-xs">X-Nexus-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, an HMAC-SHA256 of{" "}
+          <code className="font-mono text-xs">{"${t}.${body}"}</code> with this secret. Reject old timestamps.
         </p>
       </SecretDialog>
       <DeliveriesDialog siteId={siteId} hook={deliveriesFor} onClose={() => setDeliveriesFor(null)} />

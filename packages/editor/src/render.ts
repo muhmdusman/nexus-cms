@@ -183,7 +183,9 @@ function hastToReact(nodes: readonly unknown[], key: string): ReactNode[] {
     const n = raw as { type?: unknown; value?: unknown; tagName?: unknown; properties?: { className?: unknown }; children?: unknown };
     if (n.type === "text" && typeof n.value === "string") out.push(n.value);
     else if (n.type === "element" && n.tagName === "span") {
-      const cls = Array.isArray(n.properties?.className) ? n.properties.className.filter((c): c is string => typeof c === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(c)).join(" ") : "";
+      const cls = Array.isArray(n.properties?.className)
+        ? n.properties.className.filter((c): c is string => typeof c === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(c)).join(" ")
+        : "";
       const children = Array.isArray(n.children) ? hastToReact(n.children, `${key}.${i}`) : [];
       out.push(h("span", { key: `${key}.${i}`, ...(cls ? { className: cls } : {}) }, ...children));
     }
@@ -206,7 +208,9 @@ function renderImage(node: DocNode, options: RenderOptions, key: string): ReactN
     ...(img.width ? { width: img.width } : {}),
     ...(img.height ? { height: img.height } : {}),
   });
-  const inner = img.sources?.length ? h("picture", null, ...img.sources.map((s) => h("source", { key: s.type, type: s.type, srcSet: s.srcSet, ...(s.sizes ? { sizes: s.sizes } : {}) })), imgEl) : imgEl;
+  const inner = img.sources?.length
+    ? h("picture", null, ...img.sources.map((s) => h("source", { key: s.type, type: s.type, srcSet: s.srcSet, ...(s.sizes ? { sizes: s.sizes } : {}) })), imgEl)
+    : imgEl;
   return h("figure", { key }, inner, caption !== null ? h("figcaption", null, caption) : null);
 }
 

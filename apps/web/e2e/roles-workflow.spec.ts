@@ -1,5 +1,19 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createEntry, createOrgAndSite, liveUrl, mailAvailable, newPage, PASSWORD, publish, signUp, trackPageErrors, typeBody, uniqueId, waitForMail, waitUntilSaved } from "./helpers/app";
+import {
+  createEntry,
+  createOrgAndSite,
+  liveUrl,
+  mailAvailable,
+  newPage,
+  PASSWORD,
+  publish,
+  signUp,
+  trackPageErrors,
+  typeBody,
+  uniqueId,
+  waitForMail,
+  waitUntilSaved,
+} from "./helpers/app";
 
 /**
  * Roles and the editorial workflow: a contributor writes and requests review, an editor requests changes and
@@ -104,7 +118,9 @@ test("contributors request review, editors review and publish, site roles, sched
   await test.step("the contributor sees the note", async () => {
     await openPublishing(contributor, postEditor);
     await expect(contributor.getByTestId("entry-status").first()).toContainText("Changes requested");
-    await expect(contributor.getByTestId("publishing-panel").getByRole("status").filter({ hasText: "Requested changes" })).toContainText("Add a source for the second claim.");
+    await expect(contributor.getByTestId("publishing-panel").getByRole("status").filter({ hasText: "Requested changes" })).toContainText(
+      "Add a source for the second claim.",
+    );
     await typeBody(contributor, " Source: the town archive.");
     await waitUntilSaved(contributor);
     await contributor.getByRole("button", { name: "Request review" }).click();
@@ -205,7 +221,11 @@ test("contributors request review, editors review and publish, site roles, sched
     await expect(editor.getByTestId("title-input")).toHaveValue(postTitle);
   });
 
-  for (const [who, errors] of [["owner", ownerErrors], ["contributor", contributorErrors], ["editor", editorErrors]] as const) {
+  for (const [who, errors] of [
+    ["owner", ownerErrors],
+    ["contributor", contributorErrors],
+    ["editor", editorErrors],
+  ] as const) {
     expect(errors, `uncaught page errors (${who}): ${errors.join("; ")}`).toEqual([]);
   }
 });

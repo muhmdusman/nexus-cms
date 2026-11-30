@@ -28,13 +28,19 @@ export default async function ContentTypePage({ params }: { params: Promise<{ si
           </span>
         }
         description={`${t.entryCount.toLocaleString("en")} ${t.entryCount === 1 ? "entry" : "entries"} · public address /${t.urlPrefix ? `${t.urlPrefix}/` : ""}entry-slug`}
-        breadcrumbs={[{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: "Content types", href: `/dashboard/sites/${site.id}/types` }, { label: t.name }]}
+        breadcrumbs={[
+          { label: site.name, href: `/dashboard/sites/${site.id}` },
+          { label: "Content types", href: `/dashboard/sites/${site.id}/types` },
+          { label: t.name },
+        ]}
         actions={
           <>
             <Link href={`/dashboard/sites/${site.id}/content?type=${encodeURIComponent(t.key)}`} className={buttonVariants("secondary")}>
               View entries
             </Link>
-            {site.canManage && !t.isBuiltin ? <DeleteContentTypeButton siteId={site.id} typeKey={t.key} name={t.name} redirectTo={`/dashboard/sites/${site.id}/types`} /> : null}
+            {site.canManage && !t.isBuiltin ? (
+              <DeleteContentTypeButton siteId={site.id} typeKey={t.key} name={t.name} redirectTo={`/dashboard/sites/${site.id}/types`} />
+            ) : null}
           </>
         }
       />
@@ -43,7 +49,15 @@ export default async function ContentTypePage({ params }: { params: Promise<{ si
         siteId={site.id}
         mode="edit"
         canManage={site.canManage}
-        initial={{ key: t.key, name: t.name, description: t.description, urlPrefix: t.urlPrefix, hasBody: t.hasBody, isBuiltin: t.isBuiltin, fields: t.fields as FieldDefinitionValue[] }}
+        initial={{
+          key: t.key,
+          name: t.name,
+          description: t.description,
+          urlPrefix: t.urlPrefix,
+          hasBody: t.hasBody,
+          isBuiltin: t.isBuiltin,
+          fields: t.fields as FieldDefinitionValue[],
+        }}
         targetTypes={types.ok ? types.value.map((x) => ({ key: x.key, name: x.name })) : []}
       />
     </div>

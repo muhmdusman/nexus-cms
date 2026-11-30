@@ -132,7 +132,10 @@ export class FfmpegVideoProcessor implements VideoProcessor {
       throw e;
     }
     if (r.code !== 0) throw new UnreadableVideoError(`not a readable video: ${r.stderr.trim().split("\n").pop() ?? "ffprobe failed"}`);
-    const info = JSON.parse(r.stdout) as { format?: { duration?: string }; streams?: Array<{ codec_type?: string; codec_name?: string; width?: number; height?: number }> };
+    const info = JSON.parse(r.stdout) as {
+      format?: { duration?: string };
+      streams?: Array<{ codec_type?: string; codec_name?: string; width?: number; height?: number }>;
+    };
     const v = info.streams?.find((s) => s.codec_type === "video");
     const a = info.streams?.find((s) => s.codec_type === "audio");
     const duration = Number(info.format?.duration);
@@ -154,16 +157,58 @@ export class FfmpegVideoProcessor implements VideoProcessor {
       const scale = `scale=-2:'min(${maxH},trunc(ih/2)*2)'`;
       const t = await run(
         this.#o.ffmpegPath,
-        ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-vf", scale, "-pix_fmt", "yuv420p",
-          "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-map_metadata", "-1", "-threads", String(this.#o.threads), out],
+        [
+          "-nostdin",
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-y",
+          "-i",
+          input,
+          "-map",
+          "0:v:0",
+          "-map",
+          "0:a:0?",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-crf",
+          "23",
+          "-vf",
+          scale,
+          "-pix_fmt",
+          "yuv420p",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          "-movflags",
+          "+faststart",
+          "-map_metadata",
+          "-1",
+          "-threads",
+          String(this.#o.threads),
+          out,
+        ],
         this.#o.timeoutMs,
       );
       if (t.code !== 0) throw new UnreadableVideoError(`the video could not be converted: ${t.stderr.trim().split("\n").pop() ?? "ffmpeg failed"}`);
       const at = Math.min(1, probe.durationSeconds / 2).toFixed(2);
-      const p = await run(this.#o.ffmpegPath, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", at, "-i", out, "-frames:v", "1", "-q:v", "3", poster], 120_000);
+      const p = await run(
+        this.#o.ffmpegPath,
+        ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", at, "-i", out, "-frames:v", "1", "-q:v", "3", poster],
+        120_000,
+      );
       if (p.code !== 0) throw new UnreadableVideoError("could not extract a poster frame");
       const outProbe = await this.#probeFile(out);
-      return { mp4: new Uint8Array(await readFile(out)), poster: new Uint8Array(await readFile(poster)), width: outProbe.width, height: outProbe.height, durationSeconds: outProbe.durationSeconds };
+      return {
+        mp4: new Uint8Array(await readFile(out)),
+        poster: new Uint8Array(await readFile(poster)),
+        width: outProbe.width,
+        height: outProbe.height,
+        durationSeconds: outProbe.durationSeconds,
+      };
     });
   }
 }

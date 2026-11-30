@@ -29,7 +29,10 @@ async function main(): Promise<void> {
   if (!type) throw new Error(`The site has no content type "${args.type}". Pass --type <key>.`);
 
   step(`Creating a draft ${type.name}`);
-  const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:.TZ]/g, "")
+    .slice(0, 14);
   let entry: Entry = await nexus.manage.entries.create({ typeKey: type.key, title: `SDK example ${stamp}` });
   console.log(`  id=${entry.id} status=${entry.status} path=${entry.path}`);
 

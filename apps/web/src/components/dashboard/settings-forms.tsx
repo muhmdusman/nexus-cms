@@ -44,7 +44,17 @@ function ErrorAlert({ error }: { error: { message: string; details?: string[] } 
 
 // ---------------------------------------------------------------------------- general
 
-export function GeneralSettingsForm({ siteId, initial, media, canManage }: { siteId: string; initial: { name: string; description: string; logoMediaId: string | null }; media: MediaOption[]; canManage: boolean }) {
+export function GeneralSettingsForm({
+  siteId,
+  initial,
+  media,
+  canManage,
+}: {
+  siteId: string;
+  initial: { name: string; description: string; logoMediaId: string | null };
+  media: MediaOption[];
+  canManage: boolean;
+}) {
   const { pending, error, save } = useSettingsSave(siteId);
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
@@ -80,7 +90,19 @@ export interface LinkRow {
   href: string;
 }
 
-function LinksEditor({ links, onChange, max, disabled, name }: { links: LinkRow[]; onChange: (l: LinkRow[]) => void; max: number; disabled: boolean; name: string }) {
+function LinksEditor({
+  links,
+  onChange,
+  max,
+  disabled,
+  name,
+}: {
+  links: LinkRow[];
+  onChange: (l: LinkRow[]) => void;
+  max: number;
+  disabled: boolean;
+  name: string;
+}) {
   const move = (i: number, to: number) => {
     if (to < 0 || to >= links.length) return;
     const n = [...links];
@@ -95,10 +117,24 @@ function LinksEditor({ links, onChange, max, disabled, name }: { links: LinkRow[
         {links.map((l, i) => (
           <li key={i} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-end">
             <Field label={`Label ${i + 1}`}>
-              <Input value={l.label} maxLength={60} disabled={disabled} required onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+              <Input
+                value={l.label}
+                maxLength={60}
+                disabled={disabled}
+                required
+                onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+              />
             </Field>
             <Field label={`Address ${i + 1}`}>
-              <Input value={l.href} maxLength={2048} disabled={disabled} required placeholder="/about or https://…" spellCheck={false} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, href: e.target.value } : x)))} />
+              <Input
+                value={l.href}
+                maxLength={2048}
+                disabled={disabled}
+                required
+                placeholder="/about or https://…"
+                spellCheck={false}
+                onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, href: e.target.value } : x)))}
+              />
             </Field>
             {!disabled ? (
               <div className="flex gap-1">
@@ -117,14 +153,18 @@ function LinksEditor({ links, onChange, max, disabled, name }: { links: LinkRow[
         ))}
       </ol>
       {!disabled ? (
-        <Button variant="secondary" size="sm" className="justify-self-start" disabled={links.length >= max} onClick={() => onChange([...links, { label: "", href: "" }])}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="justify-self-start"
+          disabled={links.length >= max}
+          onClick={() => onChange([...links, { label: "", href: "" }])}
+        >
           <Plus aria-hidden="true" />
           Add link
         </Button>
       ) : null}
-      <p className="text-xs text-muted-fg">
-        Up to {max} links. Addresses must start with /, http(s):// or mailto:.
-      </p>
+      <p className="text-xs text-muted-fg">Up to {max} links. Addresses must start with /, http(s):// or mailto:.</p>
     </div>
   );
 }
@@ -173,7 +213,15 @@ export function FooterForm({ siteId, initial, canManage }: { siteId: string; ini
 
 const SWATCH_KEYS = ["bg", "surface", "fg", "primary", "accent"] as const;
 
-export function ThemeForm({ siteId, initial, canManage }: { siteId: string; initial: { themeKey: string; themeOverrides: Record<string, unknown> }; canManage: boolean }) {
+export function ThemeForm({
+  siteId,
+  initial,
+  canManage,
+}: {
+  siteId: string;
+  initial: { themeKey: string; themeOverrides: Record<string, unknown> };
+  canManage: boolean;
+}) {
   const { pending, error, save } = useSettingsSave(siteId);
   const [themeKey, setThemeKey] = useState(initial.themeKey);
   const o = initial.themeOverrides;
@@ -334,7 +382,17 @@ export function ThemeForm({ siteId, initial, canManage }: { siteId: string; init
 
 // ---------------------------------------------------------------------------- reading (home page, posts per page)
 
-export function ReadingForm({ siteId, initial, pages, canManage }: { siteId: string; initial: { homePageId: string | null; postsPerPage: number }; pages: { id: string; title: string }[]; canManage: boolean }) {
+export function ReadingForm({
+  siteId,
+  initial,
+  pages,
+  canManage,
+}: {
+  siteId: string;
+  initial: { homePageId: string | null; postsPerPage: number };
+  pages: { id: string; title: string }[];
+  canManage: boolean;
+}) {
   const { pending, error, save } = useSettingsSave(siteId);
   const [home, setHome] = useState(initial.homePageId ?? "");
   const [perPage, setPerPage] = useState(String(initial.postsPerPage));
@@ -349,7 +407,10 @@ export function ReadingForm({ siteId, initial, pages, canManage }: { siteId: str
     >
       <ErrorAlert error={error} />
       <div className="grid gap-5 md:grid-cols-2">
-        <Field label="Home page" hint={pages.length === 0 ? "Publish a page to use it as the home page." : "Without one, the home page lists the latest posts."}>
+        <Field
+          label="Home page"
+          hint={pages.length === 0 ? "Publish a page to use it as the home page." : "Without one, the home page lists the latest posts."}
+        >
           <Select value={home} onChange={(e) => setHome(e.target.value)} disabled={!canManage}>
             <option value="">Latest posts</option>
             {!knownHome ? <option value={home}>Current page (not published)</option> : null}
@@ -393,7 +454,14 @@ export function DeleteSiteForm({ siteId, slug, name }: { siteId: string; slug: s
         <Label htmlFor="delete-site-confirm">
           Type <code className="rounded bg-muted px-1 py-0.5">{slug}</code> to confirm
         </Label>
-        <Input id="delete-site-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" spellCheck={false} className="max-w-sm" />
+        <Input
+          id="delete-site-confirm"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          className="max-w-sm"
+        />
       </div>
       <div>
         <Button type="submit" variant="danger" disabled={!matches} loading={pending}>

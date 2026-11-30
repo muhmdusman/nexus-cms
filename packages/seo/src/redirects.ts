@@ -6,7 +6,6 @@ export const MAX_PATH_LENGTH = 2048;
 export const REDIRECT_TYPES = [301, 302, 307, 308] as const;
 export type RedirectType = (typeof REDIRECT_TYPES)[number];
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 // RFC 3986 pchar plus "/" and "%" (percent escapes are checked separately).
 const PATH_SAFE = /[A-Za-z0-9\-._~!$&'()*+,;=:@/%]/;

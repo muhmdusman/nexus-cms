@@ -22,7 +22,8 @@ export default async function EntryEditorPage({ params }: { params: Promise<{ en
       return (
         <div className="grid max-w-2xl gap-4">
           <Alert tone="danger" title="This entry cannot be opened">
-            Its stored content is not valid for this version of NEXUS: {r.error.details?.[0] ?? r.error.message}. Restore an earlier revision to continue editing.
+            Its stored content is not valid for this version of NEXUS: {r.error.details?.[0] ?? r.error.message}. Restore an earlier revision to continue
+            editing.
           </Alert>
           <Link href={`/dashboard/entries/${entryId}/history`} className={buttonVariants("secondary", "md", "justify-self-start")}>
             Open the history
@@ -42,5 +43,13 @@ export default async function EntryEditorPage({ params }: { params: Promise<{ en
   for (const [id, m] of media) initialMedia[id] = { kind: m.kind, filename: m.filename, alt: m.alt, mimeType: m.mimeType, sizeBytes: m.sizeBytes };
 
   const origin = c.config.NEXUS_APP_URL.replace(/\/+$/, "");
-  return <EntryEditor entry={entry} siteName={site.name} publicBase={`${origin}${publicSitePath(site)}`} siteHost={new URL(origin).host} initialMedia={initialMedia} />;
+  return (
+    <EntryEditor
+      entry={entry}
+      siteName={site.name}
+      publicBase={`${origin}${publicSitePath(site)}`}
+      siteHost={new URL(origin).host}
+      initialMedia={initialMedia}
+    />
+  );
 }

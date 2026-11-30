@@ -13,10 +13,7 @@ export interface TableProps extends ComponentProps<"table"> {
 
 export function Table({ className, scrollLabel, wrapperClassName, ...props }: TableProps) {
   return (
-    <div
-      className={cn(tableClasses.wrapper, wrapperClassName)}
-      {...(scrollLabel ? { role: "region", "aria-label": scrollLabel, tabIndex: 0 } : {})}
-    >
+    <div className={cn(tableClasses.wrapper, wrapperClassName)} {...(scrollLabel ? { role: "region", "aria-label": scrollLabel, tabIndex: 0 } : {})}>
       <table className={cn(tableClasses.table, className)} {...props} />
     </div>
   );

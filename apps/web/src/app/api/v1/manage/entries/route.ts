@@ -9,7 +9,10 @@ import { loadEntryForKey, serializeEntry, serializeListItem } from "@/app/api/v1
 export const dynamic = "force-dynamic";
 
 const listSchema = z.object({
-  type: z.string().regex(/^[a-z][a-z0-9_]{0,62}$/, "type must be a content type key").optional(),
+  type: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,62}$/, "type must be a content type key")
+    .optional(),
   status: z.enum(["active", "draft", "published", "scheduled", "archived", "review", "all"]).optional(),
   q: z.string().max(200).optional(),
   sort: z.enum(["updated", "created", "title", "published"]).optional(),
@@ -52,7 +55,8 @@ export function POST(request: Request): Promise<Response> {
       ...(body.fields !== undefined ? { fields: body.fields } : {}),
     };
     const type = await getContentType(container().db, principal.userId, principal.siteId, body.typeKey);
-    if (!type.ok && type.error.code === "not_found") throw new ApiProblem("invalid_input", `Unknown content type "${body.typeKey}"`, ["typeKey: unknown content type"]);
+    if (!type.ok && type.error.code === "not_found")
+      throw new ApiProblem("invalid_input", `Unknown content type "${body.typeKey}"`, ["typeKey: unknown content type"]);
     const created = unwrap(await createEntry(container().db, principal.userId, input, entryOptions));
     const entry = await loadEntryForKey(principal, created.id);
     return json("management", { entry: serializeEntry(entry) }, { status: 201, headers: { Location: `/api/v1/manage/entries/${created.id}` } });

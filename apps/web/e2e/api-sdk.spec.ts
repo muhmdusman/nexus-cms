@@ -72,7 +72,9 @@ test("API keys, the SDK, the public API and signed webhooks", async ({ page }) =
       await page.getByTestId("create-webhook").click();
       const dialog = page.getByRole("dialog", { name: "Add webhook" });
       if (!(await dialog.getByText("http:// and private addresses are allowed on this development server.").isVisible())) {
-        test.info().annotations.push({ type: "skip", description: "WEBHOOK_ALLOW_INSECURE is not true on the server: the local webhook delivery part was skipped" });
+        test
+          .info()
+          .annotations.push({ type: "skip", description: "WEBHOOK_ALLOW_INSECURE is not true on the server: the local webhook delivery part was skipped" });
         await dialog.getByRole("button", { name: "Cancel" }).click();
         return;
       }
@@ -107,7 +109,10 @@ test("API keys, the SDK, the public API and signed webhooks", async ({ page }) =
       });
       expect(updated.summary).toBe("Written by the e2e test");
       // A stale baseUpdatedAt is a conflict.
-      expect(await apiError(nexus.manage.entries.update(draft.id, { summary: "stale", baseUpdatedAt: draft.updatedAt }))).toMatchObject({ status: 409, code: "conflict" });
+      expect(await apiError(nexus.manage.entries.update(draft.id, { summary: "stale", baseUpdatedAt: draft.updatedAt }))).toMatchObject({
+        status: 409,
+        code: "conflict",
+      });
       // Not public yet.
       expect((await apiError(publicSite.entries.get(updated.path))).status).toBe(404);
       const pub = await nexus.manage.entries.publish(draft.id);
@@ -126,7 +131,10 @@ test("API keys, the SDK, the public API and signed webhooks", async ({ page }) =
       const raw = await page.request.get(`/api/v1/sites/${site.orgSlug}/${site.siteSlug}/entries${path}`, { headers: { Origin: "https://elsewhere.example" } });
       expect(raw.status()).toBe(200);
       expect(raw.headers()["access-control-allow-origin"]).toBe("*");
-      const preflight = await page.request.fetch(`/api/v1/sites/${site.orgSlug}/${site.siteSlug}/entries${path}`, { method: "OPTIONS", headers: { Origin: "https://elsewhere.example", "Access-Control-Request-Method": "GET" } });
+      const preflight = await page.request.fetch(`/api/v1/sites/${site.orgSlug}/${site.siteSlug}/entries${path}`, {
+        method: "OPTIONS",
+        headers: { Origin: "https://elsewhere.example", "Access-Control-Request-Method": "GET" },
+      });
       expect(preflight.status()).toBeLessThan(300);
       expect(preflight.headers()["access-control-allow-origin"]).toBe("*");
     });

@@ -78,7 +78,24 @@ Special characters: 2 * 3 = 6, a_b_c, [brackets], a < b > c, back\\slash, pipe |
 describe("markdownToDocument", () => {
   it("converts representative GFM to the document format", () => {
     const d = md2doc(SAMPLE);
-    assert.deepEqual(types(d), ["heading", "paragraph", "paragraph", "heading", "bulletList", "orderedList", "blockquote", "callout", "callout", "callout", "codeBlock", "horizontalRule", "table", "embed", "embed", "paragraph"]);
+    assert.deepEqual(types(d), [
+      "heading",
+      "paragraph",
+      "paragraph",
+      "heading",
+      "bulletList",
+      "orderedList",
+      "blockquote",
+      "callout",
+      "callout",
+      "callout",
+      "codeBlock",
+      "horizontalRule",
+      "table",
+      "embed",
+      "embed",
+      "paragraph",
+    ]);
     const intro = d.content[1]!.content!;
     assert.deepEqual(intro.find((n) => n.text === "bold")!.marks, [{ type: "bold" }]);
     assert.deepEqual(intro.find((n) => n.text === "gone")!.marks, [{ type: "strike" }]);
@@ -86,18 +103,34 @@ describe("markdownToDocument", () => {
     assert.ok(intro.some((n) => n.text?.includes("paragraph. Second line")) || allText(d.content[1]!).includes("Second line"));
     assert.ok(d.content[2]!.content!.some((n) => n.type === "hardBreak"));
     assert.deepEqual(d.content[5]!.attrs, { start: 3 });
-    assert.deepEqual(d.content.slice(7, 10).map((n) => n.attrs!.tone), ["info", "warning", "danger"]);
+    assert.deepEqual(
+      d.content.slice(7, 10).map((n) => n.attrs!.tone),
+      ["info", "warning", "danger"],
+    );
     assert.equal(allText(d.content[7]!), "Notes are info callouts.");
     assert.deepEqual(d.content[10]!.attrs, { language: "ts" });
     const table = d.content[12]!;
-    assert.deepEqual(table.content!.map((r) => r.content!.map((c) => c.type)), [["tableHeader", "tableHeader"], ["tableCell", "tableCell"], ["tableCell", "tableCell"]]);
+    assert.deepEqual(
+      table.content!.map((r) => r.content!.map((c) => c.type)),
+      [
+        ["tableHeader", "tableHeader"],
+        ["tableCell", "tableCell"],
+        ["tableCell", "tableCell"],
+      ],
+    );
     assert.deepEqual(d.content[13]!.attrs, { provider: "youtube", videoId: "dQw4w9WgXcQ", title: "" });
     assert.deepEqual(d.content[14]!.attrs, { provider: "vimeo", videoId: "76979871", title: "" });
     assert.equal(allText(d.content[15]!), "Special characters: 2 * 3 = 6, a_b_c, [brackets], a < b > c, back\\slash, pipe | and 100% & more.");
   });
 
   it("maps every GitHub alert type", () => {
-    for (const [alert, tone] of [["NOTE", "info"], ["TIP", "info"], ["IMPORTANT", "info"], ["WARNING", "warning"], ["CAUTION", "danger"]]) {
+    for (const [alert, tone] of [
+      ["NOTE", "info"],
+      ["TIP", "info"],
+      ["IMPORTANT", "info"],
+      ["WARNING", "warning"],
+      ["CAUTION", "danger"],
+    ]) {
       const d = md2doc(`> [!${alert}]\n> Body`);
       assert.deepEqual(d.content[0], { type: "callout", attrs: { tone }, content: [{ type: "paragraph", content: [{ type: "text", text: "Body" }] }] });
     }
@@ -107,7 +140,10 @@ describe("markdownToDocument", () => {
 
   it("keeps tables and embeds top level only", () => {
     const d = md2doc("> | a | b |\n> | - | - |\n> | 1 | 2 |\n\n- https://youtu.be/dQw4w9WgXcQ");
-    assert.deepEqual(d.content[0]!.content!.map((n) => n.type), ["paragraph", "paragraph"]);
+    assert.deepEqual(
+      d.content[0]!.content!.map((n) => n.type),
+      ["paragraph", "paragraph"],
+    );
     assert.equal(allText(d.content[0]!), "a | b1 | 2");
     assert.equal(d.content[1]!.content![0]!.content![0]!.content![0]!.marks![0]!.type, "link");
   });
@@ -162,7 +198,11 @@ describe("Markdown round trip", () => {
     const { d1 } = roundTrip("Visit www.example.com or mail a@b.co");
     const links = d1.content[0]!.content!.filter((n) => n.marks?.some((m) => m.type === "link"));
     assert.equal(links.length, 2, "GFM autolinks on import");
-    const d = validateDocument({ version: 1, type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "plain www.example.com https://x.co a@b.co" }] }] });
+    const d = validateDocument({
+      version: 1,
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "plain www.example.com https://x.co a@b.co" }] }],
+    });
     assert.ok(d.ok);
     const back = markdownToDocument(documentToMarkdown(d.value));
     assert.deepEqual(back, d.value, "plain text that looks like a URL is escaped on export");
@@ -182,7 +222,23 @@ describe("documentToMarkdown", () => {
         { type: "reusableBlock", attrs: { blockId: A } },
         { type: "callout", attrs: { tone: "success" }, content: [{ type: "paragraph", content: [{ type: "text", text: "ok" }] }] },
         { type: "embed", attrs: { provider: "vimeo", videoId: "76979871" } },
-        { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "a" }] }, { type: "paragraph", content: [{ type: "text", text: "b" }] }] }] }] },
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                {
+                  type: "tableCell",
+                  content: [
+                    { type: "paragraph", content: [{ type: "text", text: "a" }] },
+                    { type: "paragraph", content: [{ type: "text", text: "b" }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
         { type: "paragraph", content: [{ type: "text", text: "u", marks: [{ type: "underline" }] }] },
       ],
     });

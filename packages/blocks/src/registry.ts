@@ -36,10 +36,7 @@ export function getBlock(type: string): BlockDefinition | undefined {
   return typeof type === "string" ? byType.get(type) : undefined;
 }
 
-export function validateBlockData(
-  type: string,
-  data: unknown,
-): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
+export function validateBlockData(type: string, data: unknown): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
   const def = getBlock(type);
   if (!def) return { ok: false, error: `Unknown block type "${String(type).slice(0, 60)}"` };
   const parsed = def.schema.safeParse(data);
@@ -79,9 +76,7 @@ export function faqItems(data: unknown): { question: string; answer: string }[] 
   const checked = validateBlockData("faq", payload);
   if (!checked.ok) return [];
   const items = checked.value["items"];
-  return Array.isArray(items)
-    ? items.map((i: { question: string; answer: string }) => ({ question: i.question, answer: i.answer }))
-    : [];
+  return Array.isArray(items) ? items.map((i: { question: string; answer: string }) => ({ question: i.question, answer: i.answer })) : [];
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

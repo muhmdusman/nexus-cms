@@ -1,15 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  THEMES,
-  contrastRatio,
-  getTheme,
-  readableForeground,
-  relativeLuminance,
-  themeCss,
-  validateOverrides,
-  type ThemeDefinition,
-} from "../src/index.ts";
+import { THEMES, contrastRatio, getTheme, readableForeground, relativeLuminance, themeCss, validateOverrides, type ThemeDefinition } from "../src/index.ts";
 
 describe("THEMES", () => {
   it("includes the required theme keys", () => {
@@ -98,17 +89,29 @@ describe("validateOverrides", () => {
 
 function declarations(css: string): Map<string, string> {
   const inner = css.slice(css.indexOf("{") + 1, -1);
-  return new Map(inner.split(";").map((d) => {
-    const i = d.indexOf(":");
-    return [d.slice(0, i), d.slice(i + 1)] as [string, string];
-  }));
+  return new Map(
+    inner.split(";").map((d) => {
+      const i = d.indexOf(":");
+      return [d.slice(0, i), d.slice(i + 1)] as [string, string];
+    }),
+  );
 }
 
 describe("themeCss", () => {
   const expectedVars = [
-    "--site-bg", "--site-fg", "--site-muted", "--site-muted-fg", "--site-surface", "--site-border",
-    "--site-primary", "--site-primary-fg", "--site-accent", "--site-font-sans", "--site-font-heading",
-    "--site-radius", "--site-content-width",
+    "--site-bg",
+    "--site-fg",
+    "--site-muted",
+    "--site-muted-fg",
+    "--site-surface",
+    "--site-border",
+    "--site-primary",
+    "--site-primary-fg",
+    "--site-accent",
+    "--site-font-sans",
+    "--site-font-heading",
+    "--site-radius",
+    "--site-content-width",
   ];
 
   for (const theme of THEMES) {

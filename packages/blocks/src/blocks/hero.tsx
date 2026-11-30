@@ -61,14 +61,7 @@ export const hero: BlockDefinition<HeroData> = {
     const hasSecondary = data.secondaryCtaLabel !== "" && data.secondaryCtaUrl !== "";
     return (
       <section className={cn(s.section, "bg-[var(--site-bg,#ffffff)]")}>
-        <div
-          className={cn(
-            s.container,
-            "grid items-center gap-10",
-            image && !centered ? "lg:grid-cols-2" : "",
-            centered ? "text-center" : "",
-          )}
-        >
+        <div className={cn(s.container, "grid items-center gap-10", image && !centered ? "lg:grid-cols-2" : "", centered ? "text-center" : "")}>
           <div className={cn("grid gap-6", centered ? "justify-items-center" : "")}>
             <h2 className={cn(s.heading, "text-4xl sm:text-5xl")}>{data.heading}</h2>
             {data.subheading ? <p className={cn(s.lead, "max-w-2xl")}>{data.subheading}</p> : null}

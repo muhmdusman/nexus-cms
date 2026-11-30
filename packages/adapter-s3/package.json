@@ -4,7 +4,9 @@
   "description": "S3-compatible ObjectStorage adapter for NEXUS CMS (AWS S3, Cloudflare R2, SeaweedFS, ...)",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

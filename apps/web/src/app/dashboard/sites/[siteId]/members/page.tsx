@@ -2,7 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { ASSIGNABLE_SITE_ROLES, listSiteMembers, ROLE_DESCRIPTIONS, type AssignableRole } from "@nexus-cms/content";
-import { Alert, Badge, buttonVariants, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  buttonVariants,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nexus-cms/ui";
 import { SiteRoleSelect } from "@/components/members/member-actions";
 import { container } from "@/server/container";
 import { loadSite } from "@/server/site";
@@ -38,7 +54,16 @@ export default async function SiteMembersPage({ params }: { params: Promise<{ si
         <>
           {!r.value.canManage ? <Alert tone="info">Only organization admins can change site roles.</Alert> : null}
           {r.value.members.length === 0 ? (
-            <EmptyState icon={<Users />} title="No members" description="Invite people to the organization first." action={<Link href={orgMembers} className={buttonVariants("primary", "sm")}>Invite people</Link>} />
+            <EmptyState
+              icon={<Users />}
+              title="No members"
+              description="Invite people to the organization first."
+              action={
+                <Link href={orgMembers} className={buttonVariants("primary", "sm")}>
+                  Invite people
+                </Link>
+              }
+            />
           ) : (
             <Table scrollLabel="Site members" data-testid="site-member-list">
               <TableHeader>

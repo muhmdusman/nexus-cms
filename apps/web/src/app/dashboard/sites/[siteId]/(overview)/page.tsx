@@ -1,7 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listContentTypes, listEntries, listSiteMedia, type ListEntriesInput } from "@nexus-cms/content";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants } from "@nexus-cms/ui";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  buttonVariants,
+} from "@nexus-cms/ui";
 import { ExternalLink, FileText } from "lucide-react";
 import { CreateEntryForm } from "@/components/dashboard/create-forms";
 import { singular, timeAgo, withParams } from "@/components/dashboard/format";
@@ -54,7 +69,13 @@ export default async function SiteOverviewPage({ params }: { params: Promise<{ s
         description={
           <>
             Public address:{" "}
-            <a href={publicPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline" data-testid="site-public-link">
+            <a
+              href={publicPath}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-primary hover:underline"
+              data-testid="site-public-link"
+            >
               {publicPath}
               <ExternalLink aria-hidden="true" className="size-3" />
               <span className="sr-only">(opens in a new tab)</span>
@@ -116,7 +137,12 @@ export default async function SiteOverviewPage({ params }: { params: Promise<{ s
                       </TableCell>
                       <TableCell className="text-muted-fg">{singular(e.typeName)}</TableCell>
                       <TableCell>
-                        <EntryStatusBadges status={e.status} reviewStatus={e.reviewStatus} scheduledFor={e.scheduledFor} hasUnpublishedChanges={e.hasUnpublishedChanges} />
+                        <EntryStatusBadges
+                          status={e.status}
+                          reviewStatus={e.reviewStatus}
+                          scheduledFor={e.scheduledFor}
+                          hasUnpublishedChanges={e.hasUnpublishedChanges}
+                        />
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-fg">
                         <time dateTime={e.updatedAt}>{timeAgo(e.updatedAt, now)}</time>
@@ -126,7 +152,12 @@ export default async function SiteOverviewPage({ params }: { params: Promise<{ s
                 </TableBody>
               </Table>
             ) : (
-              <EmptyState icon={<FileText />} headingLevel={3} title="No content yet" description="Write your first post with the form on this page, or create a page." />
+              <EmptyState
+                icon={<FileText />}
+                headingLevel={3}
+                title="No content yet"
+                description="Write your first post with the form on this page, or create a page."
+              />
             )}
           </CardContent>
         </Card>

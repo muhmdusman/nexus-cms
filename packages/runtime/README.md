@@ -3,12 +3,7 @@
 Configuration loading and the composition root. This is the only package that names concrete adapters.
 
 ```ts
-import {
-  ConfigError,
-  createContainer,
-  getContainer,
-  loadConfig,
-} from "@nexus-cms/runtime";
+import { ConfigError, createContainer, getContainer, loadConfig } from "@nexus-cms/runtime";
 
 const container = createContainer(loadConfig(process.env)); // or getContainer() for one per process
 await container.db.asUser(userId, (tx) => tx.query("select 1"));

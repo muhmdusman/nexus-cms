@@ -8,7 +8,15 @@ import { createExtensions } from "../src/extensions.ts";
 const ASSET = "11111111-2222-4333-8444-555555555555";
 const resolveImage = (id: string): ResolvedImage | null =>
   id === ASSET
-    ? { src: "/assets/a/medium/image.webp", width: 960, height: 540, sources: [{ type: "image/avif", srcSet: "/assets/a/medium/image.avif" }, { type: "image/webp", srcSet: "/assets/a/medium/image.webp" }] }
+    ? {
+        src: "/assets/a/medium/image.webp",
+        width: 960,
+        height: 540,
+        sources: [
+          { type: "image/avif", srcSet: "/assets/a/medium/image.avif" },
+          { type: "image/webp", srcSet: "/assets/a/medium/image.webp" },
+        ],
+      }
     : null;
 
 const html = (input: unknown): string => {
@@ -24,7 +32,15 @@ describe("renderDocument", () => {
     const out = html(
       doc(
         { type: "heading", attrs: { level: 2 }, content: [text("Title")] },
-        { type: "paragraph", content: [text("a "), text("b", [{ type: "bold" }, { type: "italic" }]), text(" "), text("site", [{ type: "link", attrs: { href: "https://example.com/x" } }])] },
+        {
+          type: "paragraph",
+          content: [
+            text("a "),
+            text("b", [{ type: "bold" }, { type: "italic" }]),
+            text(" "),
+            text("site", [{ type: "link", attrs: { href: "https://example.com/x" } }]),
+          ],
+        },
         { type: "orderedList", attrs: { start: 3 }, content: [{ type: "listItem", content: [{ type: "paragraph", content: [text("i")] }] }] },
         { type: "codeBlock", attrs: { language: "ts" }, content: [text("a < b")] },
         { type: "horizontalRule" },
@@ -54,7 +70,9 @@ describe("renderDocument", () => {
   });
 
   it("renders images as responsive pictures with the delivery URLs, and omits unknown assets", () => {
-    const out = html(doc({ type: "image", attrs: { assetId: ASSET, alt: "Alt" } }, { type: "image", attrs: { assetId: "99999999-2222-4333-8444-555555555555" } }));
+    const out = html(
+      doc({ type: "image", attrs: { assetId: ASSET, alt: "Alt" } }, { type: "image", attrs: { assetId: "99999999-2222-4333-8444-555555555555" } }),
+    );
     assert.match(out, /<figure><picture><source type="image\/avif" srcSet="\/assets\/a\/medium\/image\.avif"\/><source type="image\/webp"/);
     assert.match(out, /<img src="\/assets\/a\/medium\/image\.webp" alt="Alt" loading="lazy" decoding="async" width="960" height="540"\/>/);
     assert.equal((out.match(/<figure>/g) ?? []).length, 1);
@@ -66,7 +84,11 @@ describe("renderDocument", () => {
       version: 1,
       type: "doc",
       content: [
-        { type: "paragraph", attrs: { onclick: "alert(1)", style: "x" }, content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href: "javascript:alert(1)", onclick: "x" } }] }] },
+        {
+          type: "paragraph",
+          attrs: { onclick: "alert(1)", style: "x" },
+          content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href: "javascript:alert(1)", onclick: "x" } }] }],
+        },
         { type: "script", content: [{ type: "text", text: "alert(1)" }] },
       ],
     } as unknown as Document;
@@ -76,8 +98,28 @@ describe("renderDocument", () => {
 });
 
 const ALLOWED_NODES = [
-  "doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "text",
-  "table", "tableRow", "tableHeader", "tableCell", "callout", "embed", "video", "attachment", "block", "reusableBlock",
+  "doc",
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+  "listItem",
+  "blockquote",
+  "codeBlock",
+  "horizontalRule",
+  "hardBreak",
+  "image",
+  "text",
+  "table",
+  "tableRow",
+  "tableHeader",
+  "tableCell",
+  "callout",
+  "embed",
+  "video",
+  "attachment",
+  "block",
+  "reusableBlock",
 ];
 
 describe("Tiptap schema agrees with the allow-list", () => {
@@ -117,7 +159,12 @@ describe("Tiptap schema agrees with the allow-list", () => {
 
 describe("renderDocument resolveHref", () => {
   it("maps site-relative links and refuses unsafe results", () => {
-    const r = validateDocument(doc({ type: "paragraph", content: [text("about", [{ type: "link", attrs: { href: "/about" } }]), text(" ext", [{ type: "link", attrs: { href: "https://example.com/" } }])] }));
+    const r = validateDocument(
+      doc({
+        type: "paragraph",
+        content: [text("about", [{ type: "link", attrs: { href: "/about" } }]), text(" ext", [{ type: "link", attrs: { href: "https://example.com/" } }])],
+      }),
+    );
     assert.ok(r.ok);
     const mapped = renderToStaticMarkup(renderDocument(r.value, { resolveImage, resolveHref: (h) => (h.startsWith("/") ? `/s/o/s${h}` : h) }));
     assert.match(mapped, /href="\/s\/o\/s\/about"/);

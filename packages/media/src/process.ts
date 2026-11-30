@@ -115,11 +115,27 @@ export async function processUpload(deps: MediaDeps, uploadId: string): Promise<
   const checksum = sha256(bytes);
   const filename = sanitizeFilename(upload.declaredFilename);
   const records: VariantRecord[] = [];
-  const store = async (variant: string, file: string, body: Uint8Array, contentType: string, width: number | null, height: number | null, format: string): Promise<void> => {
+  const store = async (
+    variant: string,
+    file: string,
+    body: Uint8Array,
+    contentType: string,
+    width: number | null,
+    height: number | null,
+    format: string,
+  ): Promise<void> => {
     // Output keys are deterministic, so a retry overwrites instead of duplicating.
     const key = processedKey(upload, assetId, variant, file);
     await deps.processed.put(key, body, { contentType });
-    records.push({ variant, format, width, height, sizeBytes: body.byteLength, storageKey: key, checksumSha256: variant === "original" ? checksum : sha256(body) });
+    records.push({
+      variant,
+      format,
+      width,
+      height,
+      sizeBytes: body.byteLength,
+      storageKey: key,
+      checksumSha256: variant === "original" ? checksum : sha256(body),
+    });
   };
   let width: number | null = null;
   let height: number | null = null;
@@ -174,7 +190,8 @@ export async function processUpload(deps: MediaDeps, uploadId: string): Promise<
     }
     await store("original", filename, bytes, detected.mime, null, null, detected.ext);
     await store("video", "video.mp4", out.mp4, "video/mp4", out.width, out.height, "mp4");
-    for (const v of posters) await store(v.variant === "large" ? "poster" : v.variant, `image.${v.format}`, v.bytes, `image/${v.format}`, v.width, v.height, v.format);
+    for (const v of posters)
+      await store(v.variant === "large" ? "poster" : v.variant, `image.${v.format}`, v.bytes, `image/${v.format}`, v.width, v.height, v.format);
   } else {
     // Documents are stored as uploaded: the private original and a deliverable copy. Nothing is rewritten.
     metadata.pages = countPdfPages(bytes);
@@ -210,7 +227,7 @@ export function findPdfProblem(bytes: Uint8Array): string | null {
   const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("latin1");
   if (!text.slice(-2048).includes("%%EOF")) return "is truncated or corrupt (no end-of-file marker)";
   const checks: Array<[RegExp, string]> = [
-    [/\/JavaScript\b|\/JS\s*[(<\[]/, "contains JavaScript"],
+    [/\/JavaScript\b|\/JS\s*[(<[]/, "contains JavaScript"],
     [/\/Launch\b/, "contains a launch action"],
     [/\/EmbeddedFiles?\b/, "contains embedded files"],
     [/\/RichMedia\b/, "contains rich media"],
@@ -229,7 +246,10 @@ function countPdfPages(bytes: Uint8Array): number | null {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Queue handler for `media.process`. On the last attempt a still-failing upload is marked FAILED. */
-export function createMediaProcessHandler(deps: MediaDeps, hooks: { onReady?: (info: { assetId: string; siteId: string; kind: MediaKind }) => Promise<void> } = {}): JobHandler {
+export function createMediaProcessHandler(
+  deps: MediaDeps,
+  hooks: { onReady?: (info: { assetId: string; siteId: string; kind: MediaKind }) => Promise<void> } = {},
+): JobHandler {
   return async (job) => {
     const payload = job.payload as { uploadId?: unknown } | null;
     if (!payload || typeof payload.uploadId !== "string" || !UUID_RE.test(payload.uploadId)) {

@@ -17,7 +17,13 @@ export const metadata: Metadata = { title: "Entry history", robots: { index: fal
 const PAGE_SIZE = 20;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EntryHistoryPage({ params, searchParams }: { params: Promise<{ entryId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function EntryHistoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ entryId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { entryId } = await params;
   const sp = await searchParams;
   const user = await requireUser(`/dashboard/entries/${entryId}/history`);
@@ -58,7 +64,12 @@ export default async function EntryHistoryPage({ params, searchParams }: { param
         title="History"
         description={`Revisions and published versions of “${title}”.`}
         breadcrumbs={[
-          ...(site && entry ? [{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: entry.type.name, href: `/dashboard/sites/${site.id}/content?type=${encodeURIComponent(entry.typeKey)}` }] : []),
+          ...(site && entry
+            ? [
+                { label: site.name, href: `/dashboard/sites/${site.id}` },
+                { label: entry.type.name, href: `/dashboard/sites/${site.id}/content?type=${encodeURIComponent(entry.typeKey)}` },
+              ]
+            : []),
           { label: title, href: `/dashboard/entries/${entryId}` },
           { label: "History" },
         ]}
@@ -77,7 +88,11 @@ export default async function EntryHistoryPage({ params, searchParams }: { param
             </CardHeader>
             <CardContent>
               {revisions.length === 0 ? (
-                <EmptyState headingLevel={3} title="No revisions yet" description="A revision is saved every few minutes while you edit, and every time the entry is published." />
+                <EmptyState
+                  headingLevel={3}
+                  title="No revisions yet"
+                  description="A revision is saved every few minutes while you edit, and every time the entry is published."
+                />
               ) : (
                 <div className="grid gap-3">
                   <ol className="grid gap-1" data-testid="revision-list">
@@ -129,11 +144,7 @@ export default async function EntryHistoryPage({ params, searchParams }: { param
                         <LocalTime iso={v.publishedAt} />
                         {v.publishedBy ? ` · ${v.publishedBy}` : ""}
                       </span>
-                      {v.path ? (
-                        <span className="break-all text-xs text-muted-fg">
-                          {site ? `${publicSitePath(site)}${v.path}` : v.path}
-                        </span>
-                      ) : null}
+                      {v.path ? <span className="break-all text-xs text-muted-fg">{site ? `${publicSitePath(site)}${v.path}` : v.path}</span> : null}
                     </li>
                   ))}
                 </ol>

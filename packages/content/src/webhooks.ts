@@ -40,10 +40,22 @@ function validateUrl(raw: string, policy: WebhookPolicy): string | null {
 export async function listWebhooks(db: Database, userId: string, siteId: string): Promise<ContentResult<{ items: WebhookItem[]; canManage: boolean }>> {
   if (!UUID_RE.test(siteId)) return fail("invalid_input", "siteId must be a uuid");
   return db.asUser(userId, async (tx) => {
-    const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'webhooks.manage') as ok from public.sites where id = $1`, [siteId]);
+    const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'webhooks.manage') as ok from public.sites where id = $1`, [
+      siteId,
+    ]);
     if (!can.rows[0]) return fail("not_found", "Site not found");
     if (!can.rows[0].ok) return ok({ items: [], canManage: false });
-    const r = await tx.query<{ id: string; name: string; url: string; events: WebhookEvent[]; is_active: boolean; created_at: Date; d_status: string | null; d_code: number | null; d_at: Date | null }>(
+    const r = await tx.query<{
+      id: string;
+      name: string;
+      url: string;
+      events: WebhookEvent[];
+      is_active: boolean;
+      created_at: Date;
+      d_status: string | null;
+      d_code: number | null;
+      d_at: Date | null;
+    }>(
       `select w.id, w.name, w.url, w.events, w.is_active, w.created_at, d.status as d_status, d.response_status as d_code, d.created_at as d_at
          from public.webhooks w left join lateral (select status, response_status, created_at from public.webhook_deliveries where webhook_id = w.id order by created_at desc limit 1) d on true
         where w.site_id = $1 order by w.created_at desc`,
@@ -51,7 +63,15 @@ export async function listWebhooks(db: Database, userId: string, siteId: string)
     );
     return ok({
       canManage: true,
-      items: r.rows.map((w) => ({ id: w.id, name: w.name, url: w.url, events: w.events, isActive: w.is_active, createdAt: w.created_at.toISOString(), lastDelivery: w.d_status ? { status: w.d_status, responseStatus: w.d_code, at: w.d_at!.toISOString() } : null })),
+      items: r.rows.map((w) => ({
+        id: w.id,
+        name: w.name,
+        url: w.url,
+        events: w.events,
+        isActive: w.is_active,
+        createdAt: w.created_at.toISOString(),
+        lastDelivery: w.d_status ? { status: w.d_status, responseStatus: w.d_code, at: w.d_at!.toISOString() } : null,
+      })),
     });
   });
 }
@@ -64,7 +84,11 @@ export async function createWebhook(
 ): Promise<ContentResult<{ id: string; secret: string }>> {
   if (!UUID_RE.test(input.siteId)) return fail("invalid_input", "siteId must be a uuid");
   const url = validateUrl(input.url, deps.policy);
-  if (!url) return fail("invalid_input", deps.policy.allowInsecure ? "Enter a valid http(s) URL without credentials" : "Webhook URLs must use https:// and contain no credentials");
+  if (!url)
+    return fail(
+      "invalid_input",
+      deps.policy.allowInsecure ? "Enter a valid http(s) URL without credentials" : "Webhook URLs must use https:// and contain no credentials",
+    );
   const events = [...new Set(input.events)].filter((e): e is WebhookEvent => (WEBHOOK_EVENTS as readonly string[]).includes(e));
   if (events.length === 0) return fail("invalid_input", "Choose at least one event");
   const name = input.name.trim() || "Webhook";
@@ -85,10 +109,16 @@ export async function createWebhook(
   }
 }
 
-export async function setWebhookActive(db: Database, userId: string, input: { siteId: string; id: string; active: boolean }): Promise<ContentResult<{ isActive: boolean }>> {
+export async function setWebhookActive(
+  db: Database,
+  userId: string,
+  input: { siteId: string; id: string; active: boolean },
+): Promise<ContentResult<{ isActive: boolean }>> {
   if (!UUID_RE.test(input.siteId) || !UUID_RE.test(input.id)) return fail("invalid_input", "invalid id");
   try {
-    const r = await db.asUser(userId, (tx) => tx.query(`update public.webhooks set is_active = $3 where id = $1 and site_id = $2`, [input.id, input.siteId, input.active]));
+    const r = await db.asUser(userId, (tx) =>
+      tx.query(`update public.webhooks set is_active = $3 where id = $1 and site_id = $2`, [input.id, input.siteId, input.active]),
+    );
     return r.rowCount === 1 ? ok({ isActive: input.active }) : fail("forbidden", "You cannot manage this webhook");
   } catch (e) {
     if (pgCode(e) === "42501") return fail("forbidden", "You cannot manage this webhook");
@@ -107,7 +137,13 @@ export async function deleteWebhook(db: Database, userId: string, input: { siteI
   }
 }
 
-export async function listDeliveries(db: Database, userId: string, input: { siteId: string; webhookId: string }): Promise<ContentResult<{ id: string; event: string; status: string; attempts: number; responseStatus: number | null; error: string | null; createdAt: string }[]>> {
+export async function listDeliveries(
+  db: Database,
+  userId: string,
+  input: { siteId: string; webhookId: string },
+): Promise<
+  ContentResult<{ id: string; event: string; status: string; attempts: number; responseStatus: number | null; error: string | null; createdAt: string }[]>
+> {
   if (!UUID_RE.test(input.siteId) || !UUID_RE.test(input.webhookId)) return fail("invalid_input", "invalid id");
   const r = await db.asUser(userId, (tx) =>
     tx.query<{ id: string; event: string; status: string; attempts: number; response_status: number | null; error: string | null; created_at: Date }>(
@@ -115,14 +151,27 @@ export async function listDeliveries(db: Database, userId: string, input: { site
       [input.webhookId, input.siteId],
     ),
   );
-  return ok(r.rows.map((d) => ({ id: d.id, event: d.event, status: d.status, attempts: d.attempts, responseStatus: d.response_status, error: d.error, createdAt: d.created_at.toISOString() })));
+  return ok(
+    r.rows.map((d) => ({
+      id: d.id,
+      event: d.event,
+      status: d.status,
+      attempts: d.attempts,
+      responseStatus: d.response_status,
+      error: d.error,
+      createdAt: d.created_at.toISOString(),
+    })),
+  );
 }
 
 /**
  * Records one delivery per active webhook subscribed to `event` and queues them. Runs as the service role so
  * events raised by any authorized action reach every subscriber.
  */
-export async function emitEvent(deps: { db: Database; queue: JobQueue }, input: { siteId: string; event: WebhookEvent; data: Record<string, unknown> }): Promise<number> {
+export async function emitEvent(
+  deps: { db: Database; queue: JobQueue },
+  input: { siteId: string; event: WebhookEvent; data: Record<string, unknown> },
+): Promise<number> {
   const created = await deps.db.asService((tx) =>
     tx.query<{ id: string }>(
       `insert into public.webhook_deliveries (webhook_id, site_id, organization_id, event, payload)
@@ -131,14 +180,18 @@ export async function emitEvent(deps: { db: Database; queue: JobQueue }, input: 
       [input.siteId, input.event, JSON.stringify({ event: input.event, siteId: input.siteId, occurredAt: new Date().toISOString(), data: input.data })],
     ),
   );
-  for (const d of created.rows) await deps.queue.enqueue({ name: WEBHOOK_JOB, payload: { deliveryId: d.id }, idempotencyKey: `${WEBHOOK_JOB}:${d.id}`, maxAttempts: 6 });
+  for (const d of created.rows)
+    await deps.queue.enqueue({ name: WEBHOOK_JOB, payload: { deliveryId: d.id }, idempotencyKey: `${WEBHOOK_JOB}:${d.id}`, maxAttempts: 6 });
   return created.rowCount;
 }
 
 function isPrivateV4(ip: string): boolean {
   const [a, b, c] = ip.split(".").map(Number) as [number, number, number];
   return (
-    a === 0 || a === 10 || a === 127 || a >= 224 ||
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    a >= 224 ||
     (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
     (a === 169 && b === 254) || // link-local, cloud metadata
     (a === 172 && b >= 16 && b <= 31) ||
@@ -165,7 +218,10 @@ function embeddedV4(v6: string): string | null {
 
 /** Loopback, private, link-local, multicast and other non-public addresses (IPv4 and IPv6). Exported for tests. */
 export function isPrivateAddress(raw: string): boolean {
-  const ip = raw.replace(/^\[|\]$/g, "").toLowerCase().split("%")[0]!;
+  const ip = raw
+    .replace(/^\[|\]$/g, "")
+    .toLowerCase()
+    .split("%")[0]!;
   const family = isIP(ip);
   if (family === 4) return isPrivateV4(ip);
   if (family !== 6) return true; // not an address: refuse
@@ -218,7 +274,13 @@ function postPinned(url: URL, address: string, headers: Record<string, string>, 
  * Worker handler: POSTs the payload with an HMAC signature. Refuses private and loopback targets unless allowed
  * (stops webhooks from being used to reach internal services). Non-2xx responses are retried with backoff.
  */
-export function createWebhookDeliveryHandler(deps: { db: Database; secrets: SecretBox; policy: WebhookPolicy; fetch?: typeof fetch; timeoutMs?: number }): JobHandler {
+export function createWebhookDeliveryHandler(deps: {
+  db: Database;
+  secrets: SecretBox;
+  policy: WebhookPolicy;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}): JobHandler {
   return async (job) => {
     const id = (job.payload as { deliveryId?: unknown } | null)?.deliveryId;
     if (typeof id !== "string" || !UUID_RE.test(id)) throw new PermanentJobError("webhook.deliver needs a deliveryId");
@@ -232,12 +294,10 @@ export function createWebhookDeliveryHandler(deps: { db: Database; secrets: Secr
     if (!d || d.status === "succeeded") return;
     const finish = (status: "succeeded" | "failed" | "pending", responseStatus: number | null, error: string | null) =>
       deps.db.asService((tx) =>
-        tx.query(`update public.webhook_deliveries set status = $2, response_status = $3, error = $4, attempts = attempts + 1, delivered_at = case when $2 = 'succeeded' then now() else delivered_at end where id = $1`, [
-          id,
-          status,
-          responseStatus,
-          error?.slice(0, 500) ?? null,
-        ]),
+        tx.query(
+          `update public.webhook_deliveries set status = $2, response_status = $3, error = $4, attempts = attempts + 1, delivered_at = case when $2 = 'succeeded' then now() else delivered_at end where id = $1`,
+          [id, status, responseStatus, error?.slice(0, 500) ?? null],
+        ),
       );
     if (!d.is_active) {
       await finish("failed", null, "webhook disabled");
@@ -267,7 +327,13 @@ export function createWebhookDeliveryHandler(deps: { db: Database; secrets: Secr
     }
     const body = JSON.stringify(d.payload);
     const signature = signWebhook(deps.secrets.open(d.secret_ciphertext), body, Math.floor(Date.now() / 1000));
-    const headers = { "Content-Type": "application/json", "User-Agent": "NEXUS-CMS-Webhook/1", "X-Nexus-Signature": signature, "X-Nexus-Delivery": id, "X-Nexus-Event": (d.payload as { event?: string }).event ?? "" };
+    const headers = {
+      "Content-Type": "application/json",
+      "User-Agent": "NEXUS-CMS-Webhook/1",
+      "X-Nexus-Signature": signature,
+      "X-Nexus-Delivery": id,
+      "X-Nexus-Event": (d.payload as { event?: string }).event ?? "",
+    };
     const timeoutMs = deps.timeoutMs ?? 10_000;
     let status: number;
     try {

@@ -4,7 +4,29 @@ import { KeyRound, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ApiKeyItem } from "@nexus-cms/content";
-import { Alert, Badge, Button, Checkbox, ConfirmDialog, Dialog, DialogClose, DialogContent, DialogFooter, EmptyState, Field, Input, Label, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  EmptyState,
+  Field,
+  Input,
+  Label,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from "@nexus-cms/ui";
 import { createApiKeyAction, revokeApiKeyAction } from "@/actions/developers";
 import { SecretDialog } from "./secret-dialog";
 
@@ -61,7 +83,10 @@ export function ApiKeysPanel({ siteId, keys, canManage, scopes }: { siteId: stri
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-fg">Keys authenticate server-to-server requests to the content API for this site. Send them as <code className="font-mono text-xs">Authorization: Bearer &lt;key&gt;</code>.</p>
+        <p className="text-sm text-muted-fg">
+          Keys authenticate server-to-server requests to the content API for this site. Send them as{" "}
+          <code className="font-mono text-xs">Authorization: Bearer &lt;key&gt;</code>.
+        </p>
         {canManage ? (
           <Button onClick={() => setOpen(true)} data-testid="create-api-key">
             <Plus aria-hidden /> Create API key
@@ -71,7 +96,12 @@ export function ApiKeysPanel({ siteId, keys, canManage, scopes }: { siteId: stri
       {!canManage ? <Alert tone="info">Only organization admins can create or revoke API keys.</Alert> : null}
 
       {keys.length === 0 ? (
-        <EmptyState headingLevel={3} icon={<KeyRound />} title="No API keys" description={canManage ? "Create a key to read or write content from your own code." : "An admin has not created any keys yet."} />
+        <EmptyState
+          headingLevel={3}
+          icon={<KeyRound />}
+          title="No API keys"
+          description={canManage ? "Create a key to read or write content from your own code." : "An admin has not created any keys yet."}
+        />
       ) : (
         <Table scrollLabel="API keys" data-testid="api-key-list">
           <TableHeader>

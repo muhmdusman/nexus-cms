@@ -30,7 +30,9 @@ describe("OidcClient against a local provider", () => {
         const p = new URLSearchParams(body);
         const entry = codes.get(p.get("code") ?? "");
         const { createHash } = await import("node:crypto");
-        const challenge = createHash("sha256").update(p.get("code_verifier") ?? "").digest("base64url");
+        const challenge = createHash("sha256")
+          .update(p.get("code_verifier") ?? "")
+          .digest("base64url");
         if (!entry || entry.challenge !== challenge || p.get("client_secret") !== "secret") {
           res.writeHead(400).end(JSON.stringify({ error: "invalid_grant" }));
           return;
@@ -65,7 +67,11 @@ describe("OidcClient against a local provider", () => {
 
   it("completes a sign-in and returns the verified identity", async () => {
     const req = createAuthRequest();
-    codes.set("good", { challenge: req.codeChallenge, nonce: req.nonce, claims: { sub: "user-1", email: "ada@example.com", email_verified: true, name: "Ada" } });
+    codes.set("good", {
+      challenge: req.codeChallenge,
+      nonce: req.nonce,
+      claims: { sub: "user-1", email: "ada@example.com", email_verified: true, name: "Ada" },
+    });
     const id = await client().complete({ code: "good", codeVerifier: req.codeVerifier, nonce: req.nonce });
     assert.deepEqual(id, { subject: "user-1", email: "ada@example.com", emailVerified: true, name: "Ada" });
   });
@@ -77,7 +83,12 @@ describe("OidcClient against a local provider", () => {
     await assert.rejects(client().complete({ code: "c1", codeVerifier: req.codeVerifier, nonce: "other-nonce" }), /does not belong/);
     codes.set("forged", { challenge: req.codeChallenge, nonce: req.nonce, claims: { sub: "u", email: "a@example.com", email_verified: true }, badKey: true });
     await assert.rejects(client().complete({ code: "forged", codeVerifier: req.codeVerifier, nonce: req.nonce }), /not valid/);
-    codes.set("aud", { challenge: req.codeChallenge, nonce: req.nonce, claims: { sub: "u", email: "a@example.com", email_verified: true }, audience: "someone-else" });
+    codes.set("aud", {
+      challenge: req.codeChallenge,
+      nonce: req.nonce,
+      claims: { sub: "u", email: "a@example.com", email_verified: true },
+      audience: "someone-else",
+    });
     await assert.rejects(client().complete({ code: "aud", codeVerifier: req.codeVerifier, nonce: req.nonce }), /not valid/);
   });
 
@@ -86,6 +97,9 @@ describe("OidcClient against a local provider", () => {
     codes.set("unverified", { challenge: req.codeChallenge, nonce: req.nonce, claims: { sub: "u2", email: "b@example.com", email_verified: false } });
     const id = await client().complete({ code: "unverified", codeVerifier: req.codeVerifier, nonce: req.nonce });
     assert.equal(id.emailVerified, false);
-    assert.throws(() => new OidcClient({ issuer: "http://idp.example.com", clientId: "c", clientSecret: "s", redirectUri: "https://cms.example.com/cb" }), /https/);
+    assert.throws(
+      () => new OidcClient({ issuer: "http://idp.example.com", clientId: "c", clientSecret: "s", redirectUri: "https://cms.example.com/cb" }),
+      /https/,
+    );
   });
 });

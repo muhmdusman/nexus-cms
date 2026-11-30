@@ -35,7 +35,11 @@ export interface PendingInvitation {
 const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 const INVITATION_TTL_MS = 7 * 24 * 3600 * 1000;
 
-export async function listMembers(db: Database, userId: string, organizationId: string): Promise<ContentResult<{ members: Member[]; invitations: PendingInvitation[]; canManage: boolean }>> {
+export async function listMembers(
+  db: Database,
+  userId: string,
+  organizationId: string,
+): Promise<ContentResult<{ members: Member[]; invitations: PendingInvitation[]; canManage: boolean }>> {
   if (!UUID_RE.test(organizationId)) return fail("invalid_input", "organizationId must be a uuid");
   return db.asUser(userId, async (tx) => {
     const members = await tx.query<{ user_id: string; email: string; display_name: string | null; role_key: string; created_at: Date }>(
@@ -57,8 +61,20 @@ export async function listMembers(db: Database, userId: string, organizationId: 
       : { rows: [] };
     return ok({
       canManage,
-      members: members.rows.map((m) => ({ userId: m.user_id, email: m.email, displayName: m.display_name, role: m.role_key, joinedAt: m.created_at.toISOString() })),
-      invitations: inv.rows.map((i) => ({ id: i.id, email: i.email, role: i.role_key, expiresAt: i.expires_at.toISOString(), createdAt: i.created_at.toISOString() })),
+      members: members.rows.map((m) => ({
+        userId: m.user_id,
+        email: m.email,
+        displayName: m.display_name,
+        role: m.role_key,
+        joinedAt: m.created_at.toISOString(),
+      })),
+      invitations: inv.rows.map((i) => ({
+        id: i.id,
+        email: i.email,
+        role: i.role_key,
+        expiresAt: i.expires_at.toISOString(),
+        createdAt: i.created_at.toISOString(),
+      })),
     });
   });
 }
@@ -91,7 +107,10 @@ export async function inviteMember(
       );
       if (already.rowCount > 0) return "member" as const;
       // A fresh invitation replaces an older pending one for the same address.
-      await tx.query(`update public.invitations set status = 'revoked' where organization_id = $1 and email = $2 and status = 'pending'`, [input.organizationId, email]);
+      await tx.query(`update public.invitations set status = 'revoked' where organization_id = $1 and email = $2 and status = 'pending'`, [
+        input.organizationId,
+        email,
+      ]);
       const r = await tx.query<{ id: string }>(
         `insert into public.invitations (organization_id, email, role_key, token_hash, invited_by, expires_at) values ($1, $2, $3, $4, $5, $6) returning id`,
         [input.organizationId, email, input.role, sha256(token), input.userId, new Date(Date.now() + INVITATION_TTL_MS)],
@@ -134,12 +153,20 @@ export async function revokeInvitation(db: Database, userId: string, invitationI
   return r.rowCount === 1 ? ok({ revoked: true as const }) : fail("not_found", "Invitation not found");
 }
 
-export async function changeMemberRole(db: Database, userId: string, input: { organizationId: string; memberId: string; role: string }): Promise<ContentResult<{ role: string }>> {
+export async function changeMemberRole(
+  db: Database,
+  userId: string,
+  input: { organizationId: string; memberId: string; role: string },
+): Promise<ContentResult<{ role: string }>> {
   if (!UUID_RE.test(input.organizationId) || !UUID_RE.test(input.memberId)) return fail("invalid_input", "invalid id");
   if (!(ASSIGNABLE_ROLES as readonly string[]).includes(input.role)) return fail("invalid_input", "Choose a valid role");
   try {
     const r = await db.asUser(userId, (tx) =>
-      tx.query(`update public.organization_members set role_key = $3 where organization_id = $1 and user_id = $2`, [input.organizationId, input.memberId, input.role]),
+      tx.query(`update public.organization_members set role_key = $3 where organization_id = $1 and user_id = $2`, [
+        input.organizationId,
+        input.memberId,
+        input.role,
+      ]),
     );
     return r.rowCount === 1 ? ok({ role: input.role }) : fail("forbidden", "You cannot change this member");
   } catch (e) {
@@ -147,10 +174,16 @@ export async function changeMemberRole(db: Database, userId: string, input: { or
   }
 }
 
-export async function removeMember(db: Database, userId: string, input: { organizationId: string; memberId: string }): Promise<ContentResult<{ removed: true }>> {
+export async function removeMember(
+  db: Database,
+  userId: string,
+  input: { organizationId: string; memberId: string },
+): Promise<ContentResult<{ removed: true }>> {
   if (!UUID_RE.test(input.organizationId) || !UUID_RE.test(input.memberId)) return fail("invalid_input", "invalid id");
   try {
-    const r = await db.asUser(userId, (tx) => tx.query(`delete from public.organization_members where organization_id = $1 and user_id = $2`, [input.organizationId, input.memberId]));
+    const r = await db.asUser(userId, (tx) =>
+      tx.query(`delete from public.organization_members where organization_id = $1 and user_id = $2`, [input.organizationId, input.memberId]),
+    );
     return r.rowCount === 1 ? ok({ removed: true as const }) : fail("forbidden", "You cannot remove this member");
   } catch (e) {
     return memberError(e);
@@ -206,7 +239,11 @@ const SITE_ROLES = ["SITE_ADMIN", "EDITOR", "AUTHOR", "CONTRIBUTOR", "VIEWER"] a
 export const ASSIGNABLE_SITE_ROLES: readonly string[] = SITE_ROLES;
 
 /** Grants, changes or (with role null) removes a member's site role. Requires org.members.manage and role rank. */
-export async function setSiteRole(db: Database, userId: string, input: { siteId: string; memberId: string; role: string | null }): Promise<ContentResult<{ role: string | null }>> {
+export async function setSiteRole(
+  db: Database,
+  userId: string,
+  input: { siteId: string; memberId: string; role: string | null },
+): Promise<ContentResult<{ role: string | null }>> {
   if (!UUID_RE.test(input.siteId) || !UUID_RE.test(input.memberId)) return fail("invalid_input", "invalid id");
   if (input.role !== null && !ASSIGNABLE_SITE_ROLES.includes(input.role)) return fail("invalid_input", "Choose a valid site role");
   try {

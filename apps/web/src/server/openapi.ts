@@ -40,7 +40,13 @@ const bodyErrors = {
   "422": errorResponse("The document contains content that is not allowed (`invalid_document`)"),
 };
 
-const p = (name: string, where: "path" | "query", schema: Json, description: string, required = where === "path"): Json => ({ name, in: where, required, description, schema });
+const p = (name: string, where: "path" | "query", schema: Json, description: string, required = where === "path"): Json => ({
+  name,
+  in: where,
+  required,
+  description,
+  schema,
+});
 const siteParams = [p("org", "path", str, "Organization slug"), p("site", "path", str, "Site slug")];
 const paginationParams = [
   p("limit", "query", { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: DEFAULT_LIMIT }, "Page size"),
@@ -53,9 +59,22 @@ const managePaginationParams = [
   paginationParams[2]!,
 ];
 const entryId = p("id", "path", uuid, "Entry id");
-const listOf = (item: string): Json => ({ type: "object", required: ["items", "pagination"], properties: { items: { type: "array", items: ref(item) }, pagination: ref("Pagination") } });
-const cacheHeaders: Json = { "Cache-Control": { description: "`public, max-age=0, s-maxage=60, stale-while-revalidate=300`", schema: str }, "Access-Control-Allow-Origin": { schema: { const: "*" } } };
-const preflight: Json = { summary: "CORS preflight", tags: ["Delivery"], security: [], parameters: siteParams, responses: { "204": { description: "CORS headers for GET" } } };
+const listOf = (item: string): Json => ({
+  type: "object",
+  required: ["items", "pagination"],
+  properties: { items: { type: "array", items: ref(item) }, pagination: ref("Pagination") },
+});
+const cacheHeaders: Json = {
+  "Cache-Control": { description: "`public, max-age=0, s-maxage=60, stale-while-revalidate=300`", schema: str },
+  "Access-Control-Allow-Origin": { schema: { const: "*" } },
+};
+const preflight: Json = {
+  summary: "CORS preflight",
+  tags: ["Delivery"],
+  security: [],
+  parameters: siteParams,
+  responses: { "204": { description: "CORS headers for GET" } },
+};
 
 const navLink: Json = { type: "object", required: ["label", "href"], properties: { label: str, href: str } };
 
@@ -82,7 +101,7 @@ export const openApiDocument = {
       "Lists take `limit` (1-100, default 20) and either `offset` or `page`, and return `pagination: { total, limit, offset, page, pageCount, hasMore }`.",
       "",
       "Webhooks: publishing and unpublishing through the API emit `entry.published` / `entry.unpublished` deliveries signed with " +
-        "`X-Nexus-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">`.",
+        '`X-Nexus-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`.',
     ].join("\n"),
     license: { name: "Apache-2.0", identifier: "Apache-2.0" },
   },
@@ -95,7 +114,12 @@ export const openApiDocument = {
   security: [],
   paths: {
     "/api/v1/openapi.json": {
-      get: { summary: "This document", tags: ["Meta"], security: [], responses: { "200": { description: "OpenAPI 3.1 document", content: { "application/json": { schema: { type: "object" } } } } } },
+      get: {
+        summary: "This document",
+        tags: ["Meta"],
+        security: [],
+        responses: { "200": { description: "OpenAPI 3.1 document", content: { "application/json": { schema: { type: "object" } } } } },
+      },
     },
     "/api/v1/sites/{org}/{site}": {
       get: {
@@ -134,7 +158,11 @@ export const openApiDocument = {
           "If a redirect matches instead, the answer is **200** with `{ redirect: { destination, status } }`; clients decide whether to follow it.",
         tags: ["Delivery"],
         security: [],
-        parameters: [...siteParams, p("path", "path", str, "Public path, e.g. `hello-world` or `docs/install`"), p("html", "query", { type: "string", enum: ["0", "1"], default: "1" }, "`0` skips rendering `entry.html`", false)],
+        parameters: [
+          ...siteParams,
+          p("path", "path", str, "Public path, e.g. `hello-world` or `docs/install`"),
+          p("html", "query", { type: "string", enum: ["0", "1"], default: "1" }, "`0` skips rendering `entry.html`", false),
+        ],
         responses: { "200": ok("Entry or redirect", { oneOf: [ref("PublicEntryResponse"), ref("RedirectResponse")] }, cacheHeaders), ...publicErrors },
       },
       options: preflight,
@@ -147,7 +175,10 @@ export const openApiDocument = {
         tags: ["Delivery"],
         security: [],
         parameters: [...siteParams, p("assetId", "path", uuid, "Media asset id")],
-        responses: { "200": ok("The asset", { type: "object", required: ["media"], properties: { media: ref("PublicMedia") } }, cacheHeaders), ...publicErrors },
+        responses: {
+          "200": ok("The asset", { type: "object", required: ["media"], properties: { media: ref("PublicMedia") } }, cacheHeaders),
+          ...publicErrors,
+        },
       },
       options: preflight,
     },
@@ -159,7 +190,13 @@ export const openApiDocument = {
         security: [{ apiKey: ["content:read"] }],
         parameters: [
           p("type", "query", str, "Content type key", false),
-          p("status", "query", { type: "string", enum: ["active", "draft", "published", "scheduled", "archived", "review", "all"], default: "active" }, "`active` = all but archived; `review` = pending review", false),
+          p(
+            "status",
+            "query",
+            { type: "string", enum: ["active", "draft", "published", "scheduled", "archived", "review", "all"], default: "active" },
+            "`active` = all but archived; `review` = pending review",
+            false,
+          ),
           p("q", "query", { type: "string", maxLength: 200 }, "Search in title and slug", false),
           p("sort", "query", { type: "string", enum: ["updated", "created", "title", "published"], default: "updated" }, "Sort key", false),
           p("dir", "query", { type: "string", enum: ["asc", "desc"], default: "desc" }, "Sort direction", false),
@@ -188,7 +225,12 @@ export const openApiDocument = {
         tags: ["Management"],
         security: [{ apiKey: ["content:read"] }],
         parameters: [entryId],
-        responses: { "200": ok("The entry", ref("EntryResponse")), "404": errorResponse("Unknown entry or entry of another site (`not_found`)"), "422": errorResponse("Stored document is invalid (`invalid_document`)"), ...managementErrors },
+        responses: {
+          "200": ok("The entry", ref("EntryResponse")),
+          "404": errorResponse("Unknown entry or entry of another site (`not_found`)"),
+          "422": errorResponse("Stored document is invalid (`invalid_document`)"),
+          ...managementErrors,
+        },
       },
       patch: {
         operationId: "updateEntry",
@@ -211,7 +253,8 @@ export const openApiDocument = {
       delete: {
         operationId: "deleteEntry",
         summary: "Delete an entry permanently",
-        description: "Published or scheduled entries answer 409: unpublish first. Drafts are archived, then deleted (restored to draft if the delete is refused). The key's user needs delete permission.",
+        description:
+          "Published or scheduled entries answer 409: unpublish first. Drafts are archived, then deleted (restored to draft if the delete is refused). The key's user needs delete permission.",
         tags: ["Management"],
         security: [{ apiKey: ["content:write"] }],
         parameters: [entryId],
@@ -258,7 +301,10 @@ export const openApiDocument = {
         summary: "Content types of the key's site",
         tags: ["Management"],
         security: [{ apiKey: ["content:read"] }],
-        responses: { "200": ok("All types (not paginated)", { type: "object", required: ["items"], properties: { items: { type: "array", items: ref("ContentType") } } }), ...managementErrors },
+        responses: {
+          "200": ok("All types (not paginated)", { type: "object", required: ["items"], properties: { items: { type: "array", items: ref("ContentType") } } }),
+          ...managementErrors,
+        },
       },
     },
     "/api/v1/manage/media": {
@@ -279,7 +325,12 @@ export const openApiDocument = {
   },
   components: {
     securitySchemes: {
-      apiKey: { type: "http", scheme: "bearer", bearerFormat: "nxk_<prefix>_<secret>", description: "Site API key created under Developers. Scopes: content:read, content:write, content:publish, media:read." },
+      apiKey: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "nxk_<prefix>_<secret>",
+        description: "Site API key created under Developers. Scopes: content:read, content:write, content:publish, media:read.",
+      },
     },
     responses: {
       Unauthorized: {
@@ -312,15 +363,28 @@ export const openApiDocument = {
       },
       Document: {
         type: "object",
-        description: "Editor document (ProseMirror-style JSON): `{ version: 1, type: \"doc\", content: [...] }`. Validated on write; disallowed content answers 422 `invalid_document`.",
+        description:
+          'Editor document (ProseMirror-style JSON): `{ version: 1, type: "doc", content: [...] }`. Validated on write; disallowed content answers 422 `invalid_document`.',
         required: ["version", "type", "content"],
         properties: { version: { const: 1 }, type: { const: "doc" }, content: { type: "array", items: { type: "object" } } },
       },
-      PublicVariant: { type: "object", required: ["variant", "format", "width", "height", "url"], properties: { variant: str, format: str, width: nullable(int), height: nullable(int), url: { type: "string", format: "uri" } } },
+      PublicVariant: {
+        type: "object",
+        required: ["variant", "format", "width", "height", "url"],
+        properties: { variant: str, format: str, width: nullable(int), height: nullable(int), url: { type: "string", format: "uri" } },
+      },
       PublicMedia: {
         type: "object",
         required: ["id", "kind", "filename", "mimeType", "sizeBytes", "alt", "variants"],
-        properties: { id: uuid, kind: str, filename: str, mimeType: nullable(str), sizeBytes: nullable(int), alt: nullable(str), variants: { type: "array", items: ref("PublicVariant") } },
+        properties: {
+          id: uuid,
+          kind: str,
+          filename: str,
+          mimeType: nullable(str),
+          sizeBytes: nullable(int),
+          alt: nullable(str),
+          variants: { type: "array", items: ref("PublicVariant") },
+        },
       },
       PublicSite: {
         type: "object",
@@ -340,7 +404,14 @@ export const openApiDocument = {
           seo: {
             type: "object",
             required: ["titleTemplate", "defaultDescription", "defaultOgImage", "noindex", "organizationName", "sameAs"],
-            properties: { titleTemplate: str, defaultDescription: str, defaultOgImage: nullable(ref("PublicMedia")), noindex: bool, organizationName: str, sameAs: { type: "array", items: str } },
+            properties: {
+              titleTemplate: str,
+              defaultDescription: str,
+              defaultOgImage: nullable(ref("PublicMedia")),
+              noindex: bool,
+              organizationName: str,
+              sameAs: { type: "array", items: str },
+            },
           },
         },
       },
@@ -364,11 +435,34 @@ export const openApiDocument = {
       PublicSeo: {
         type: "object",
         required: ["seoTitle", "metaDescription", "canonicalUrl", "robotsIndex", "robotsFollow", "ogImageMediaId"],
-        properties: { seoTitle: nullable(str), metaDescription: nullable(str), canonicalUrl: nullable(str), robotsIndex: bool, robotsFollow: bool, ogImageMediaId: nullable(uuid) },
+        properties: {
+          seoTitle: nullable(str),
+          metaDescription: nullable(str),
+          canonicalUrl: nullable(str),
+          robotsIndex: bool,
+          robotsFollow: bool,
+          ogImageMediaId: nullable(uuid),
+        },
       },
       PublicEntry: {
         type: "object",
-        required: ["entryId", "typeKey", "typeName", "title", "slug", "path", "url", "summary", "fields", "relations", "featuredMediaId", "seo", "publishedAt", "updatedAt", "document"],
+        required: [
+          "entryId",
+          "typeKey",
+          "typeName",
+          "title",
+          "slug",
+          "path",
+          "url",
+          "summary",
+          "fields",
+          "relations",
+          "featuredMediaId",
+          "seo",
+          "publishedAt",
+          "updatedAt",
+          "document",
+        ],
         properties: {
           entryId: uuid,
           typeKey: str,
@@ -395,7 +489,11 @@ export const openApiDocument = {
           entry: ref("PublicEntry"),
           related: {
             type: "object",
-            additionalProperties: { type: "object", required: ["entryId", "typeKey", "title", "path", "url"], properties: { entryId: uuid, typeKey: str, title: str, path: str, url: str } },
+            additionalProperties: {
+              type: "object",
+              required: ["entryId", "typeKey", "title", "path", "url"],
+              properties: { entryId: uuid, typeKey: str, title: str, path: str, url: str },
+            },
           },
           media: { type: "object", additionalProperties: ref("PublicMedia"), description: "Public media used by the entry, keyed by asset id" },
         },
@@ -403,12 +501,35 @@ export const openApiDocument = {
       RedirectResponse: {
         type: "object",
         required: ["redirect"],
-        properties: { redirect: { type: "object", required: ["destination", "status"], properties: { destination: str, status: { type: "integer", enum: [301, 302, 307, 308] } } } },
+        properties: {
+          redirect: {
+            type: "object",
+            required: ["destination", "status"],
+            properties: { destination: str, status: { type: "integer", enum: [301, 302, 307, 308] } },
+          },
+        },
       },
-      Author: nullable({ type: "object", required: ["id", "email", "name"], properties: { id: uuid, email: str, name: nullable(str) } } as Record<string, Json>),
+      Author: nullable({ type: "object", required: ["id", "email", "name"], properties: { id: uuid, email: str, name: nullable(str) } } as Record<
+        string,
+        Json
+      >),
       EntryListItem: {
         type: "object",
-        required: ["id", "typeKey", "typeName", "title", "slug", "path", "status", "reviewStatus", "updatedAt", "publishedAt", "scheduledFor", "author", "hasUnpublishedChanges"],
+        required: [
+          "id",
+          "typeKey",
+          "typeName",
+          "title",
+          "slug",
+          "path",
+          "status",
+          "reviewStatus",
+          "updatedAt",
+          "publishedAt",
+          "scheduledFor",
+          "author",
+          "hasUnpublishedChanges",
+        ],
         properties: {
           id: uuid,
           typeKey: str,
@@ -428,14 +549,37 @@ export const openApiDocument = {
       Seo: {
         type: "object",
         required: ["seoTitle", "metaDescription", "canonicalUrl", "robotsIndex", "robotsFollow", "ogImageMediaId", "focusKeyword"],
-        properties: { seoTitle: nullable(str), metaDescription: nullable(str), canonicalUrl: nullable(str), robotsIndex: bool, robotsFollow: bool, ogImageMediaId: nullable(uuid), focusKeyword: nullable(str) },
+        properties: {
+          seoTitle: nullable(str),
+          metaDescription: nullable(str),
+          canonicalUrl: nullable(str),
+          robotsIndex: bool,
+          robotsFollow: bool,
+          ogImageMediaId: nullable(uuid),
+          focusKeyword: nullable(str),
+        },
       },
       Entry: {
         allOf: [
           ref("EntryListItem"),
           {
             type: "object",
-            required: ["siteId", "orgSlug", "siteSlug", "summary", "document", "fields", "relations", "featuredMediaId", "seo", "reviewNote", "unpublishAt", "versionCount", "canEdit", "canPublish"],
+            required: [
+              "siteId",
+              "orgSlug",
+              "siteSlug",
+              "summary",
+              "document",
+              "fields",
+              "relations",
+              "featuredMediaId",
+              "seo",
+              "reviewNote",
+              "unpublishAt",
+              "versionCount",
+              "canEdit",
+              "canPublish",
+            ],
             properties: {
               siteId: uuid,
               orgSlug: { type: "string", description: "For delivery URLs: /api/v1/sites/{orgSlug}/{siteSlug}" },
@@ -445,7 +589,10 @@ export const openApiDocument = {
               fields: { type: "object", additionalProperties: true },
               relations: {
                 type: "object",
-                additionalProperties: { type: "array", items: { type: "object", required: ["id", "title", "typeKey", "status"], properties: { id: uuid, title: str, typeKey: str, status: str } } },
+                additionalProperties: {
+                  type: "array",
+                  items: { type: "object", required: ["id", "title", "typeKey", "status"], properties: { id: uuid, title: str, typeKey: str, status: str } },
+                },
               },
               featuredMediaId: nullable(uuid),
               seo: ref("Seo"),
@@ -487,7 +634,15 @@ export const openApiDocument = {
             type: "object",
             additionalProperties: false,
             description: "Merged into the current SEO fields",
-            properties: { seoTitle: nullable(str), metaDescription: nullable(str), canonicalUrl: nullable(str), robotsIndex: bool, robotsFollow: bool, ogImageMediaId: nullable(uuid), focusKeyword: nullable(str) },
+            properties: {
+              seoTitle: nullable(str),
+              metaDescription: nullable(str),
+              canonicalUrl: nullable(str),
+              robotsIndex: bool,
+              robotsFollow: bool,
+              ogImageMediaId: nullable(uuid),
+              focusKeyword: nullable(str),
+            },
           },
           baseUpdatedAt: { ...dateTime, description: "The `updatedAt` you read; 409 if the entry changed since" },
         },
@@ -512,11 +667,37 @@ export const openApiDocument = {
       ContentType: {
         type: "object",
         required: ["id", "key", "name", "description", "urlPrefix", "hasBody", "isBuiltin", "sortOrder", "fields", "entryCount"],
-        properties: { id: uuid, key: str, name: str, description: nullable(str), urlPrefix: str, hasBody: bool, isBuiltin: bool, sortOrder: int, fields: { type: "array", items: ref("FieldDefinition") }, entryCount: int },
+        properties: {
+          id: uuid,
+          key: str,
+          name: str,
+          description: nullable(str),
+          urlPrefix: str,
+          hasBody: bool,
+          isBuiltin: bool,
+          sortOrder: int,
+          fields: { type: "array", items: ref("FieldDefinition") },
+          entryCount: int,
+        },
       },
       MediaItem: {
         type: "object",
-        required: ["id", "kind", "status", "filename", "title", "altText", "mimeType", "sizeBytes", "width", "height", "durationSeconds", "rejectionReason", "isPublic", "createdAt"],
+        required: [
+          "id",
+          "kind",
+          "status",
+          "filename",
+          "title",
+          "altText",
+          "mimeType",
+          "sizeBytes",
+          "width",
+          "height",
+          "durationSeconds",
+          "rejectionReason",
+          "isPublic",
+          "createdAt",
+        ],
         properties: {
           id: uuid,
           kind: { type: "string", enum: ["image", "video", "document", "other"] },

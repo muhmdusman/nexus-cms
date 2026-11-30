@@ -22,7 +22,11 @@ export async function updateProfileAction(_prev: FormState, form: FormData): Pro
 }
 
 const passwords = z
-  .object({ currentPassword: z.string().max(256), newPassword: z.string().min(12, "Use at least 12 characters for the new password").max(256), confirmPassword: z.string() })
+  .object({
+    currentPassword: z.string().max(256),
+    newPassword: z.string().min(12, "Use at least 12 characters for the new password").max(256),
+    confirmPassword: z.string(),
+  })
   .refine((v) => v.newPassword === v.confirmPassword, { message: "The new passwords do not match", path: ["confirmPassword"] });
 
 /**
@@ -31,7 +35,11 @@ const passwords = z
  */
 export async function changePasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser("/dashboard/profile");
-  const parsed = passwords.safeParse({ currentPassword: field(form, "currentPassword"), newPassword: field(form, "newPassword"), confirmPassword: field(form, "confirmPassword") });
+  const parsed = passwords.safeParse({
+    currentPassword: field(form, "currentPassword"),
+    newPassword: field(form, "newPassword"),
+    confirmPassword: field(form, "confirmPassword"),
+  });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again" };
   const ip = await clientIp();
   if (!(await allow(`password-change:user:${user.id}`, 5, 900)) || !(await allow(`password-change:ip:${ip}`, 20, 900))) {

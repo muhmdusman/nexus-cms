@@ -7,7 +7,14 @@ import { requireUser } from "@/server/session";
 import { toResult, type ActionResult } from "./result";
 
 /** Creates (no `id`) or updates a redirect. The service validates paths, type and loops. */
-export async function saveRedirectAction(input: { siteId: string; id?: string; source: string; destination: string; type: string; isActive: boolean }): Promise<ActionResult<{ id: string }>> {
+export async function saveRedirectAction(input: {
+  siteId: string;
+  id?: string;
+  source: string;
+  destination: string;
+  type: string;
+  isActive: boolean;
+}): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   const r = await saveRedirect(container().db, user.id, {
     siteId: String(input.siteId),

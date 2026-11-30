@@ -35,7 +35,19 @@ export function LocalTime({ iso }: { iso: string }) {
   return <time dateTime={iso}>{text}</time>;
 }
 
-function ScheduleForm({ label, buttonLabel, disabled, onSubmit, testId }: { label: string; buttonLabel: string; disabled: boolean; onSubmit: (iso: string) => Promise<boolean>; testId: string }) {
+function ScheduleForm({
+  label,
+  buttonLabel,
+  disabled,
+  onSubmit,
+  testId,
+}: {
+  label: string;
+  buttonLabel: string;
+  disabled: boolean;
+  onSubmit: (iso: string) => Promise<boolean>;
+  testId: string;
+}) {
   const [value, setValue] = useState("");
   const [min, setMin] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +75,14 @@ function ScheduleForm({ label, buttonLabel, disabled, onSubmit, testId }: { labe
       }}
     >
       <Field label={label} error={error ?? undefined} hint={zone ? `Your local time (${zone})` : "Your local time"}>
-        <Input type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} {...(min ? { min } : {})} disabled={disabled} data-testid={testId} />
+        <Input
+          type="datetime-local"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          {...(min ? { min } : {})}
+          disabled={disabled}
+          data-testid={testId}
+        />
       </Field>
       <Button type="submit" variant="secondary" size="sm" disabled={disabled || value === ""} className="justify-self-start">
         <CalendarClock className="size-4" aria-hidden /> {buttonLabel}
@@ -178,7 +197,13 @@ export function PublishingPanel(p: PublishingPanelProps) {
               </Button>
             </div>
           ) : null}
-          <ScheduleForm label={s.scheduledFor ? "Reschedule publishing" : "Schedule publishing"} buttonLabel="Schedule publish" disabled={working || p.blocked} onSubmit={p.onSchedulePublish} testId="schedule-publish-at" />
+          <ScheduleForm
+            label={s.scheduledFor ? "Reschedule publishing" : "Schedule publishing"}
+            buttonLabel="Schedule publish"
+            disabled={working || p.blocked}
+            onSubmit={p.onSchedulePublish}
+            testId="schedule-publish-at"
+          />
           {s.status === "published" || s.status === "scheduled" ? (
             <>
               {s.unpublishAt ? (
@@ -191,7 +216,13 @@ export function PublishingPanel(p: PublishingPanelProps) {
                   </Button>
                 </div>
               ) : null}
-              <ScheduleForm label={s.unpublishAt ? "Reschedule taking offline" : "Schedule taking offline"} buttonLabel="Schedule unpublish" disabled={working} onSubmit={p.onScheduleUnpublish} testId="schedule-unpublish-at" />
+              <ScheduleForm
+                label={s.unpublishAt ? "Reschedule taking offline" : "Schedule taking offline"}
+                buttonLabel="Schedule unpublish"
+                disabled={working}
+                onSubmit={p.onScheduleUnpublish}
+                testId="schedule-unpublish-at"
+              />
             </>
           ) : null}
         </section>
@@ -205,7 +236,10 @@ export function PublishingPanel(p: PublishingPanelProps) {
             Review
           </h3>
           {s.reviewNote ? (
-            <Alert tone={s.reviewStatus === "changes_requested" ? "warning" : "info"} title={s.reviewStatus === "changes_requested" ? "Requested changes" : "Note for the reviewer"}>
+            <Alert
+              tone={s.reviewStatus === "changes_requested" ? "warning" : "info"}
+              title={s.reviewStatus === "changes_requested" ? "Requested changes" : "Note for the reviewer"}
+            >
               <span className="whitespace-pre-wrap">{s.reviewNote}</span>
             </Alert>
           ) : null}
@@ -235,7 +269,14 @@ export function PublishingPanel(p: PublishingPanelProps) {
               <Field label="What should change?" required>
                 <Textarea value={changesNote} onChange={(e) => setChangesNote(e.target.value)} rows={3} maxLength={2000} disabled={working} />
               </Field>
-              <Button type="submit" size="sm" variant="secondary" disabled={working || changesNote.trim() === ""} loading={p.busy === "changes"} className="justify-self-start">
+              <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                disabled={working || changesNote.trim() === ""}
+                loading={p.busy === "changes"}
+                className="justify-self-start"
+              >
                 Request changes
               </Button>
               <p className="text-xs text-muted-fg">Publishing approves the review.</p>
@@ -280,7 +321,11 @@ export function PublishingPanel(p: PublishingPanelProps) {
                   </Button>
                 }
                 title="Archive this entry?"
-                description={s.status === "published" ? "The page goes offline and scheduled actions are cancelled. You can restore it later." : "Scheduled actions are cancelled. You can restore it later."}
+                description={
+                  s.status === "published"
+                    ? "The page goes offline and scheduled actions are cancelled. You can restore it later."
+                    : "Scheduled actions are cancelled. You can restore it later."
+                }
                 confirmLabel="Archive"
                 onConfirm={p.onArchive}
               />

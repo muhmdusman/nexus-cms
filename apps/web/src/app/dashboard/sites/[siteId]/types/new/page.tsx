@@ -16,7 +16,11 @@ export default async function NewContentTypePage({ params }: { params: Promise<{
       <PageHeader
         title="New content type"
         description="For example products, events or team members. Each type gets its own address prefix and fields."
-        breadcrumbs={[{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: "Content types", href: `/dashboard/sites/${site.id}/types` }, { label: "New" }]}
+        breadcrumbs={[
+          { label: site.name, href: `/dashboard/sites/${site.id}` },
+          { label: "Content types", href: `/dashboard/sites/${site.id}/types` },
+          { label: "New" },
+        ]}
       />
       {site.canManage ? (
         <TypeEditor siteId={site.id} mode="create" canManage targetTypes={types.ok ? types.value.map((t) => ({ key: t.key, name: t.name })) : []} />

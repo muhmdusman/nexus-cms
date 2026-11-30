@@ -56,9 +56,7 @@ export function Toaster({ label = "Notifications ({hotkey})" }: ToasterProps) {
             <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", dots[tone])} />
             <div className="grid gap-1">
               <ToastPrimitive.Title className="text-sm font-semibold">{t.title}</ToastPrimitive.Title>
-              {t.description ? (
-                <ToastPrimitive.Description className="text-sm text-muted-fg">{t.description}</ToastPrimitive.Description>
-              ) : null}
+              {t.description ? <ToastPrimitive.Description className="text-sm text-muted-fg">{t.description}</ToastPrimitive.Description> : null}
             </div>
             <ToastPrimitive.Close
               className={cn(
@@ -72,10 +70,7 @@ export function Toaster({ label = "Notifications ({hotkey})" }: ToasterProps) {
           </ToastPrimitive.Root>
         );
       })}
-      <ToastPrimitive.Viewport
-        label={label}
-        className="fixed bottom-0 right-0 z-[100] flex max-h-screen w-full flex-col gap-2 p-4 outline-none sm:max-w-sm"
-      />
+      <ToastPrimitive.Viewport label={label} className="fixed bottom-0 right-0 z-[100] flex max-h-screen w-full flex-col gap-2 p-4 outline-none sm:max-w-sm" />
     </ToastPrimitive.Provider>
   );
 }

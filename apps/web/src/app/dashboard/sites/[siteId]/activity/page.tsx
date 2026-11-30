@@ -13,19 +13,35 @@ export const metadata: Metadata = { title: "Activity" };
 
 const PAGE_SIZE = 50;
 
-export default async function ActivityPage({ params, searchParams }: { params: Promise<{ siteId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function ActivityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ siteId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { siteId } = await params;
   const sp = await searchParams;
   const { user, site } = await loadSite(siteId);
   const actionRaw = param(sp["action"]) ?? "";
   const action = ACTIVITY_FILTERS.some((f) => f.value === actionRaw) ? actionRaw : "";
   const page = pageParam(sp["page"]);
-  const r = await listActivity(container().db, user.id, { organizationId: site.organizationId, siteId: site.id, page, pageSize: PAGE_SIZE, ...(action ? { action: `${action}.` } : {}) });
+  const r = await listActivity(container().db, user.id, {
+    organizationId: site.organizationId,
+    siteId: site.id,
+    page,
+    pageSize: PAGE_SIZE,
+    ...(action ? { action: `${action}.` } : {}),
+  });
   const base = `/dashboard/sites/${site.id}/activity`;
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Activity" description="Who changed what on this website, newest first." breadcrumbs={[{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: "Activity" }]} />
+      <PageHeader
+        title="Activity"
+        description="Who changed what on this website, newest first."
+        breadcrumbs={[{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: "Activity" }]}
+      />
       {!r.ok ? (
         <Alert tone="danger" title="Could not load activity">
           {r.error.message}
@@ -49,7 +65,11 @@ export default async function ActivityPage({ params, searchParams }: { params: P
             ) : null}
           </form>
           {r.value.items.length === 0 ? (
-            <EmptyState icon={<Activity />} title={action ? "No matching activity" : "No activity yet"} description="Changes to content, media and settings appear here." />
+            <EmptyState
+              icon={<Activity />}
+              title={action ? "No matching activity" : "No activity yet"}
+              description="Changes to content, media and settings appear here."
+            />
           ) : (
             <>
               <p className="text-sm text-muted-fg">{r.value.total.toLocaleString("en")} events</p>

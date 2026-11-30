@@ -82,8 +82,14 @@ export function storageContract(name: string, factory: () => Promise<{ storage: 
         await s.put("p/a", bytes("1"));
         await s.put("p/sub/c", bytes("1"));
         await s.put("q/z", bytes("1"));
-        assert.deepEqual((await s.list("p/")).map((o) => o.key), ["p/a", "p/b", "p/sub/c"]);
-        assert.deepEqual((await s.list("zzz/")).map((o) => o.key), []);
+        assert.deepEqual(
+          (await s.list("p/")).map((o) => o.key),
+          ["p/a", "p/b", "p/sub/c"],
+        );
+        assert.deepEqual(
+          (await s.list("zzz/")).map((o) => o.key),
+          [],
+        );
       }));
 
     it("rejects unsafe keys on every operation", () =>
@@ -106,10 +112,7 @@ export function storageContract(name: string, factory: () => Promise<{ storage: 
 }
 
 // ---------------------------------------------------------------- JobQueue
-export function queueContract(
-  name: string,
-  factory: (clock: { now: Date }) => Promise<{ queue: JobQueue; cleanup(): Promise<void> }>,
-): void {
+export function queueContract(name: string, factory: (clock: { now: Date }) => Promise<{ queue: JobQueue; cleanup(): Promise<void> }>): void {
   describe(`JobQueue contract: ${name}`, () => {
     const setup = async () => {
       const clock = { now: new Date("2026-01-01T00:00:00Z") };

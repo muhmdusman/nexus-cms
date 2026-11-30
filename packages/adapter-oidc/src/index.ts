@@ -42,7 +42,12 @@ const b64url = (b: Buffer) => b.toString("base64url");
 /** Random values for one sign-in attempt. Keep them server-side (an encrypted cookie) until the callback. */
 export function createAuthRequest(): { state: string; nonce: string; codeVerifier: string; codeChallenge: string } {
   const codeVerifier = b64url(randomBytes(32));
-  return { state: b64url(randomBytes(24)), nonce: b64url(randomBytes(24)), codeVerifier, codeChallenge: b64url(createHash("sha256").update(codeVerifier).digest()) };
+  return {
+    state: b64url(randomBytes(24)),
+    nonce: b64url(randomBytes(24)),
+    codeVerifier,
+    codeChallenge: b64url(createHash("sha256").update(codeVerifier).digest()),
+  };
 }
 
 export class OidcClient {
@@ -51,7 +56,9 @@ export class OidcClient {
   #jwks: JWTVerifyGetKey | null = null;
 
   constructor(settings: OidcSettings) {
-    this.#s = { scopes: ["openid", "email", "profile"], fetch: settings.fetch ?? fetch, ...settings } as Required<Omit<OidcSettings, "fetch">> & { fetch: typeof fetch };
+    this.#s = { scopes: ["openid", "email", "profile"], fetch: settings.fetch ?? fetch, ...settings } as Required<Omit<OidcSettings, "fetch">> & {
+      fetch: typeof fetch;
+    };
     for (const [k, v] of Object.entries({ issuer: settings.issuer, redirectUri: settings.redirectUri })) {
       const u = new URL(v);
       if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") throw new OidcError(`${k} must use https`);
@@ -88,8 +95,20 @@ export class OidcClient {
   /** Exchanges the code and verifies the ID token (signature, issuer, audience, expiry, nonce). */
   async complete(input: { code: string; codeVerifier: string; nonce: string }): Promise<OidcIdentity> {
     const d = await this.#discover();
-    const body = new URLSearchParams({ grant_type: "authorization_code", code: input.code, redirect_uri: this.#s.redirectUri, code_verifier: input.codeVerifier, client_id: this.#s.clientId, client_secret: this.#s.clientSecret });
-    const res = await this.#s.fetch(d.token_endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body, signal: AbortSignal.timeout(10_000) });
+    const body = new URLSearchParams({
+      grant_type: "authorization_code",
+      code: input.code,
+      redirect_uri: this.#s.redirectUri,
+      code_verifier: input.codeVerifier,
+      client_id: this.#s.clientId,
+      client_secret: this.#s.clientSecret,
+    });
+    const res = await this.#s.fetch(d.token_endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!res.ok) throw new OidcError(`the provider refused the sign-in (HTTP ${res.status})`);
     const tokens = (await res.json()) as { id_token?: string };
     if (!tokens.id_token) throw new OidcError("the provider returned no ID token");

@@ -8,7 +8,18 @@ import { InvalidStructuredDataError, isAbsoluteHttpUrl, isIsoDate, type JsonLd }
 const CONTEXT = "https://schema.org";
 
 /** schema.org types this package builds and validates. */
-export const SUPPORTED_JSONLD_TYPES = ["Article", "BlogPosting", "Organization", "Person", "Product", "BreadcrumbList", "WebSite", "WebPage", "CollectionPage", "FAQPage"] as const;
+export const SUPPORTED_JSONLD_TYPES = [
+  "Article",
+  "BlogPosting",
+  "Organization",
+  "Person",
+  "Product",
+  "BreadcrumbList",
+  "WebSite",
+  "WebPage",
+  "CollectionPage",
+  "FAQPage",
+] as const;
 export type SupportedJsonLdType = (typeof SUPPORTED_JSONLD_TYPES)[number];
 
 const requireName = (value: unknown, what: string): string => {
@@ -75,7 +86,8 @@ export function articleJsonLd(input: ArticleInput): JsonLd {
   if (headline.length > 110) throw new InvalidStructuredDataError(`${type} headline should be at most 110 characters`);
   if (!isAbsoluteHttpUrl(input.url)) throw new InvalidStructuredDataError(`${type} url must be an absolute http(s) URL`);
   if (Number.isNaN(Date.parse(input.datePublished))) throw new InvalidStructuredDataError("datePublished must be an ISO 8601 date");
-  if (input.dateModified !== undefined && Number.isNaN(Date.parse(input.dateModified))) throw new InvalidStructuredDataError("dateModified must be an ISO 8601 date");
+  if (input.dateModified !== undefined && Number.isNaN(Date.parse(input.dateModified)))
+    throw new InvalidStructuredDataError("dateModified must be an ISO 8601 date");
   const images = (input.imageUrls ?? []).filter(isAbsoluteHttpUrl);
 
   const people = (input.authors?.length ? input.authors : input.authorName !== undefined ? [{ name: input.authorName }] : [])
@@ -255,7 +267,12 @@ export function faqPageJsonLd(items: Array<{ question: string; answer: string }>
  * such as "</script><script>..." from closing the element.
  */
 export function serializeJsonLd(data: JsonLd | JsonLd[]): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 export type JsonLdValidation = { ok: true } | { ok: false; errors: string[] };
@@ -311,7 +328,8 @@ function validateOne(d: unknown, at: string): string[] {
       break;
     case "Product":
       need("name");
-      if (d.offers === undefined && d.review === undefined && d.aggregateRating === undefined) err(`Product requires one of "offers", "review" or "aggregateRating"`);
+      if (d.offers === undefined && d.review === undefined && d.aggregateRating === undefined)
+        err(`Product requires one of "offers", "review" or "aggregateRating"`);
       break;
     case "BreadcrumbList": {
       const list = d.itemListElement;
@@ -346,7 +364,8 @@ function validateOne(d: unknown, at: string): string[] {
       if (qs.length > FAQ_MAX_ITEMS) err(`FAQPage has more than ${FAQ_MAX_ITEMS} questions`);
       qs.forEach((q, i) => {
         if (!isObj(q) || q["@type"] !== "Question" || !nonEmpty(q.name)) return err(`mainEntity[${i}] must be a Question with a name`);
-        if (!isObj(q.acceptedAnswer) || q.acceptedAnswer["@type"] !== "Answer" || !nonEmpty(q.acceptedAnswer.text)) err(`mainEntity[${i}] needs an acceptedAnswer with text`);
+        if (!isObj(q.acceptedAnswer) || q.acceptedAnswer["@type"] !== "Answer" || !nonEmpty(q.acceptedAnswer.text))
+          err(`mainEntity[${i}] needs an acceptedAnswer with text`);
       });
       break;
     }

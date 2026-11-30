@@ -11,7 +11,10 @@ export function GET(request: Request, ctx: Ctx): Promise<Response> {
   return publicEndpoint(request, async () => {
     const { org, site } = await ctx.params;
     const s = await requirePublicSite(org, site);
-    const media = await publicMediaMap(s.siteId, [s.settings.logoMediaId, s.settings.seo.defaultOgImageId].filter((x): x is string => !!x));
+    const media = await publicMediaMap(
+      s.siteId,
+      [s.settings.logoMediaId, s.settings.seo.defaultOgImageId].filter((x): x is string => !!x),
+    );
     return json("public", { site: serializeSite(org, site, s, media) });
   });
 }

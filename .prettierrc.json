@@ -1,0 +1,7 @@
+{
+  "printWidth": 160,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "semi": true,
+  "proseWrap": "preserve"
+}

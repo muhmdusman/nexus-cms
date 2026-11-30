@@ -18,7 +18,12 @@ describe("parseEmbedUrl", () => {
     ]) {
       assert.deepEqual(parseEmbedUrl(url), yt, url);
     }
-    for (const url of ["https://vimeo.com/76979871", "https://www.vimeo.com/76979871", "https://player.vimeo.com/video/76979871", "https://player.vimeo.com/video/76979871?h=abc"]) {
+    for (const url of [
+      "https://vimeo.com/76979871",
+      "https://www.vimeo.com/76979871",
+      "https://player.vimeo.com/video/76979871",
+      "https://player.vimeo.com/video/76979871?h=abc",
+    ]) {
       assert.deepEqual(parseEmbedUrl(url), vm, url);
     }
   });

@@ -3,7 +3,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, FileText } from "lucide-react";
 import { getMediaDetail, type MediaDetail } from "@nexus-cms/media";
-import { Alert, Badge, buttonVariants, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  buttonVariants,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nexus-cms/ui";
 import { CopyButton } from "@/components/media/copy-button";
 import { DeleteMediaButton, MediaDetailsForm } from "@/components/media/media-details-form";
 import { formatDateTime, formatDimensions, formatDuration, formatSize, KIND_LABELS, mediaStatus } from "@/components/media/media-format";
@@ -28,7 +44,14 @@ function Preview({ d }: { d: MediaDetail }) {
   if (d.kind === "video" && has("video", "mp4")) {
     const poster = has("poster", "webp") ? dashboardMediaUrl(d.id, "poster") : has("large", "webp") ? dashboardMediaUrl(d.id, "large") : undefined;
     return (
-      <video controls preload="metadata" className="w-full rounded-lg bg-black" {...(poster ? { poster } : {})} {...(d.width && d.height ? { width: d.width, height: d.height } : {})} data-testid="media-preview">
+      <video
+        controls
+        preload="metadata"
+        className="w-full rounded-lg bg-black"
+        {...(poster ? { poster } : {})}
+        {...(d.width && d.height ? { width: d.width, height: d.height } : {})}
+        data-testid="media-preview"
+      >
         <source src={dashboardMediaUrl(d.id, "video")} type="video/mp4" />
         Your browser cannot play this video.
       </video>
@@ -55,7 +78,7 @@ function Preview({ d }: { d: MediaDetail }) {
   return (
     <picture>
       {has(variant, "avif") ? <source type="image/avif" srcSet={dashboardMediaUrl(d.id, variant, "avif")} /> : null}
-      {/* eslint-disable-next-line @next/next/no-img-element -- access-checked member route */}
+      {}
       <img
         src={dashboardMediaUrl(d.id, variant)}
         alt={d.altText ?? ""}
@@ -74,7 +97,11 @@ export default async function MediaDetailPage({ params }: { params: Promise<{ si
   const r = await getMediaDetail(container().db, user.id, assetId);
   if (!r.ok) {
     if (r.error.code === "not_found" || r.error.code === "invalid_input") notFound();
-    return <Alert tone="danger" title="Could not load this file">{r.error.message}</Alert>;
+    return (
+      <Alert tone="danger" title="Could not load this file">
+        {r.error.message}
+      </Alert>
+    );
   }
   const d = r.value;
   if (d.siteId !== siteId) notFound();
@@ -158,7 +185,9 @@ export default async function MediaDetailPage({ params }: { params: Promise<{ si
                   </TableBody>
                 </Table>
               )}
-              {d.inPublishedUse ? <p className="mt-3 text-sm text-muted-fg">Published content or the site settings use this file, so it cannot be deleted.</p> : null}
+              {d.inPublishedUse ? (
+                <p className="mt-3 text-sm text-muted-fg">Published content or the site settings use this file, so it cannot be deleted.</p>
+              ) : null}
             </CardContent>
           </Card>
 
@@ -193,8 +222,17 @@ export default async function MediaDetailPage({ params }: { params: Promise<{ si
                           {v.variant === "original" ? (
                             <span className="text-xs text-muted-fg">Private</span>
                           ) : d.status === "READY" ? (
-                            <a href={dashboardMediaUrl(d.id, v.variant, v.format)} target="_blank" rel="noopener" className="text-sm text-primary hover:underline">
-                              Open<span className="sr-only"> {v.variant} {v.format}</span>
+                            <a
+                              href={dashboardMediaUrl(d.id, v.variant, v.format)}
+                              target="_blank"
+                              rel="noopener"
+                              className="text-sm text-primary hover:underline"
+                            >
+                              Open
+                              <span className="sr-only">
+                                {" "}
+                                {v.variant} {v.format}
+                              </span>
                             </a>
                           ) : null}
                         </TableCell>

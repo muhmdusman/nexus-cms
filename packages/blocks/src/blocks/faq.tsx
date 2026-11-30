@@ -56,7 +56,10 @@ export const faq: BlockDefinition<FaqData> = {
                     )}
                   >
                     {item.question}
-                    <span aria-hidden="true" className="text-2xl leading-none text-[var(--site-muted-fg,#4b5563)] group-open:rotate-45 motion-safe:transition-transform">
+                    <span
+                      aria-hidden="true"
+                      className="text-2xl leading-none text-[var(--site-muted-fg,#4b5563)] group-open:rotate-45 motion-safe:transition-transform"
+                    >
                       +
                     </span>
                   </summary>

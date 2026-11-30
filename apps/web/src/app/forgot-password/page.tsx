@@ -17,7 +17,11 @@ export default function ForgotPasswordPage() {
         </Link>
       }
     >
-      <AuthForm action={requestPasswordResetAction} submit="Send reset link" fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email" }]} />
+      <AuthForm
+        action={requestPasswordResetAction}
+        submit="Send reset link"
+        fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email" }]}
+      />
     </AuthShell>
   );
 }

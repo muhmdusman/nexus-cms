@@ -19,7 +19,10 @@ export const fieldDefinitionSchema = z
     min: z.number().optional(),
     max: z.number().optional(),
     options: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
-    to: z.string().regex(/^[a-z][a-z0-9_]{1,62}$/).optional(),
+    to: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{1,62}$/)
+      .optional(),
     multiple: z.boolean().optional(),
   })
   .strict()
@@ -57,7 +60,10 @@ function valueSchema(f: FieldDefinition): z.ZodType {
   switch (f.type) {
     case "text":
     case "textarea":
-      return z.string().trim().max(f.maxLength ?? (f.type === "text" ? 300 : 5000));
+      return z
+        .string()
+        .trim()
+        .max(f.maxLength ?? (f.type === "text" ? 300 : 5000));
     case "number": {
       let s = z.number().finite();
       if (f.min !== undefined) s = s.min(f.min);
@@ -67,13 +73,19 @@ function valueSchema(f: FieldDefinition): z.ZodType {
     case "boolean":
       return z.boolean();
     case "date":
-      return z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date");
+      return z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+        .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date");
     case "select":
       return z.enum(f.options as [string, ...string[]]);
     case "url":
       return z.string().trim().max(2048).refine(SAFE_URL, "Use an http(s) URL, mailto: or a path starting with /");
     case "media":
-      return z.string().regex(UUID_RE, "Choose a media item").transform((v) => v.toLowerCase());
+      return z
+        .string()
+        .regex(UUID_RE, "Choose a media item")
+        .transform((v) => v.toLowerCase());
     case "reference":
       return z.array(z.string().regex(UUID_RE)).max(f.multiple ? 50 : 1);
   }
@@ -105,7 +117,10 @@ export function validateFieldValues(defs: FieldDefinition[], input: unknown): { 
 }
 
 /** Validates reference selections: only declared reference fields, uuid ids, single-valued fields hold one id. */
-export function validateRelationInput(defs: FieldDefinition[], input: unknown): { ok: true; value: Record<string, string[]> } | { ok: false; errors: string[] } {
+export function validateRelationInput(
+  defs: FieldDefinition[],
+  input: unknown,
+): { ok: true; value: Record<string, string[]> } | { ok: false; errors: string[] } {
   const raw = input && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
   const value: Record<string, string[]> = {};
   const errors: string[] = [];

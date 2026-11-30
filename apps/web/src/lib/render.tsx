@@ -9,7 +9,11 @@ const byWidth = (a: { width: number | null }, b: { width: number | null }) => (a
 const IMAGE_SIZES = new Set(["small", "medium", "large", "poster"]);
 
 /** Every media asset id a document needs: body nodes plus ids inside block data and reusable blocks. */
-export function collectMediaIds(doc: Document | null, extra: Array<string | null | undefined> = [], reusable: Map<string, { data: Record<string, unknown> }> = new Map()): string[] {
+export function collectMediaIds(
+  doc: Document | null,
+  extra: Array<string | null | undefined> = [],
+  reusable: Map<string, { data: Record<string, unknown> }> = new Map(),
+): string[] {
   const ids = new Set<string>(doc ? extractAssetIds(doc) : []);
   for (const e of extra) if (e && isUuid(e)) ids.add(e.toLowerCase());
   const walk = (v: unknown, depth: number): void => {
@@ -40,9 +44,13 @@ export function resolveImageFrom(media: MediaMap, urlFor: (v: VariantRef) => str
   if (webp.length === 0) return null;
   const main = webp.find((v) => v.variant === "medium") ?? webp.find((v) => v.variant === "poster") ?? webp[webp.length - 1]!;
   const sources: NonNullable<ResolvedImage["sources"]> = [];
-  for (const [format, type] of [["avif", "image/avif"], ["webp", "image/webp"]] as const) {
+  for (const [format, type] of [
+    ["avif", "image/avif"],
+    ["webp", "image/webp"],
+  ] as const) {
     const set = imgs.filter((v) => v.format === format && v.width).sort(byWidth);
-    if (set.length) sources.push({ type, srcSet: set.map((v) => `${urlFor({ assetId, ...v })} ${v.width}w`).join(", "), sizes: "(min-width: 768px) 720px, 100vw" });
+    if (set.length)
+      sources.push({ type, srcSet: set.map((v) => `${urlFor({ assetId, ...v })} ${v.width}w`).join(", "), sizes: "(min-width: 768px) 720px, 100vw" });
   }
   return { src: urlFor({ assetId, ...main }), ...(main.width ? { width: main.width } : {}), ...(main.height ? { height: main.height } : {}), sources };
 }
@@ -50,7 +58,10 @@ export function resolveImageFrom(media: MediaMap, urlFor: (v: VariantRef) => str
 export function largestImage(media: MediaMap, assetId: string | null | undefined): VariantRef | null {
   const m = assetId ? media.get(assetId) : undefined;
   if (!m || !assetId) return null;
-  const v = m.variants.filter((x) => x.format === "webp" && IMAGE_SIZES.has(x.variant)).sort(byWidth).pop();
+  const v = m.variants
+    .filter((x) => x.format === "webp" && IMAGE_SIZES.has(x.variant))
+    .sort(byWidth)
+    .pop();
   return v ? { assetId, ...v } : null;
 }
 
@@ -71,9 +82,20 @@ export function buildRenderOptions(input: RenderContextInput): RenderOptions {
     const img = resolveImageFrom(media, urlFor, assetId);
     if (!img) return null;
     const webp = img.sources?.find((s) => s.type === "image/webp");
-    return { src: img.src, alt: media.get(assetId)?.alt ?? "", ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}), ...(webp ? { srcSet: webp.srcSet, sizes: webp.sizes ?? "100vw" } : {}) };
+    return {
+      src: img.src,
+      alt: media.get(assetId)?.alt ?? "",
+      ...(img.width ? { width: img.width } : {}),
+      ...(img.height ? { height: img.height } : {}),
+      ...(webp ? { srcSet: webp.srcSet, sizes: webp.sizes ?? "100vw" } : {}),
+    };
   };
-  const ctx = { resolveImage: blockImage, recentEntries: input.recentEntries ?? [], siteName: input.siteName, ...(input.resolveHref ? { resolveHref: input.resolveHref } : {}) };
+  const ctx = {
+    resolveImage: blockImage,
+    recentEntries: input.recentEntries ?? [],
+    siteName: input.siteName,
+    ...(input.resolveHref ? { resolveHref: input.resolveHref } : {}),
+  };
   return {
     resolveImage: (id) => resolveImageFrom(media, urlFor, id),
     resolveVideo: (id) => {
@@ -81,15 +103,30 @@ export function buildRenderOptions(input: RenderContextInput): RenderOptions {
       const v = m?.variants.find((x) => x.variant === "video");
       if (!m || !v) return null;
       const poster = m.variants.find((x) => x.variant === "poster" && x.format === "webp");
-      return { src: urlFor({ assetId: id, ...v }), type: "video/mp4", ...(poster ? { poster: urlFor({ assetId: id, ...poster }) } : {}), ...(v.width ? { width: v.width } : {}), ...(v.height ? { height: v.height } : {}) };
+      return {
+        src: urlFor({ assetId: id, ...v }),
+        type: "video/mp4",
+        ...(poster ? { poster: urlFor({ assetId: id, ...poster }) } : {}),
+        ...(v.width ? { width: v.width } : {}),
+        ...(v.height ? { height: v.height } : {}),
+      };
     },
     resolveFile: (id) => {
       const m = media.get(id);
       const f = m?.variants.find((x) => x.variant === "file");
       if (!m || !f) return null;
-      return { href: urlFor({ assetId: id, ...f }), name: m.filename, ...(m.sizeBytes !== null ? { sizeBytes: m.sizeBytes } : {}), ...(m.mimeType ? { mimeType: m.mimeType } : {}) };
+      return {
+        href: urlFor({ assetId: id, ...f }),
+        name: m.filename,
+        ...(m.sizeBytes !== null ? { sizeBytes: m.sizeBytes } : {}),
+        ...(m.mimeType ? { mimeType: m.mimeType } : {}),
+      };
     },
-    renderBlock: (type, data, key) => <div key={key} className="not-prose my-8">{renderBlock(type, data, ctx)}</div>,
+    renderBlock: (type, data, key) => (
+      <div key={key} className="not-prose my-8">
+        {renderBlock(type, data, ctx)}
+      </div>
+    ),
     resolveReusableBlock: (id) => input.reusableBlocks?.get(id) ?? null,
     ...(input.resolveHref ? { resolveHref: input.resolveHref } : {}),
   };

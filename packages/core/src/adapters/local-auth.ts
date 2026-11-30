@@ -4,7 +4,12 @@ import { err, ok, type Result } from "../result.ts";
 import type { AuthErrorCode, AuthProvider, AuthSession, AuthUser } from "../ports/auth.ts";
 import type { EmailSender } from "../ports/email.ts";
 
-const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, keylen: number, opts: { N: number; r: number; p: number; maxmem: number }) => Promise<Buffer>;
+const scryptAsync = promisify(scrypt) as (
+  pw: string,
+  salt: Buffer,
+  keylen: number,
+  opts: { N: number; r: number; p: number; maxmem: number },
+) => Promise<Buffer>;
 
 export type TokenPurpose = "verify_email" | "reset_password";
 
@@ -186,10 +191,17 @@ export class LocalAuthProvider implements AuthProvider {
    * it is already linked to another identity. Linking an account whose email was never verified revokes its password
    * and sessions. Otherwise a new account without a local password is created.
    */
-  async signInExternal(input: { provider: string; subject: string; email: string; emailVerified: boolean; userAgent?: string | null }): Promise<Result<{ token: string; session: AuthSession }, AuthErrorCode>> {
+  async signInExternal(input: {
+    provider: string;
+    subject: string;
+    email: string;
+    emailVerified: boolean;
+    userAgent?: string | null;
+  }): Promise<Result<{ token: string; session: AuthSession }, AuthErrorCode>> {
     if (!input.emailVerified) return err("email_not_verified", "Your identity provider has not verified this email address");
     const email = normalizeEmail(input.email);
-    if (!email || !input.subject || input.subject.length > 255 || !/^[a-z0-9_-]{1,40}$/.test(input.provider)) return err("invalid_input", "The identity provider returned incomplete details");
+    if (!email || !input.subject || input.subject.length > 255 || !/^[a-z0-9_-]{1,40}$/.test(input.provider))
+      return err("invalid_input", "The identity provider returned incomplete details");
     let user = await this.#o.store.findUserByExternal(input.provider, input.subject);
     if (!user) {
       const existing = await this.#o.store.findUserByEmail(email);
@@ -209,7 +221,8 @@ export class LocalAuthProvider implements AuthProvider {
         }
       } else {
         const id = randomUUID();
-        if (!(await this.#o.store.createExternalUser({ id, email, emailVerifiedAt: this.#o.now(), provider: input.provider, subject: input.subject }))) return err("email_taken", "An account with this email already exists");
+        if (!(await this.#o.store.createExternalUser({ id, email, emailVerifiedAt: this.#o.now(), provider: input.provider, subject: input.subject })))
+          return err("email_taken", "An account with this email already exists");
         user = (await this.#o.store.findUserById(id))!;
       }
     }
@@ -223,7 +236,8 @@ export class LocalAuthProvider implements AuthProvider {
     const user = await this.#o.store.findUserById(session.user.id);
     if (!user) return err("invalid_token", "Your session has expired. Sign in again.");
     // Accounts created through an identity provider have no password yet; they may set one without a current password.
-    if (user.passwordHash && !(await verifyPassword(input.currentPassword, user.passwordHash))) return err("invalid_credentials", "The current password is not correct");
+    if (user.passwordHash && !(await verifyPassword(input.currentPassword, user.passwordHash)))
+      return err("invalid_credentials", "The current password is not correct");
     if (!validPassword(input.newPassword)) return err("invalid_input", `Password must be ${MIN_PASSWORD}-${MAX_PASSWORD} characters`);
     await this.#o.store.updateUser(user.id, { passwordHash: await hashPassword(input.newPassword, this.#o.scryptN) });
     await this.#o.store.deleteSessionsForUserExcept(user.id, sha256(input.token));
@@ -231,14 +245,23 @@ export class LocalAuthProvider implements AuthProvider {
   }
 
   /** Sessions of the signed-in user. `id` is a short, non-secret identifier derived from the stored hash. */
-  async listSessions(token: string): Promise<{ id: string; createdAt: Date; expiresAt: Date; lastSeenAt: Date | null; userAgent: string | null; current: boolean }[]> {
+  async listSessions(
+    token: string,
+  ): Promise<{ id: string; createdAt: Date; expiresAt: Date; lastSeenAt: Date | null; userAgent: string | null; current: boolean }[]> {
     const session = await this.getSession(token);
     if (!session) return [];
     const current = sha256(token);
     const all = await this.#o.store.listSessions(session.user.id);
     return all
       .filter((s) => s.expiresAt > this.#o.now())
-      .map((s) => ({ id: s.tokenHash.slice(0, 12), createdAt: s.createdAt, expiresAt: s.expiresAt, lastSeenAt: s.lastSeenAt ?? null, userAgent: s.userAgent, current: s.tokenHash === current }))
+      .map((s) => ({
+        id: s.tokenHash.slice(0, 12),
+        createdAt: s.createdAt,
+        expiresAt: s.expiresAt,
+        lastSeenAt: s.lastSeenAt ?? null,
+        userAgent: s.userAgent,
+        current: s.tokenHash === current,
+      }))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 

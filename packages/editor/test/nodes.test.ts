@@ -7,7 +7,11 @@ const B = "22222222-2222-4333-8444-555555555555";
 const doc = (...content: unknown[]) => ({ version: 1, type: "doc", content });
 const text = (t: string) => ({ type: "text", text: t });
 const p = (...content: unknown[]) => ({ type: "paragraph", content });
-const cell = (type: "tableCell" | "tableHeader", attrs?: unknown, ...content: unknown[]) => ({ type, ...(attrs ? { attrs } : {}), content: content.length ? content : [p(text("x"))] });
+const cell = (type: "tableCell" | "tableHeader", attrs?: unknown, ...content: unknown[]) => ({
+  type,
+  ...(attrs ? { attrs } : {}),
+  content: content.length ? content : [p(text("x"))],
+});
 const table = (...rows: unknown[][]) => ({ type: "table", content: rows.map((r) => ({ type: "tableRow", content: r })) });
 
 const ok = (input: unknown, options?: ValidateOptions) => {
@@ -23,13 +27,29 @@ const bad = (input: unknown, re?: RegExp, options?: ValidateOptions) => {
 
 describe("tables", () => {
   it("accepts header and body cells and normalizes cell attrs", () => {
-    const v = ok(doc(table([cell("tableHeader"), cell("tableHeader", { colspan: 2, style: "x", onclick: "y" })], [cell("tableCell", { rowspan: 3, colwidth: [100] }), cell("tableCell"), cell("tableCell")])));
+    const v = ok(
+      doc(
+        table(
+          [cell("tableHeader"), cell("tableHeader", { colspan: 2, style: "x", onclick: "y" })],
+          [cell("tableCell", { rowspan: 3, colwidth: [100] }), cell("tableCell"), cell("tableCell")],
+        ),
+      ),
+    );
     const rows = v.content[0]!.content!;
     assert.deepEqual(rows[0]!.content![1]!.attrs, { colspan: 2, rowspan: 1, colwidth: null });
     assert.deepEqual(rows[1]!.content![0]!.attrs, { colspan: 1, rowspan: 3, colwidth: [100] });
   });
   it("rejects bad spans and widths", () => {
-    for (const attrs of [{ colspan: 0 }, { colspan: 21 }, { rowspan: 1.5 }, { rowspan: "2" }, { colwidth: ["10"] }, { colwidth: [-1] }, { colwidth: "100" }, { colwidth: Array(21).fill(10) }]) {
+    for (const attrs of [
+      { colspan: 0 },
+      { colspan: 21 },
+      { rowspan: 1.5 },
+      { rowspan: "2" },
+      { colwidth: ["10"] },
+      { colwidth: [-1] },
+      { colwidth: "100" },
+      { colwidth: Array(21).fill(10) },
+    ]) {
       bad(doc(table([cell("tableCell", attrs)])), /attrs/);
     }
   });
@@ -61,7 +81,8 @@ describe("tables", () => {
 describe("callout", () => {
   it("defaults the tone to info and keeps allowed tones", () => {
     assert.deepEqual(ok(doc({ type: "callout", content: [p(text("x"))] })).content[0]!.attrs, { tone: "info" });
-    for (const tone of ["info", "success", "warning", "danger"]) assert.equal(ok(doc({ type: "callout", attrs: { tone }, content: [p(text("x"))] })).content[0]!.attrs!.tone, tone);
+    for (const tone of ["info", "success", "warning", "danger"])
+      assert.equal(ok(doc({ type: "callout", attrs: { tone }, content: [p(text("x"))] })).content[0]!.attrs!.tone, tone);
   });
   it("rejects unknown tones, empty callouts and inline content", () => {
     for (const tone of ["error", "INFO", "info nx-evil", 1, '" onclick="x']) bad(doc({ type: "callout", attrs: { tone }, content: [p(text("x"))] }), /attrs/);
@@ -69,14 +90,34 @@ describe("callout", () => {
     bad(doc({ type: "callout", content: [text("x")] }), /not allowed/);
   });
   it("accepts lists, quotes, code and images inside", () => {
-    ok(doc({ type: "callout", attrs: { tone: "warning" }, content: [p(text("a")), { type: "bulletList", content: [{ type: "listItem", content: [p(text("b"))] }] }, { type: "blockquote", content: [p(text("q"))] }, { type: "codeBlock", content: [text("c")] }, { type: "image", attrs: { assetId: A } }] }));
+    ok(
+      doc({
+        type: "callout",
+        attrs: { tone: "warning" },
+        content: [
+          p(text("a")),
+          { type: "bulletList", content: [{ type: "listItem", content: [p(text("b"))] }] },
+          { type: "blockquote", content: [p(text("q"))] },
+          { type: "codeBlock", content: [text("c")] },
+          { type: "image", attrs: { assetId: A } },
+        ],
+      }),
+    );
   });
 });
 
 describe("embed", () => {
   it("accepts YouTube and Vimeo ids", () => {
-    assert.deepEqual(ok(doc({ type: "embed", attrs: { provider: "youtube", videoId: "dQw4w9WgXcQ", title: "Song", extra: 1 } })).content[0]!.attrs, { provider: "youtube", videoId: "dQw4w9WgXcQ", title: "Song" });
-    assert.deepEqual(ok(doc({ type: "embed", attrs: { provider: "vimeo", videoId: "76979871" } })).content[0]!.attrs, { provider: "vimeo", videoId: "76979871", title: "" });
+    assert.deepEqual(ok(doc({ type: "embed", attrs: { provider: "youtube", videoId: "dQw4w9WgXcQ", title: "Song", extra: 1 } })).content[0]!.attrs, {
+      provider: "youtube",
+      videoId: "dQw4w9WgXcQ",
+      title: "Song",
+    });
+    assert.deepEqual(ok(doc({ type: "embed", attrs: { provider: "vimeo", videoId: "76979871" } })).content[0]!.attrs, {
+      provider: "vimeo",
+      videoId: "76979871",
+      title: "",
+    });
   });
   it("rejects hostile providers, ids and titles", () => {
     const cases = [
@@ -103,7 +144,13 @@ describe("embed", () => {
 
 describe("video and attachment", () => {
   it("accepts uuid asset ids and normalizes", () => {
-    const v = ok(doc({ type: "video", attrs: { assetId: A.toUpperCase(), title: "Intro", src: "https://evil" } }, { type: "attachment", attrs: { assetId: B, label: "Report" } }, { type: "video", attrs: { assetId: B } }));
+    const v = ok(
+      doc(
+        { type: "video", attrs: { assetId: A.toUpperCase(), title: "Intro", src: "https://evil" } },
+        { type: "attachment", attrs: { assetId: B, label: "Report" } },
+        { type: "video", attrs: { assetId: B } },
+      ),
+    );
     assert.deepEqual(v.content[0]!.attrs, { assetId: A, title: "Intro" });
     assert.deepEqual(v.content[1]!.attrs, { assetId: B, label: "Report" });
     assert.deepEqual(v.content[2]!.attrs, { assetId: B, title: null });
@@ -111,7 +158,8 @@ describe("video and attachment", () => {
   });
   it("rejects non-uuid ids, URLs, oversize labels and content", () => {
     for (const type of ["video", "attachment"]) {
-      for (const assetId of ["https://evil.example/x.mp4", "javascript:alert(1)", "../../etc/passwd", "", 1, null, `${A} `]) bad(doc({ type, attrs: { assetId } }), /attrs/);
+      for (const assetId of ["https://evil.example/x.mp4", "javascript:alert(1)", "../../etc/passwd", "", 1, null, `${A} `])
+        bad(doc({ type, attrs: { assetId } }), /attrs/);
       bad(doc({ type, attrs: { assetId: A }, content: [p(text("x"))] }), /cannot have content/);
     }
     bad(doc({ type: "video", attrs: { assetId: A, title: "x".repeat(201) } }));
@@ -152,15 +200,36 @@ describe("block", () => {
     assert.deepEqual(ok(blk({ blockType: "cta" })).content[0]!.attrs, { blockType: "cta", data: {} });
   });
   it("rejects bad block types", () => {
-    for (const blockType of ["", "a", "Hero", "1hero", "hero-banner", "hero banner", "<script>", "x".repeat(42), 5, null]) bad(blk({ blockType, data: {} }), /attrs/);
+    for (const blockType of ["", "a", "Hero", "1hero", "hero-banner", "hero banner", "<script>", "x".repeat(42), 5, null])
+      bad(blk({ blockType, data: {} }), /attrs/);
   });
   it("rejects non-JSON and oversized data", () => {
     const deep = { a: { b: { c: { d: { e: { f: {} } } } } } };
-    const cases: unknown[] = [[], "x", 1, null, { n: Number.NaN }, { n: Infinity }, deep, { a: [[[[[[]]]]]] }, { big: "x".repeat(LIMITS.maxBlockDataSize) }, { many: Array(LIMITS.maxBlockDataSize + 1).fill(0) }, { d: new Date() }, { f: () => 1 }, { u: undefined }, { m: new Map() }];
+    const cases: unknown[] = [
+      [],
+      "x",
+      1,
+      null,
+      { n: Number.NaN },
+      { n: Infinity },
+      deep,
+      { a: [[[[[[]]]]]] },
+      { big: "x".repeat(LIMITS.maxBlockDataSize) },
+      { many: Array(LIMITS.maxBlockDataSize + 1).fill(0) },
+      { d: new Date() },
+      { f: () => 1 },
+      { u: undefined },
+      { m: new Map() },
+    ];
     for (const data of cases) bad(blk({ blockType: "hero", data }), /data/);
   });
   it("rejects prototype pollution keys anywhere in data without polluting Object.prototype", () => {
-    for (const json of ['{"__proto__":{"polluted":true}}', '{"a":{"constructor":{"prototype":{"polluted":true}}}}', '{"list":[{"prototype":1}]}', '{"constructor":1}']) {
+    for (const json of [
+      '{"__proto__":{"polluted":true}}',
+      '{"a":{"constructor":{"prototype":{"polluted":true}}}}',
+      '{"list":[{"prototype":1}]}',
+      '{"constructor":1}',
+    ]) {
       bad({ version: 1, type: "doc", content: [{ type: "block", attrs: { blockType: "hero", data: JSON.parse(json) } }] }, /not allowed/);
     }
     assert.equal(({} as Record<string, unknown>).polluted, undefined);
@@ -174,7 +243,10 @@ describe("block", () => {
   });
   it("runs validateBlock and replaces data with the validated value", () => {
     const options: ValidateOptions = {
-      validateBlock: (type, data) => (type === "hero" && typeof (data as { title?: unknown }).title === "string" ? { ok: true, value: { title: (data as { title: string }).title.trim() } } : { ok: false, error: "title is required" }),
+      validateBlock: (type, data) =>
+        type === "hero" && typeof (data as { title?: unknown }).title === "string"
+          ? { ok: true, value: { title: (data as { title: string }).title.trim() } }
+          : { ok: false, error: "title is required" },
     };
     const v = ok(blk({ blockType: "hero", data: { title: "  Hi  ", extra: "<script>" } }), options);
     assert.deepEqual(v.content[0]!.attrs!.data, { title: "Hi" });

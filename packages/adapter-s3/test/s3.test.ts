@@ -16,7 +16,14 @@ if (!endpoint) {
     accessKeyId: process.env.S3_ACCESS_KEY_ID ?? "nexusdev",
     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "nexusdev-secret-key",
   };
-  const admin = new S3Client({ region, endpoint, credentials, forcePathStyle: true, requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED" });
+  const admin = new S3Client({
+    region,
+    endpoint,
+    credentials,
+    forcePathStyle: true,
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
+  });
 
   async function withTempBucket<T>(fn: (storage: S3ObjectStorage, bucket: string) => Promise<T>): Promise<T> {
     const bucket = `nexus-test-${randomBytes(6).toString("hex")}`;
@@ -44,8 +51,7 @@ if (!endpoint) {
   });
 
   describe("S3ObjectStorage presigned uploads (what a browser does)", () => {
-    const put = (url: string, body: Uint8Array, contentType: string) =>
-      fetch(url, { method: "PUT", headers: { "Content-Type": contentType }, body });
+    const put = (url: string, body: Uint8Array, contentType: string) => fetch(url, { method: "PUT", headers: { "Content-Type": contentType }, body });
 
     it("accepts the exact signed size and type, and the object lands in the bucket", () =>
       withTempBucket(async (storage) => {

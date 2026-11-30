@@ -45,16 +45,32 @@ if (!url) {
       processed = new LocalFsStorage({ rootDir: dirs[1]!, publicBaseUrl: "http://app", signingSecret: SECRET });
       worker = new JobWorker({
         queue,
-        handlers: { [MEDIA_PROCESS_JOB]: createMediaProcessHandler({ quarantine, processed, scanner: new NoopScanner({ iUnderstandThisDoesNotScan: true }, { NODE_ENV: "test" }), repo }) },
+        handlers: {
+          [MEDIA_PROCESS_JOB]: createMediaProcessHandler({
+            quarantine,
+            processed,
+            scanner: new NoopScanner({ iUnderstandThisDoesNotScan: true }, { NODE_ENV: "test" }),
+            repo,
+          }),
+        },
       });
       await db.asService(async (tx) => {
         for (const [name, id] of Object.entries(ids)) {
           await tx.query(`insert into public.users (id, email, email_verified_at) values ($1, $2, now())`, [id, `${name}-${id}@example.com`]);
         }
       });
-      orgId = await db.asUser(ids.owner, async (tx) => (await tx.query<{ id: string }>(`select public.create_organization('Media Org', $1) as id`, [`media-${ids.owner.slice(0, 8)}`])).rows[0]!.id);
-      siteId = await db.asUser(ids.owner, async (tx) => (await tx.query<{ id: string }>(`select public.create_site($1, 'Media Site', 'media-site') as id`, [orgId])).rows[0]!.id);
-      await db.asService((tx) => tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, 'VIEWER')`, [orgId, ids.viewer]));
+      orgId = await db.asUser(
+        ids.owner,
+        async (tx) =>
+          (await tx.query<{ id: string }>(`select public.create_organization('Media Org', $1) as id`, [`media-${ids.owner.slice(0, 8)}`])).rows[0]!.id,
+      );
+      siteId = await db.asUser(
+        ids.owner,
+        async (tx) => (await tx.query<{ id: string }>(`select public.create_site($1, 'Media Site', 'media-site') as id`, [orgId])).rows[0]!.id,
+      );
+      await db.asService((tx) =>
+        tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, 'VIEWER')`, [orgId, ids.viewer]),
+      );
     });
 
     after(async () => {
@@ -73,8 +89,12 @@ if (!url) {
       return { key: q.get("key")!, contentType: q.get("ct")!, sizeBytes: Number(q.get("size")), exp: Number(q.get("exp")), sig: q.get("sig")! };
     };
     /** What the browser does: PUT the bytes to the signed target. */
-    const browserUpload = async (target: { url: string }, body: Uint8Array, contentType: string) => quarantine.acceptUpload(paramsFrom(target.url), body, contentType);
-    const png = () => sharp({ create: { width: 300, height: 200, channels: 3, background: "#4488cc" } }).png().toBuffer();
+    const browserUpload = async (target: { url: string }, body: Uint8Array, contentType: string) =>
+      quarantine.acceptUpload(paramsFrom(target.url), body, contentType);
+    const png = () =>
+      sharp({ create: { width: 300, height: 200, channels: 3, background: "#4488cc" } })
+        .png()
+        .toBuffer();
     const drain = async () => {
       let n = 0;
       for (let i = 0; i < 5; i++) n += await worker.runOnce();
@@ -83,7 +103,13 @@ if (!url) {
 
     it("upload session -> browser upload -> complete -> worker -> READY with variants in the database", async () => {
       const bytes = await png();
-      const s = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId, filename: "hero.png", mimeType: "image/png", sizeBytes: bytes.byteLength });
+      const s = await createUploadSession(sessionDeps(), {
+        userId: ids.owner,
+        siteId,
+        filename: "hero.png",
+        mimeType: "image/png",
+        sizeBytes: bytes.byteLength,
+      });
       assert.ok(s.ok, JSON.stringify(s));
       const { uploadId, target } = s.value;
       assert.equal((await getUploadStatus(db, { userId: ids.owner, uploadId }))?.status, "PENDING_UPLOAD");
@@ -95,7 +121,13 @@ if (!url) {
       const done = await completeUpload({ db, quarantine, queue }, { userId: ids.owner, uploadId });
       assert.ok(done.ok);
       await completeUpload({ db, quarantine, queue }, { userId: ids.owner, uploadId }); // duplicate click / retry
-      assert.equal(await db.asService(async (tx) => (await tx.query(`select 1 from public.background_jobs where idempotency_key = $1`, [`${MEDIA_PROCESS_JOB}:${uploadId}`])).rowCount), 1, "duplicate completion enqueues one job");
+      assert.equal(
+        await db.asService(
+          async (tx) => (await tx.query(`select 1 from public.background_jobs where idempotency_key = $1`, [`${MEDIA_PROCESS_JOB}:${uploadId}`])).rowCount,
+        ),
+        1,
+        "duplicate completion enqueues one job",
+      );
 
       assert.notEqual((await getUploadStatus(db, { userId: ids.owner, uploadId }))?.status, "READY", "not READY before the worker runs");
       assert.equal(await drain(), 1);
@@ -104,18 +136,31 @@ if (!url) {
       assert.equal(status?.status, "READY");
       assert.ok(status?.assetId);
       const rows = await db.asUser(ids.owner, (tx) =>
-        tx.query<{ variant: string; format: string; storage_key: string }>(`select variant, format, storage_key from public.media_variants where asset_id = $1`, [status!.assetId]),
+        tx.query<{ variant: string; format: string; storage_key: string }>(
+          `select variant, format, storage_key from public.media_variants where asset_id = $1`,
+          [status!.assetId],
+        ),
       );
       assert.equal(rows.rowCount, 9);
       for (const r of rows.rows) assert.ok(await processed.head(r.storage_key), `object exists: ${r.storage_key}`);
-      const asset = await db.asUser(ids.owner, (tx) => tx.query<{ status: string; checksum_sha256: string; width: number }>(`select status, checksum_sha256, width from public.media_assets where id = $1`, [status!.assetId]));
+      const asset = await db.asUser(ids.owner, (tx) =>
+        tx.query<{ status: string; checksum_sha256: string; width: number }>(`select status, checksum_sha256, width from public.media_assets where id = $1`, [
+          status!.assetId,
+        ]),
+      );
       assert.deepEqual([asset.rows[0]?.status, asset.rows[0]?.width], ["READY", 300]);
       assert.match(asset.rows[0]!.checksum_sha256, /^[0-9a-f]{64}$/);
     });
 
     it("a disguised file is REJECTED end to end and never becomes an asset with variants", async () => {
       const bytes = new TextEncoder().encode("<html><script>alert('xss')</script></html>");
-      const s = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId, filename: "evil.png", mimeType: "image/png", sizeBytes: bytes.byteLength });
+      const s = await createUploadSession(sessionDeps(), {
+        userId: ids.owner,
+        siteId,
+        filename: "evil.png",
+        mimeType: "image/png",
+        sizeBytes: bytes.byteLength,
+      });
       assert.ok(s.ok);
       assert.ok((await browserUpload(s.value.target, bytes, "image/png")).ok);
       assert.ok((await completeUpload({ db, quarantine, queue }, { userId: ids.owner, uploadId: s.value.uploadId })).ok);
@@ -134,7 +179,13 @@ if (!url) {
         assert.ok(!denied.ok && denied.error.code === "forbidden");
 
         const bytes = await png();
-        const s = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId, filename: "private.png", mimeType: "image/png", sizeBytes: bytes.byteLength });
+        const s = await createUploadSession(sessionDeps(), {
+          userId: ids.owner,
+          siteId,
+          filename: "private.png",
+          mimeType: "image/png",
+          sizeBytes: bytes.byteLength,
+        });
         assert.ok(s.ok);
         assert.equal(await getUploadStatus(db, { userId: ids.other, uploadId: s.value.uploadId }), null);
         const c = await completeUpload({ db, quarantine, queue }, { userId: ids.other, uploadId: s.value.uploadId });
@@ -148,7 +199,13 @@ if (!url) {
 
       it("a member who is not the uploader cannot complete someone else's upload", async () => {
         const bytes = await png();
-        const s = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId, filename: "mine.png", mimeType: "image/png", sizeBytes: bytes.byteLength });
+        const s = await createUploadSession(sessionDeps(), {
+          userId: ids.owner,
+          siteId,
+          filename: "mine.png",
+          mimeType: "image/png",
+          sizeBytes: bytes.byteLength,
+        });
         assert.ok(s.ok);
         const c = await completeUpload({ db, quarantine, queue }, { userId: ids.viewer, uploadId: s.value.uploadId });
         assert.ok(!c.ok && ["forbidden", "not_found"].includes(c.error.code));
@@ -188,7 +245,13 @@ if (!url) {
         assert.equal(await code({ filename: "a.png", mimeType: "image/jpeg", sizeBytes: 10 }), "invalid_input");
         assert.equal(await code({ filename: "a.png", mimeType: "image/png", sizeBytes: 0 }), "invalid_input");
         assert.equal(await code({ filename: "a.png", mimeType: "image/png", sizeBytes: 10 ** 9 }), "invalid_input");
-        const bad = await createUploadSession(sessionDeps(), { userId: ids.owner, siteId: "not-a-uuid", filename: "a.png", mimeType: "image/png", sizeBytes: 5 });
+        const bad = await createUploadSession(sessionDeps(), {
+          userId: ids.owner,
+          siteId: "not-a-uuid",
+          filename: "a.png",
+          mimeType: "image/png",
+          sizeBytes: 5,
+        });
         assert.ok(!bad.ok && bad.error.code === "invalid_input");
       });
 

@@ -35,7 +35,16 @@ import { clearBackups, decideBackup, readLatestBackup, writeBackup, type DraftBa
 import { EditorUiContext, type EditorUi } from "./editor-context";
 import { insertAfterCurrentBlock, insertBlockNode } from "./editor-insert";
 import { fromRawFields, relationErrors, toRawFields, type RawFieldValues } from "./field-values";
-import { BlockDialog, downloadMarkdown, EmbedDialog, LinkDialog, MarkdownImportDialog, MediaInsertPanel, ReusableBlockDialog, type MediaKind } from "./insert-dialogs";
+import {
+  BlockDialog,
+  downloadMarkdown,
+  EmbedDialog,
+  LinkDialog,
+  MarkdownImportDialog,
+  MediaInsertPanel,
+  ReusableBlockDialog,
+  type MediaKind,
+} from "./insert-dialogs";
 import { withNodeViews } from "./node-views";
 import { PublishingPanel, StatusBadges } from "./publishing-panel";
 import { canonicalError, SeoPanel } from "./seo-panel";
@@ -88,7 +97,8 @@ const safeStorage = (): Storage | null => {
   }
 };
 
-const errorText = (r: { message: string; details?: string[] }): string => (r.details?.length && r.details[0] !== r.message ? `${r.message}: ${r.details[0]}` : r.message);
+const errorText = (r: { message: string; details?: string[] }): string =>
+  r.details?.length && r.details[0] !== r.message ? `${r.message}: ${r.details[0]}` : r.message;
 
 function workflowFrom(entry: EntryDetail): WorkflowState {
   return {
@@ -175,14 +185,30 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
   const relErrs = useMemo(() => relationErrors(defs, relations), [defs, relations]);
   const [takenSlug, setTakenSlug] = useState<string | null>(null);
   const takenSlugRef = useRef<string | null>(null);
-  const slugError = slug === "" ? "Enter an address" : !SLUG_RE.test(slug) ? "Use lowercase letters, digits and single hyphens" : slug === takenSlug ? "Another entry already uses this address. Choose another one." : null;
+  const slugError =
+    slug === ""
+      ? "Enter an address"
+      : !SLUG_RE.test(slug)
+        ? "Use lowercase letters, digits and single hyphens"
+        : slug === takenSlug
+          ? "Another entry already uses this address. Choose another one."
+          : null;
 
   const latest = useRef({ title, slug, summary, featured, seo, rawFields, relations, fieldResult, relErrs, slugError });
   latest.current = { title, slug, summary, featured, seo, rawFields, relations, fieldResult, relErrs, slugError };
 
   const snapshot = useCallback((): DraftSnapshot => {
     const l = latest.current;
-    return { title: l.title, slug: l.slug, summary: l.summary, featuredMediaId: l.featured, seo: l.seo, fields: l.rawFields, relations: l.relations, document: hasBody ? docRef.current : null };
+    return {
+      title: l.title,
+      slug: l.slug,
+      summary: l.summary,
+      featuredMediaId: l.featured,
+      seo: l.seo,
+      fields: l.rawFields,
+      relations: l.relations,
+      document: hasBody ? docRef.current : null,
+    };
   }, [hasBody]);
 
   // ------------------------------------------------------------------ editor
@@ -287,7 +313,14 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
       }
       baseRef.current = r.value.updatedAt;
       if (built.input.seo) savedCanonical.current = built.input.seo.canonicalUrl ?? null;
-      setWf((w) => ({ ...w, updatedAt: r.value.updatedAt, slug: r.value.slug, path: r.value.path, hasUnpublishedChanges: w.status === "published" ? true : w.hasUnpublishedChanges, reviewStatus: w.reviewStatus === "changes_requested" ? "none" : w.reviewStatus }));
+      setWf((w) => ({
+        ...w,
+        updatedAt: r.value.updatedAt,
+        slug: r.value.slug,
+        path: r.value.path,
+        hasUnpublishedChanges: w.status === "published" ? true : w.hasUnpublishedChanges,
+        reviewStatus: w.reviewStatus === "changes_requested" ? "none" : w.reviewStatus,
+      }));
     } while (pendingRef.current);
     setSaveError(null);
     const store = safeStorage();
@@ -345,10 +378,13 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
     }, AUTOSAVE_MS);
   }, [changeKey, entryId, readOnly, requestSave, setSaveState, snapshot]);
 
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (retryRef.current) clearTimeout(retryRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (retryRef.current) clearTimeout(retryRef.current);
+    },
+    [],
+  );
 
   // Draft recovery: a local backup newer than the server copy is offered once, on load.
   useEffect(() => {
@@ -367,7 +403,10 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
       relations: Object.fromEntries(referenceKeys.map((k) => [k, entry.relations[k] ?? []])),
       document: hasBody ? normalizeDoc(entry.document) : null,
     };
-    const decision = decideBackup({ ...backup, snapshot: { ...backup.snapshot, document: hasBody ? normalizeDoc(backup.snapshot.document) : null } }, { updatedAt: entry.updatedAt, snapshot: server });
+    const decision = decideBackup(
+      { ...backup, snapshot: { ...backup.snapshot, document: hasBody ? normalizeDoc(backup.snapshot.document) : null } },
+      { updatedAt: entry.updatedAt, snapshot: server },
+    );
     if (decision.offer) setRecovery({ backup, serverChanged: decision.serverChanged });
     else clearBackups(storage, entryId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, against the copy the page was loaded with
@@ -465,7 +504,12 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
     (pos: number) => {
       const node = editor?.state.doc.nodeAt(pos);
       if (!node || node.type.name !== "block") return;
-      setDialog({ kind: "block", at: null, editPos: pos, initial: { blockType: String(node.attrs.blockType ?? ""), data: JSON.parse(JSON.stringify(node.attrs.data ?? {})) as Record<string, unknown> } });
+      setDialog({
+        kind: "block",
+        at: null,
+        editPos: pos,
+        initial: { blockType: String(node.attrs.blockType ?? ""), data: JSON.parse(JSON.stringify(node.attrs.data ?? {})) as Record<string, unknown> },
+      });
     },
     [editor],
   );
@@ -507,7 +551,8 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
   const onMediaPicked = (asset: { assetId: string; filename: string; alt: string }) => {
     if (!editor || !panel) return;
     const assetId = asset.assetId.toLowerCase();
-    if (asset.filename) setMedia((m) => (m[assetId] ? m : { ...m, [assetId]: { kind: panel.kind, filename: asset.filename, alt: null, mimeType: null, sizeBytes: null } }));
+    if (asset.filename)
+      setMedia((m) => (m[assetId] ? m : { ...m, [assetId]: { kind: panel.kind, filename: asset.filename, alt: null, mimeType: null, sizeBytes: null } }));
     requestMedia([assetId]);
     const type = panel.kind === "image" ? "image" : panel.kind === "video" ? "video" : "attachment";
     if (panel.mode === "replace" && panel.at !== null) {
@@ -573,7 +618,11 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
     const store = safeStorage();
     if (store) clearBackups(store, entryId);
     if (timerRef.current) clearTimeout(timerRef.current);
-    const r = await serial(() => deleteEntryAction(entryId)).catch(() => ({ ok: false as const, code: "network", message: "Could not reach the server. Try again." }));
+    const r = await serial(() => deleteEntryAction(entryId)).catch(() => ({
+      ok: false as const,
+      code: "network",
+      message: "Could not reach the server. Try again.",
+    }));
     if (r && !r.ok) setNotice({ tone: "danger", text: errorText(r) });
   };
 
@@ -625,7 +674,16 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
             <StatusBadges state={wf} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("text-xs", saveState === "error" || saveState === "conflict" ? "text-danger" : saveState === "invalid" ? "text-warning" : "text-muted-fg")} role="status" aria-live="polite" data-testid="save-state" data-state={readOnly ? "saved" : saveState}>
+            <span
+              className={cn(
+                "text-xs",
+                saveState === "error" || saveState === "conflict" ? "text-danger" : saveState === "invalid" ? "text-warning" : "text-muted-fg",
+              )}
+              role="status"
+              aria-live="polite"
+              data-testid="save-state"
+              data-state={readOnly ? "saved" : saveState}
+            >
               {readOnly ? "Read only" : SAVE_LABEL[saveState]}
             </span>
             <a href={`/preview/${entryId}`} target="_blank" rel="noreferrer" className={buttonVariants("ghost", "sm")} data-testid="preview-link">
@@ -663,7 +721,8 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
         {recovery ? (
           <Alert tone="warning" title="Unsaved changes found" data-testid="draft-recovery">
             <p>
-              This browser has changes to this entry from <time dateTime={new Date(recovery.backup.savedAt).toISOString()}>{new Date(recovery.backup.savedAt).toLocaleString()}</time> that were not saved.
+              This browser has changes to this entry from{" "}
+              <time dateTime={new Date(recovery.backup.savedAt).toISOString()}>{new Date(recovery.backup.savedAt).toLocaleString()}</time> that were not saved.
               {recovery.serverChanged ? " The entry was changed elsewhere since then; restoring replaces those changes." : ""}
             </p>
             <div className="mt-2 flex gap-2">
@@ -720,7 +779,12 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
                       readOnly={readOnly}
                       mediaPanelOpen={panel?.mode === "insert" ? (panel.kind === "document" ? "attachment" : panel.kind) : null}
                       onInsert={(k) => {
-                        if ((k === "image" || k === "video" || k === "attachment") && panel?.mode === "insert" && (panel.kind === k || (k === "attachment" && panel.kind === "document"))) setPanel(null);
+                        if (
+                          (k === "image" || k === "video" || k === "attachment") &&
+                          panel?.mode === "insert" &&
+                          (panel.kind === k || (k === "attachment" && panel.kind === "document"))
+                        )
+                          setPanel(null);
                         else openInsert(k, null);
                       }}
                       onLink={() => setDialog({ kind: "link", href: String(editor.getAttributes("link").href ?? "") })}
@@ -728,7 +792,16 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
                       onExportMarkdown={exportMarkdown}
                     />
                   </div>
-                  {panel ? <MediaInsertPanel key={`${panel.kind}-${panel.mode}`} siteId={siteId} kind={panel.kind} mode={panel.mode} onPick={onMediaPicked} onCancel={() => setPanel(null)} /> : null}
+                  {panel ? (
+                    <MediaInsertPanel
+                      key={`${panel.kind}-${panel.mode}`}
+                      siteId={siteId}
+                      kind={panel.kind}
+                      mode={panel.mode}
+                      onPick={onMediaPicked}
+                      onCancel={() => setPanel(null)}
+                    />
+                  ) : null}
                   <NodeInspector editor={editor} readOnly={readOnly} onEditBlock={editBlock} />
                   <div className="min-h-96 rounded-lg border border-border bg-surface p-5 shadow-xs focus-within:border-primary">
                     <EditorContent editor={editor} />
@@ -746,7 +819,9 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
                 </div>
               )
             ) : (
-              <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-fg">{entry.type.name} have no body text. Edit the details in the side panel.</p>
+              <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-fg">
+                {entry.type.name} have no body text. Edit the details in the side panel.
+              </p>
             )}
           </div>
 
@@ -788,7 +863,15 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
                 />
               </TabsContent>
               <TabsContent value="seo" className="rounded-lg border border-border bg-surface p-4">
-                <SeoPanel siteId={siteId} title={title} seo={seo} onSeo={(patch) => setSeo((s) => ({ ...s, ...patch }))} readOnly={readOnly} publicUrl={publicUrl} analysis={analysis} />
+                <SeoPanel
+                  siteId={siteId}
+                  title={title}
+                  seo={seo}
+                  onSeo={(patch) => setSeo((s) => ({ ...s, ...patch }))}
+                  readOnly={readOnly}
+                  publicUrl={publicUrl}
+                  analysis={analysis}
+                />
               </TabsContent>
               <TabsContent value="publishing" className="rounded-lg border border-border bg-surface p-4">
                 <PublishingPanel
@@ -804,9 +887,15 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
                   onPublish={publish}
                   onUnpublish={unpublish}
                   onRequestReview={async (note) => (await runWorkflow("review", () => requestReviewAction(entryId, note), "Review requested.")) !== null}
-                  onRequestChanges={async (note) => (await runWorkflow("changes", () => requestChangesAction(entryId, note), "Changes requested. The author sees your note.")) !== null}
-                  onSchedulePublish={async (iso) => (await runWorkflow("schedule", () => schedulePublishAction(entryId, iso), "Publishing scheduled.")) !== null}
-                  onScheduleUnpublish={async (iso) => (await runWorkflow("schedule", () => scheduleUnpublishAction(entryId, iso), "Taking offline scheduled.")) !== null}
+                  onRequestChanges={async (note) =>
+                    (await runWorkflow("changes", () => requestChangesAction(entryId, note), "Changes requested. The author sees your note.")) !== null
+                  }
+                  onSchedulePublish={async (iso) =>
+                    (await runWorkflow("schedule", () => schedulePublishAction(entryId, iso), "Publishing scheduled.")) !== null
+                  }
+                  onScheduleUnpublish={async (iso) =>
+                    (await runWorkflow("schedule", () => scheduleUnpublishAction(entryId, iso), "Taking offline scheduled.")) !== null
+                  }
                   onCancelSchedule={(action) => void runWorkflow("cancel", () => cancelScheduleAction(entryId, action), "Schedule cancelled.")}
                   onArchive={async () => {
                     await runWorkflow("archive", () => archiveEntryAction(entryId), "Archived.");
@@ -828,7 +917,12 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
               initialHref={dialog?.kind === "link" ? dialog.href : ""}
               onSubmit={(href) => {
                 const { empty } = editor.state.selection;
-                if (empty && !editor.isActive("link")) editor.chain().focus().insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+                if (empty && !editor.isActive("link"))
+                  editor
+                    .chain()
+                    .focus()
+                    .insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] })
+                    .run();
                 else editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
                 setDialog(null);
               }}
@@ -851,7 +945,8 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
               siteId={siteId}
               initial={dialog?.kind === "block" ? dialog.initial : null}
               onSubmit={(blockType, data) => {
-                if (dialog?.kind === "block" && dialog.editPos !== null) editor.chain().focus().setNodeSelection(dialog.editPos).updateAttributes("block", { data }).run();
+                if (dialog?.kind === "block" && dialog.editPos !== null)
+                  editor.chain().focus().setNodeSelection(dialog.editPos).updateAttributes("block", { data }).run();
                 else insertBlockNode(editor, dialog && "at" in dialog ? dialog.at : null, { type: "block", attrs: { blockType, data } });
                 setDialog(null);
               }}
@@ -872,7 +967,11 @@ export function EntryEditor({ entry, siteName, publicBase, siteHost, initialMedi
               open={dialog?.kind === "markdown"}
               onOpenChange={(o) => !o && setDialog(null)}
               onReplace={(doc) => {
-                editor.chain().focus().setContent({ type: "doc", content: doc.content as JSONContent[] }).run();
+                editor
+                  .chain()
+                  .focus()
+                  .setContent({ type: "doc", content: doc.content as JSONContent[] })
+                  .run();
                 docRef.current = toDocument(editor);
                 setDocRev((r) => r + 1);
                 setDialog(null);

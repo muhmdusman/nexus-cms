@@ -2,7 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BLOCKS, getBlock } from "@nexus-cms/blocks";
 import { listReusableBlocks } from "@nexus-cms/content";
-import { Alert, Badge, EmptyState, Input, Label, PageHeader, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Button, buttonVariants } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  EmptyState,
+  Input,
+  Label,
+  PageHeader,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Button,
+  buttonVariants,
+} from "@nexus-cms/ui";
 import { Blocks, SearchX } from "lucide-react";
 import { DeleteBlockButton } from "@/components/dashboard/delete-buttons";
 import { formatDateTime, pageParam, param, timeAgo, withParams } from "@/components/dashboard/format";
@@ -14,7 +30,13 @@ export const metadata: Metadata = { title: "Reusable blocks" };
 
 const PAGE_SIZE = 25;
 
-export default async function BlocksPage({ params, searchParams }: { params: Promise<{ siteId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function BlocksPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ siteId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { siteId } = await params;
   const sp = await searchParams;
   const { user, site } = await loadSite(siteId);
@@ -42,7 +64,12 @@ export default async function BlocksPage({ params, searchParams }: { params: Pro
           {blocks.error.message}
         </Alert>
       ) : all.length === 0 ? (
-        <EmptyState icon={<Blocks />} title="No reusable blocks yet" description="Create a block such as a call to action or a pricing table, then insert it into any page or post." action={<NewBlockDialog siteId={site.id} blockTypes={blockTypes} />} />
+        <EmptyState
+          icon={<Blocks />}
+          title="No reusable blocks yet"
+          description="Create a block such as a call to action or a pricing table, then insert it into any page or post."
+          action={<NewBlockDialog siteId={site.id} blockTypes={blockTypes} />}
+        />
       ) : (
         <>
           <form method="get" action={base} role="search" aria-label="Search blocks" className="flex max-w-md items-end gap-2">
@@ -55,7 +82,15 @@ export default async function BlocksPage({ params, searchParams }: { params: Pro
             </Button>
           </form>
           {items.length === 0 ? (
-            <EmptyState icon={<SearchX />} title="No matching blocks" action={<Link href={base} className={buttonVariants("secondary")}>Clear search</Link>} />
+            <EmptyState
+              icon={<SearchX />}
+              title="No matching blocks"
+              action={
+                <Link href={base} className={buttonVariants("secondary")}>
+                  Clear search
+                </Link>
+              }
+            />
           ) : (
             <div className="rounded-lg border border-border bg-surface">
               <Table scrollLabel="Reusable blocks" data-testid="block-table">
@@ -81,7 +116,9 @@ export default async function BlocksPage({ params, searchParams }: { params: Pro
                       <TableCell>
                         <Badge>{getBlock(b.blockType)?.label ?? b.blockType}</Badge>
                       </TableCell>
-                      <TableCell className="text-muted-fg">{b.usageCount === 0 ? "Not used" : `${b.usageCount} ${b.usageCount === 1 ? "entry" : "entries"}`}</TableCell>
+                      <TableCell className="text-muted-fg">
+                        {b.usageCount === 0 ? "Not used" : `${b.usageCount} ${b.usageCount === 1 ? "entry" : "entries"}`}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-fg">
                         <time dateTime={b.updatedAt} title={formatDateTime(b.updatedAt)}>
                           {timeAgo(b.updatedAt, now)}

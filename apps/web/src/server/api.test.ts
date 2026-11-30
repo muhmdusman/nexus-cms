@@ -49,7 +49,10 @@ describe("status mapping", () => {
     const u = problemFrom({ code: "weird", message: "db exploded at row 5" });
     assert.equal(u.code, "internal_error");
     assert.equal(u.message, "Unexpected error");
-    assert.throws(() => unwrap({ ok: false, error: { code: "not_found", message: "nope" } }), (e: unknown) => e instanceof ApiProblem && e.status === 404);
+    assert.throws(
+      () => unwrap({ ok: false, error: { code: "not_found", message: "nope" } }),
+      (e: unknown) => e instanceof ApiProblem && e.status === 404,
+    );
     assert.equal(unwrap({ ok: true, value: 5 }), 5);
   });
 });
@@ -62,7 +65,11 @@ describe("pagination", () => {
     assert.equal(parsePagination(sp("limit=1")).limit, 1);
     assert.equal(parsePagination(sp("limit=100")).limit, 100);
     for (const bad of ["limit=0", "limit=101", "limit=abc", "limit=2.5", "offset=-1", "page=0"]) {
-      assert.throws(() => parsePagination(sp(bad)), (e: unknown) => e instanceof ApiProblem && e.code === "invalid_input" && e.status === 400, bad);
+      assert.throws(
+        () => parsePagination(sp(bad)),
+        (e: unknown) => e instanceof ApiProblem && e.code === "invalid_input" && e.status === 400,
+        bad,
+      );
     }
   });
   it("converts page to offset and offset to page", () => {
@@ -105,7 +112,10 @@ describe("request helpers", () => {
     assert.deepEqual(await readJson(req('{"a":1}')), { a: 1 });
     await assert.rejects(readJson(req("{", "application/json")), (e: unknown) => e instanceof ApiProblem && e.code === "invalid_input");
     await assert.rejects(readJson(req("{}", "text/plain")), (e: unknown) => e instanceof ApiProblem && e.status === 415);
-    await assert.rejects(readJson(req(JSON.stringify({ a: "x".repeat(100) }), "application/json"), 50), (e: unknown) => e instanceof ApiProblem && e.status === 413);
+    await assert.rejects(
+      readJson(req(JSON.stringify({ a: "x".repeat(100) }), "application/json"), 50),
+      (e: unknown) => e instanceof ApiProblem && e.status === 413,
+    );
   });
   it("sets cache and CORS headers by kind", () => {
     const pub = baseHeaders("public", true);
@@ -157,24 +167,42 @@ describe("authorizeManagement", () => {
   });
   it("401 without or with a bad key, counting failures per IP", async () => {
     const hits: string[] = [];
-    await assert.rejects(authorizeManagement(h(), "content:read", deps({}, hits)), (e: unknown) => e instanceof ApiProblem && e.status === 401 && "WWW-Authenticate" in e.headers);
-    await assert.rejects(authorizeManagement(h("Bearer bad"), "content:read", deps({}, hits)), (e: unknown) => e instanceof ApiProblem && e.code === "unauthorized");
+    await assert.rejects(
+      authorizeManagement(h(), "content:read", deps({}, hits)),
+      (e: unknown) => e instanceof ApiProblem && e.status === 401 && "WWW-Authenticate" in e.headers,
+    );
+    await assert.rejects(
+      authorizeManagement(h("Bearer bad"), "content:read", deps({}, hits)),
+      (e: unknown) => e instanceof ApiProblem && e.code === "unauthorized",
+    );
     assert.deepEqual(hits, ["api:authfail:198.51.100.7", "api:authfail:198.51.100.7"]);
   });
   it("429 after too many failures", async () => {
-    await assert.rejects(authorizeManagement(h("Bearer bad"), "content:read", deps({ allow: async () => false })), (e: unknown) => e instanceof ApiProblem && e.status === 429 && e.headers["Retry-After"] !== undefined);
+    await assert.rejects(
+      authorizeManagement(h("Bearer bad"), "content:read", deps({ allow: async () => false })),
+      (e: unknown) => e instanceof ApiProblem && e.status === 429 && e.headers["Retry-After"] !== undefined,
+    );
   });
   it("403 insufficient_scope", async () => {
-    await assert.rejects(authorizeManagement(h("Bearer good"), "content:write", deps()), (e: unknown) => e instanceof ApiProblem && e.code === "insufficient_scope" && e.status === 403);
+    await assert.rejects(
+      authorizeManagement(h("Bearer good"), "content:write", deps()),
+      (e: unknown) => e instanceof ApiProblem && e.code === "insufficient_scope" && e.status === 403,
+    );
   });
   it("429 when the key is over its limit", async () => {
-    await assert.rejects(authorizeManagement(h("Bearer good"), "content:read", deps({ allow: async () => false })), (e: unknown) => e instanceof ApiProblem && e.code === "rate_limited");
+    await assert.rejects(
+      authorizeManagement(h("Bearer good"), "content:read", deps({ allow: async () => false })),
+      (e: unknown) => e instanceof ApiProblem && e.code === "rate_limited",
+    );
   });
   it("public limit is per IP", async () => {
     const keys: string[] = [];
     await limitPublic(h(), async (k) => (keys.push(k), true));
     assert.deepEqual(keys, ["api:pub:198.51.100.7"]);
-    await assert.rejects(limitPublic(h(), async () => false), (e: unknown) => e instanceof ApiProblem && e.status === 429);
+    await assert.rejects(
+      limitPublic(h(), async () => false),
+      (e: unknown) => e instanceof ApiProblem && e.status === 429,
+    );
   });
 });
 
@@ -197,7 +225,8 @@ describe("openapi document", () => {
     const documented = Object.keys(openApiDocument.paths).sort();
     assert.deepEqual(routes.sort(), documented);
     for (const [path, ops] of Object.entries(openApiDocument.paths)) {
-      for (const [method, op] of Object.entries(ops as Record<string, { responses: Record<string, unknown> }>)) assert.ok(op.responses["200"] || op.responses["201"] || op.responses["204"], `${method} ${path}`);
+      for (const [method, op] of Object.entries(ops as Record<string, { responses: Record<string, unknown> }>))
+        assert.ok(op.responses["200"] || op.responses["201"] || op.responses["204"], `${method} ${path}`);
     }
   });
 });

@@ -107,7 +107,14 @@ export const MediaImage = TiptapNode.create<{ previewSrc: (assetId: string) => s
         (attrs) =>
         ({ commands }) =>
           isUuid(attrs.assetId)
-            ? commands.insertContent({ type: this.name, attrs: { assetId: attrs.assetId.toLowerCase(), alt: attrs.alt ? str(attrs.alt, LIMITS.maxAltLength) : null, caption: attrs.caption ? str(attrs.caption, LIMITS.maxCaptionLength) : null } })
+            ? commands.insertContent({
+                type: this.name,
+                attrs: {
+                  assetId: attrs.assetId.toLowerCase(),
+                  alt: attrs.alt ? str(attrs.alt, LIMITS.maxAltLength) : null,
+                  caption: attrs.caption ? str(attrs.caption, LIMITS.maxCaptionLength) : null,
+                },
+              })
             : false,
     };
   },
@@ -171,7 +178,13 @@ export const Embed = TiptapNode.create({
     const { provider, videoId, title } = node.attrs as { provider: string; videoId: string; title: string };
     return [
       "div",
-      mergeAttributes(HTMLAttributes, { "data-embed": "", "data-provider": provider, "data-video-id": videoId, "data-title": title ?? "", class: "nx-embed-placeholder" }),
+      mergeAttributes(HTMLAttributes, {
+        "data-embed": "",
+        "data-provider": provider,
+        "data-video-id": videoId,
+        "data-title": title ?? "",
+        class: "nx-embed-placeholder",
+      }),
       `${provider === "vimeo" ? "Vimeo" : "YouTube"} video: ${title || videoId}`,
     ];
   },
@@ -182,7 +195,10 @@ export const Embed = TiptapNode.create({
         (attrs) =>
         ({ commands }) =>
           isValidEmbedId(attrs.provider, attrs.videoId)
-            ? commands.insertContent({ type: this.name, attrs: { provider: attrs.provider, videoId: attrs.videoId, title: str(attrs.title, LIMITS.maxTitleLength) } })
+            ? commands.insertContent({
+                type: this.name,
+                attrs: { provider: attrs.provider, videoId: attrs.videoId, title: str(attrs.title, LIMITS.maxTitleLength) },
+              })
             : false,
     };
   },
@@ -208,7 +224,16 @@ export const Video = TiptapNode.create({
 
   renderHTML({ node, HTMLAttributes }) {
     const title = typeof node.attrs.title === "string" ? node.attrs.title : "";
-    return ["div", mergeAttributes(HTMLAttributes, { "data-video": "", "data-asset-id": String(node.attrs.assetId ?? ""), "data-title": title, class: "nx-video-placeholder" }), `Video${title ? `: ${title}` : ""}`];
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, {
+        "data-video": "",
+        "data-asset-id": String(node.attrs.assetId ?? ""),
+        "data-title": title,
+        class: "nx-video-placeholder",
+      }),
+      `Video${title ? `: ${title}` : ""}`,
+    ];
   },
 
   addCommands() {
@@ -216,7 +241,12 @@ export const Video = TiptapNode.create({
       setVideo:
         (attrs) =>
         ({ commands }) =>
-          isUuid(attrs.assetId) ? commands.insertContent({ type: this.name, attrs: { assetId: attrs.assetId.toLowerCase(), title: attrs.title ? str(attrs.title, LIMITS.maxTitleLength) : null } }) : false,
+          isUuid(attrs.assetId)
+            ? commands.insertContent({
+                type: this.name,
+                attrs: { assetId: attrs.assetId.toLowerCase(), title: attrs.title ? str(attrs.title, LIMITS.maxTitleLength) : null },
+              })
+            : false,
     };
   },
 });
@@ -241,7 +271,16 @@ export const Attachment = TiptapNode.create({
 
   renderHTML({ node, HTMLAttributes }) {
     const label = typeof node.attrs.label === "string" ? node.attrs.label : "";
-    return ["div", mergeAttributes(HTMLAttributes, { "data-attachment": "", "data-asset-id": String(node.attrs.assetId ?? ""), "data-label": label, class: "nx-attachment-placeholder" }), `File${label ? `: ${label}` : ""}`];
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, {
+        "data-attachment": "",
+        "data-asset-id": String(node.attrs.assetId ?? ""),
+        "data-label": label,
+        class: "nx-attachment-placeholder",
+      }),
+      `File${label ? `: ${label}` : ""}`,
+    ];
   },
 
   addCommands() {
@@ -249,7 +288,9 @@ export const Attachment = TiptapNode.create({
       setAttachment:
         (attrs) =>
         ({ commands }) =>
-          isUuid(attrs.assetId) ? commands.insertContent({ type: this.name, attrs: { assetId: attrs.assetId.toLowerCase(), label: str(attrs.label, LIMITS.maxLabelLength) } }) : false,
+          isUuid(attrs.assetId)
+            ? commands.insertContent({ type: this.name, attrs: { assetId: attrs.assetId.toLowerCase(), label: str(attrs.label, LIMITS.maxLabelLength) } })
+            : false,
     };
   },
 });
@@ -280,12 +321,26 @@ export const ContentBlock = TiptapNode.create({
   },
 
   parseHTML() {
-    return [{ tag: "div[data-block]", getAttrs: (el) => (isBlockType(el.getAttribute("data-block-type")) && parseBlockData(el.getAttribute("data-block-data") ?? "{}") ? {} : false) }];
+    return [
+      {
+        tag: "div[data-block]",
+        getAttrs: (el) => (isBlockType(el.getAttribute("data-block-type")) && parseBlockData(el.getAttribute("data-block-data") ?? "{}") ? {} : false),
+      },
+    ];
   },
 
   renderHTML({ node, HTMLAttributes }) {
     const blockType = String(node.attrs.blockType ?? "");
-    return ["div", mergeAttributes(HTMLAttributes, { "data-block": "", "data-block-type": blockType, "data-block-data": JSON.stringify(node.attrs.data ?? {}), class: "nx-block-placeholder" }), `Block: ${blockType}`];
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, {
+        "data-block": "",
+        "data-block-type": blockType,
+        "data-block-data": JSON.stringify(node.attrs.data ?? {}),
+        class: "nx-block-placeholder",
+      }),
+      `Block: ${blockType}`,
+    ];
   },
 
   addCommands() {
@@ -317,7 +372,11 @@ export const ReusableBlock = TiptapNode.create({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    return ["div", mergeAttributes(HTMLAttributes, { "data-reusable-block": "", "data-block-id": String(node.attrs.blockId ?? ""), class: "nx-reusable-block-placeholder" }), "Reusable block"];
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-reusable-block": "", "data-block-id": String(node.attrs.blockId ?? ""), class: "nx-reusable-block-placeholder" }),
+      "Reusable block",
+    ];
   },
 
   addCommands() {
@@ -478,7 +537,11 @@ function starterKitExtensions(): AnyExtension[] {
     link: { openOnClick: false, autolink: true, protocols: ["http", "https", "mailto", "tel"], HTMLAttributes: { rel: "noopener noreferrer nofollow ugc" } },
   });
   // Direct children only: Tiptap flattens nested extensions (e.g. listItem's keymaps) itself.
-  const addExtensions = getExtensionField<(() => AnyExtension[]) | undefined>(kit, "addExtensions", { name: kit.name, options: kit.options, storage: kit.storage });
+  const addExtensions = getExtensionField<(() => AnyExtension[]) | undefined>(kit, "addExtensions", {
+    name: kit.name,
+    options: kit.options,
+    storage: kit.storage,
+  });
   return (addExtensions ? addExtensions() : []).map((ext) => {
     if (ext.name === "blockquote" && ext instanceof TiptapNode) return ext.extend({ content: `(${BASE_BLOCKS})+` });
     if (ext.name === "listItem" && ext instanceof TiptapNode) return ext.extend({ content: `paragraph (${BASE_BLOCKS})*` });

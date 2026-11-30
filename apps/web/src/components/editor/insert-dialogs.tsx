@@ -3,7 +3,16 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { ArrowLeft, Search, X } from "lucide-react";
 import { BLOCKS, getBlock, validateBlockData } from "@nexus-cms/blocks";
-import { documentToMarkdown, isSafeHref, markdownToDocument, MAX_MARKDOWN_LENGTH, parseEmbedUrl, plainText, type Document, type EmbedProvider } from "@nexus-cms/editor";
+import {
+  documentToMarkdown,
+  isSafeHref,
+  markdownToDocument,
+  MAX_MARKDOWN_LENGTH,
+  parseEmbedUrl,
+  plainText,
+  type Document,
+  type EmbedProvider,
+} from "@nexus-cms/editor";
 import type { ReusableBlock } from "@nexus-cms/content";
 import { Alert, Button, ConfirmDialog, Dialog, DialogClose, DialogContent, DialogFooter, EmptyState, Field, Input, Skeleton, Textarea } from "@nexus-cms/ui";
 import { BlockFieldsForm, blockDefaults } from "@/components/dashboard/block-fields-form";
@@ -33,7 +42,11 @@ export function MediaInsertPanel({
 }) {
   const noun = NOUN[kind];
   return (
-    <section className="grid gap-3 rounded-lg border border-border bg-surface p-4" aria-label={`${mode === "insert" ? "Insert" : "Replace"} ${noun}`} data-testid="media-insert-panel">
+    <section
+      className="grid gap-3 rounded-lg border border-border bg-surface p-4"
+      aria-label={`${mode === "insert" ? "Insert" : "Replace"} ${noun}`}
+      data-testid="media-insert-panel"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">
           {mode === "insert" ? "Insert" : "Replace"} {kind === "image" ? "an image" : `a ${noun}`}
@@ -50,7 +63,8 @@ export function MediaInsertPanel({
           allowClear={false}
           label="Choose from library"
           onChange={(assetId, media) => {
-            if (assetId) onPick({ assetId, filename: media?.filename ?? "", alt: media?.altText?.trim() || filenameToAlt(media?.title || media?.filename || "") });
+            if (assetId)
+              onPick({ assetId, filename: media?.filename ?? "", alt: media?.altText?.trim() || filenameToAlt(media?.title || media?.filename || "") });
           }}
         />
         <MediaUploader
@@ -68,7 +82,19 @@ export function MediaInsertPanel({
 
 // ---------------------------------------------------------------------------- link
 
-export function LinkDialog({ open, onOpenChange, initialHref, onSubmit, onRemove }: { open: boolean; onOpenChange: (o: boolean) => void; initialHref: string; onSubmit: (href: string) => void; onRemove: () => void }) {
+export function LinkDialog({
+  open,
+  onOpenChange,
+  initialHref,
+  onSubmit,
+  onRemove,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  initialHref: string;
+  onSubmit: (href: string) => void;
+  onRemove: () => void;
+}) {
   const [href, setHref] = useState(initialHref);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -100,7 +126,14 @@ export function LinkDialog({ open, onOpenChange, initialHref, onSubmit, onRemove
           }}
         >
           <Field label="Address" error={error ?? undefined}>
-            <Input value={href} onChange={(e) => setHref(e.target.value)} autoFocus placeholder="https://example.com" maxLength={2048} data-testid="link-href" />
+            <Input
+              value={href}
+              onChange={(e) => setHref(e.target.value)}
+              autoFocus
+              placeholder="https://example.com"
+              maxLength={2048}
+              data-testid="link-href"
+            />
           </Field>
           <DialogFooter>
             {initialHref ? (
@@ -121,7 +154,15 @@ export function LinkDialog({ open, onOpenChange, initialHref, onSubmit, onRemove
 
 // ---------------------------------------------------------------------------- embed
 
-export function EmbedDialog({ open, onOpenChange, onSubmit }: { open: boolean; onOpenChange: (o: boolean) => void; onSubmit: (v: { provider: EmbedProvider; videoId: string; title: string }) => void }) {
+export function EmbedDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onSubmit: (v: { provider: EmbedProvider; videoId: string; title: string }) => void;
+}) {
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +175,10 @@ export function EmbedDialog({ open, onOpenChange, onSubmit }: { open: boolean; o
   }, [open]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Embed a video" description="Paste a YouTube or Vimeo link. Only these two providers are supported; the player loads in privacy mode.">
+      <DialogContent
+        title="Embed a video"
+        description="Paste a YouTube or Vimeo link. Only these two providers are supported; the player loads in privacy mode."
+      >
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -215,12 +259,24 @@ export function BlockDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={initial ? `Edit ${def?.label ?? "block"}` : def ? `Insert ${def.label}` : "Insert a block"} description={def ? def.description : "Blocks are ready-made sections such as a hero, pricing table or FAQ."} className="max-w-2xl">
+      <DialogContent
+        title={initial ? `Edit ${def?.label ?? "block"}` : def ? `Insert ${def.label}` : "Insert a block"}
+        description={def ? def.description : "Blocks are ready-made sections such as a hero, pricing table or FAQ."}
+        className="max-w-2xl"
+      >
         {!blockType ? (
           <div className="grid gap-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-fg" aria-hidden />
-              <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search blocks" aria-label="Search blocks" className="pl-9" autoFocus />
+              <Input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search blocks"
+                aria-label="Search blocks"
+                className="pl-9"
+                autoFocus
+              />
             </div>
             {list.length === 0 ? (
               <EmptyState headingLevel={3} title="No blocks match" description="Try another word." />
@@ -259,7 +315,11 @@ export function BlockDialog({
               submit();
             }}
           >
-            {error ? <Alert tone="danger" title="Check the block settings">{error}</Alert> : null}
+            {error ? (
+              <Alert tone="danger" title="Check the block settings">
+                {error}
+              </Alert>
+            ) : null}
             <BlockFieldsForm
               blockType={blockType}
               value={data}
@@ -320,9 +380,20 @@ export function ReusableBlockDialog({
   const list = (blocks ?? []).filter((b) => !s || b.name.toLowerCase().includes(s) || b.blockType.includes(s));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Insert a reusable block" description="Reusable blocks are shared: editing one updates every page that uses it." className="max-w-xl">
+      <DialogContent
+        title="Insert a reusable block"
+        description="Reusable blocks are shared: editing one updates every page that uses it."
+        className="max-w-xl"
+      >
         <div className="grid gap-3">
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search reusable blocks" aria-label="Search reusable blocks" autoFocus />
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search reusable blocks"
+            aria-label="Search reusable blocks"
+            autoFocus
+          />
           {error ? (
             <Alert tone="danger" title="Could not load reusable blocks">
               {error}{" "}
@@ -355,7 +426,11 @@ export function ReusableBlockDialog({
             <ul className="grid max-h-80 gap-1 overflow-y-auto" data-testid="reusable-block-list">
               {list.map((b) => (
                 <li key={b.id}>
-                  <button type="button" className="flex w-full items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onPick(b.id)}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring"
+                    onClick={() => onPick(b.id)}
+                  >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{b.name}</span>
                       <span className="block text-xs text-muted-fg">
@@ -381,7 +456,17 @@ export function ReusableBlockDialog({
 // ---------------------------------------------------------------------------- markdown
 
 /** Import Markdown (pasted or from a .md file) into the document, replacing it or inserting after the current block. */
-export function MarkdownImportDialog({ open, onOpenChange, onReplace, onInsert }: { open: boolean; onOpenChange: (o: boolean) => void; onReplace: (doc: Document) => void; onInsert: (doc: Document) => void }) {
+export function MarkdownImportDialog({
+  open,
+  onOpenChange,
+  onReplace,
+  onInsert,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onReplace: (doc: Document) => void;
+  onInsert: (doc: Document) => void;
+}) {
   const [source, setSource] = useState("");
   const [error, setError] = useState<string | null>(null);
   const fileId = useId();
@@ -420,17 +505,38 @@ export function MarkdownImportDialog({ open, onOpenChange, onReplace, onInsert }
   const ok = parsed && "doc" in parsed ? parsed : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Import Markdown" description="Paste Markdown or choose a .md file. HTML is removed; images become links because they are not in the media library." className="max-w-2xl">
+      <DialogContent
+        title="Import Markdown"
+        description="Paste Markdown or choose a .md file. HTML is removed; images become links because they are not in the media library."
+        className="max-w-2xl"
+      >
         <div className="grid gap-4">
           <div className="flex items-center gap-3">
-            <label htmlFor={fileId} className="inline-flex cursor-pointer items-center rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-2 focus-within:outline-2 focus-within:outline-ring">
+            <label
+              htmlFor={fileId}
+              className="inline-flex cursor-pointer items-center rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-2 focus-within:outline-2 focus-within:outline-ring"
+            >
               Choose file
-              <input id={fileId} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" className="sr-only" onChange={(e) => void readFile(e.target.files?.[0])} data-testid="markdown-file" />
+              <input
+                id={fileId}
+                type="file"
+                accept=".md,.markdown,.txt,text/markdown,text/plain"
+                className="sr-only"
+                onChange={(e) => void readFile(e.target.files?.[0])}
+                data-testid="markdown-file"
+              />
             </label>
             <span className="text-xs text-muted-fg">or paste below</span>
           </div>
           <Field label="Markdown" error={error ?? (parsed && "error" in parsed ? parsed.error : undefined)}>
-            <Textarea rows={12} value={source} onChange={(e) => setSource(e.target.value)} className="font-mono text-sm" maxLength={MAX_MARKDOWN_LENGTH} data-testid="markdown-source" />
+            <Textarea
+              rows={12}
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              className="font-mono text-sm"
+              maxLength={MAX_MARKDOWN_LENGTH}
+              data-testid="markdown-source"
+            />
           </Field>
           {ok ? (
             <p className="text-sm text-muted-fg" role="status">
@@ -472,4 +578,3 @@ export function downloadMarkdown(doc: Document, filename: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-

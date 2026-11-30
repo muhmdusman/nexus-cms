@@ -71,8 +71,27 @@ describe("title template and pagination", () => {
 
 describe("robots", () => {
   it("prefixes Allow/Disallow rules for all crawlers and drops other groups and directives", () => {
-    const extra = ["Disallow: /private # secret", "Allow: /private/ok", "Disallow:", "Crawl-delay: 5", "Sitemap: https://x.example/s.xml", "Disallow: *.pdf", "", "User-agent: GPTBot", "Disallow: /", "", "User-agent: Googlebot", "User-agent: *", "Disallow: /drafts"].join("\n");
-    assert.deepEqual(siteRobotsRules(base, extra), ["Disallow: /s/acme/blog/private", "Allow: /s/acme/blog/private/ok", "Disallow: /s/acme/blog/*.pdf", "Disallow: /s/acme/blog/drafts"]);
+    const extra = [
+      "Disallow: /private # secret",
+      "Allow: /private/ok",
+      "Disallow:",
+      "Crawl-delay: 5",
+      "Sitemap: https://x.example/s.xml",
+      "Disallow: *.pdf",
+      "",
+      "User-agent: GPTBot",
+      "Disallow: /",
+      "",
+      "User-agent: Googlebot",
+      "User-agent: *",
+      "Disallow: /drafts",
+    ].join("\n");
+    assert.deepEqual(siteRobotsRules(base, extra), [
+      "Disallow: /s/acme/blog/private",
+      "Allow: /s/acme/blog/private/ok",
+      "Disallow: /s/acme/blog/*.pdf",
+      "Disallow: /s/acme/blog/drafts",
+    ]);
   });
   it("drops invalid lines through the sanitizer", () => {
     assert.deepEqual(siteRobotsRules(base, "Disallow: /a b\n<script>\nDisallow: /ok"), ["Disallow: /s/acme/blog/ok"]);

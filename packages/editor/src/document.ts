@@ -150,11 +150,23 @@ const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 const uuid = z.string().regex(UUID_PATTERN, "must be a uuid");
 const headingAttrs = z.object({ level: z.number().int().min(1).max(6) });
 const codeAttrs = z.object({ language: z.string().regex(CODE_LANGUAGE_PATTERN).nullable().optional() });
-const imageAttrs = z.object({ assetId: uuid, alt: z.string().max(LIMITS.maxAltLength).nullable().optional(), caption: z.string().max(LIMITS.maxCaptionLength).nullable().optional() });
+const imageAttrs = z.object({
+  assetId: uuid,
+  alt: z.string().max(LIMITS.maxAltLength).nullable().optional(),
+  caption: z.string().max(LIMITS.maxCaptionLength).nullable().optional(),
+});
 const span = z.number().int().min(1).max(LIMITS.maxSpan);
-const cellAttrs = z.object({ colspan: span.optional(), rowspan: span.optional(), colwidth: z.array(z.number().int().min(0).max(10_000)).max(LIMITS.maxSpan).nullable().optional() });
+const cellAttrs = z.object({
+  colspan: span.optional(),
+  rowspan: span.optional(),
+  colwidth: z.array(z.number().int().min(0).max(10_000)).max(LIMITS.maxSpan).nullable().optional(),
+});
 const calloutAttrs = z.object({ tone: z.enum(CALLOUT_TONES).optional() });
-const embedAttrs = z.object({ provider: z.enum(EMBED_PROVIDERS), videoId: z.string().max(20), title: z.string().max(LIMITS.maxTitleLength).nullable().optional() });
+const embedAttrs = z.object({
+  provider: z.enum(EMBED_PROVIDERS),
+  videoId: z.string().max(20),
+  title: z.string().max(LIMITS.maxTitleLength).nullable().optional(),
+});
 const videoAttrs = z.object({ assetId: uuid, title: z.string().max(LIMITS.maxTitleLength).nullable().optional() });
 const attachmentAttrs = z.object({ assetId: uuid, label: z.string().max(LIMITS.maxLabelLength).nullable().optional() });
 const blockAttrs = z.object({ blockType: z.string().regex(BLOCK_TYPE_PATTERN, "invalid block type"), data: z.unknown().optional() });
@@ -248,7 +260,8 @@ export function validateDocument(input: unknown, options: ValidateOptions = {}):
     const marks: TextMark[] = [];
     for (const [i, m] of node.marks.entries()) {
       const mark = m as { type?: unknown; attrs?: { href?: unknown } };
-      if (typeof mark !== "object" || mark === null || typeof mark.type !== "string" || !MARKS.has(mark.type)) return fail(`${path}.marks[${i}]`, "unknown mark");
+      if (typeof mark !== "object" || mark === null || typeof mark.type !== "string" || !MARKS.has(mark.type))
+        return fail(`${path}.marks[${i}]`, "unknown mark");
       if (mark.type === "link") {
         if (!isSafeHref(mark.attrs?.href)) return fail(`${path}.marks[${i}]`, "link URL is missing or uses a disallowed protocol");
         marks.push({ type: "link", attrs: { href: mark.attrs.href } });
@@ -279,7 +292,9 @@ export function validateDocument(input: unknown, options: ValidateOptions = {}):
       case "image": {
         const a = check(imageAttrs);
         if (!a) return null;
-        return a.caption ? { assetId: a.assetId.toLowerCase(), alt: a.alt ?? null, caption: a.caption } : { assetId: a.assetId.toLowerCase(), alt: a.alt ?? null };
+        return a.caption
+          ? { assetId: a.assetId.toLowerCase(), alt: a.alt ?? null, caption: a.caption }
+          : { assetId: a.assetId.toLowerCase(), alt: a.alt ?? null };
       }
       case "tableCell":
       case "tableHeader": {
@@ -393,7 +408,10 @@ export function plainText(doc: Document): string {
     if (["paragraph", "heading", "listItem", "blockquote", "codeBlock"].includes(n.type)) parts.push("\n");
   };
   doc.content.forEach(visit);
-  return parts.join("").replace(/[ \t]+\n/g, "\n").trim();
+  return parts
+    .join("")
+    .replace(/[ \t]+\n/g, "\n")
+    .trim();
 }
 
 export function wordCount(doc: Document): number {

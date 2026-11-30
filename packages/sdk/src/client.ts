@@ -105,11 +105,16 @@ export function createClient(options: ClientOptions): NexusClient {
   if (typeof doFetch !== "function") throw new TypeError("createClient: no fetch implementation available");
   const defaultTimeout = options.timeoutMs ?? 10_000;
 
-  async function request<T>(method: string, path: string, init: { query?: Query; body?: unknown; auth: boolean; options?: RequestOptions | undefined }): Promise<T> {
+  async function request<T>(
+    method: string,
+    path: string,
+    init: { query?: Query; body?: unknown; auth: boolean; options?: RequestOptions | undefined },
+  ): Promise<T> {
     const url = `${base}${path}${queryString(init.query)}`;
     const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
     if (init.auth) {
-      if (!options.apiKey) throw new NexusApiError({ status: 0, code: "missing_api_key", message: "Management calls need an apiKey (createClient({ apiKey }))", method, url });
+      if (!options.apiKey)
+        throw new NexusApiError({ status: 0, code: "missing_api_key", message: "Management calls need an apiKey (createClient({ apiKey }))", method, url });
       headers.Authorization = `Bearer ${options.apiKey}`;
     }
     if (init.body !== undefined) headers["Content-Type"] = "application/json";
@@ -122,7 +127,14 @@ export function createClient(options: ClientOptions): NexusClient {
     } catch (e) {
       if (timeout.aborted) throw new NexusApiError({ status: 0, code: "timeout", message: `${method} ${path} timed out`, method, url, cause: e });
       if (init.options?.signal?.aborted) throw e; // caller cancelled: rethrow the AbortError unchanged
-      throw new NexusApiError({ status: 0, code: "network_error", message: `${method} ${path} failed: ${e instanceof Error ? e.message : String(e)}`, method, url, cause: e });
+      throw new NexusApiError({
+        status: 0,
+        code: "network_error",
+        message: `${method} ${path} failed: ${e instanceof Error ? e.message : String(e)}`,
+        method,
+        url,
+        cause: e,
+      });
     }
 
     let text: string;
@@ -130,7 +142,14 @@ export function createClient(options: ClientOptions): NexusClient {
       text = await res.text();
     } catch (e) {
       if (timeout.aborted) throw new NexusApiError({ status: 0, code: "timeout", message: `${method} ${path} timed out`, method, url, cause: e });
-      throw new NexusApiError({ status: res.status, code: "network_error", message: `Reading the response of ${method} ${path} failed`, method, url, cause: e });
+      throw new NexusApiError({
+        status: res.status,
+        code: "network_error",
+        message: `Reading the response of ${method} ${path} failed`,
+        method,
+        url,
+        cause: e,
+      });
     }
     let data: unknown = undefined;
     if (text) {

@@ -33,13 +33,23 @@ const KIND_LABEL: Record<UploadKind, string> = { image: "images", video: "videos
 const MAX_PARALLEL = 3;
 const MAX_ITEMS = 12;
 
-export const formatBytes = (n: number): string => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(n >= 10 * 1024 * 1024 ? 0 : 1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+export const formatBytes = (n: number): string =>
+  n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(n >= 10 * 1024 * 1024 ? 0 : 1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 /**
  * Pick or drop files; each goes through upload (with progress), malware scan and processing before it reports
  * ready. Errors are shown per file. Keeps `data-testid="media-file-input"` and `data-testid="upload-list"`.
  */
-export function MediaUploader({ siteId, onReady, multiple = true, label = "Upload images", kinds = ["image"], maxBytes, appearance = "button", className }: MediaUploaderProps) {
+export function MediaUploader({
+  siteId,
+  onReady,
+  multiple = true,
+  label = "Upload images",
+  kinds = ["image"],
+  maxBytes,
+  appearance = "button",
+  className,
+}: MediaUploaderProps) {
   const inputId = useId();
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -79,7 +89,12 @@ export function MediaUploader({ siteId, onReady, multiple = true, label = "Uploa
     const files = Array.from(list).slice(0, multiple ? 50 : 1);
     if (files.length === 0) return;
     const queued = files.map((file) => ({ file, key: `${file.name}-${crypto.randomUUID()}` }));
-    setItems((cur) => [...queued.map(({ file, key }) => ({ key, name: file.name, state: "uploading" as const, progress: 0 })), ...cur].slice(0, Math.max(MAX_ITEMS, queued.length)));
+    setItems((cur) =>
+      [...queued.map(({ file, key }) => ({ key, name: file.name, state: "uploading" as const, progress: 0 })), ...cur].slice(
+        0,
+        Math.max(MAX_ITEMS, queued.length),
+      ),
+    );
     let next = 0;
     const worker = async () => {
       while (next < queued.length) {
@@ -134,7 +149,13 @@ export function MediaUploader({ siteId, onReady, multiple = true, label = "Uploa
           <span className="text-sm font-medium text-fg">{label}</span>
           <span className="text-xs text-muted-fg">
             Drop files here or click to choose. Accepted: {kinds.map((k) => KIND_LABEL[k]).join(", ")}
-            {maxBytes ? ` (${kinds.filter((k) => maxBytes[k]).map((k) => `${KIND_LABEL[k]} up to ${formatBytes(maxBytes[k]!)}`).join(", ")})` : ""}.
+            {maxBytes
+              ? ` (${kinds
+                  .filter((k) => maxBytes[k])
+                  .map((k) => `${KIND_LABEL[k]} up to ${formatBytes(maxBytes[k]!)}`)
+                  .join(", ")})`
+              : ""}
+            .
           </span>
           {input}
         </label>
@@ -157,22 +178,45 @@ export function MediaUploader({ siteId, onReady, multiple = true, label = "Uploa
           {items.map((i) => (
             <li key={i.key} className="rounded-md border border-border bg-surface px-3 py-2" data-state={i.state}>
               <div className="flex items-center gap-2">
-                {i.state === "uploading" || i.state === "processing" ? <Loader2 className="size-4 shrink-0 animate-spin text-muted-fg motion-reduce:animate-none" aria-hidden /> : null}
+                {i.state === "uploading" || i.state === "processing" ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin text-muted-fg motion-reduce:animate-none" aria-hidden />
+                ) : null}
                 {i.state === "ready" ? <CircleCheck className="size-4 shrink-0 text-success" aria-hidden /> : null}
                 {i.state === "error" ? <CircleAlert className="size-4 shrink-0 text-danger" aria-hidden /> : null}
                 <span className="min-w-0 flex-1 truncate font-medium text-fg">{i.name}</span>
                 <span className={cn("shrink-0 text-xs", i.state === "error" ? "text-danger" : i.state === "ready" ? "text-success" : "text-muted-fg")}>
-                  {i.state === "uploading" ? `Uploading\u2026 ${Math.round(i.progress * 100)}%` : i.state === "processing" ? "Scanning and processing\u2026" : i.state === "ready" ? "Ready" : "Failed"}
+                  {i.state === "uploading"
+                    ? `Uploading\u2026 ${Math.round(i.progress * 100)}%`
+                    : i.state === "processing"
+                      ? "Scanning and processing\u2026"
+                      : i.state === "ready"
+                        ? "Ready"
+                        : "Failed"}
                 </span>
                 {i.state === "ready" || i.state === "error" ? (
-                  <button type="button" className="rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg" aria-label={`Dismiss ${i.name}`} onClick={() => setItems((cur) => cur.filter((x) => x.key !== i.key))}>
+                  <button
+                    type="button"
+                    className="rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
+                    aria-label={`Dismiss ${i.name}`}
+                    onClick={() => setItems((cur) => cur.filter((x) => x.key !== i.key))}
+                  >
                     <X className="size-3.5" aria-hidden />
                   </button>
                 ) : null}
               </div>
               {i.state === "uploading" ? (
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Upload progress for ${i.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(i.progress * 100)}>
-                  <div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${Math.round(i.progress * 100)}%` }} />
+                <div
+                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-label={`Upload progress for ${i.name}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(i.progress * 100)}
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
+                    style={{ width: `${Math.round(i.progress * 100)}%` }}
+                  />
                 </div>
               ) : null}
               {i.state === "error" && i.message ? <p className="mt-1 text-xs text-danger">{i.message}</p> : null}

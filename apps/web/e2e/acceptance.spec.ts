@@ -12,7 +12,9 @@ const SHOTS = "e2e-artifacts/screenshots";
 const unique = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 async function image(width: number, height: number, color: string): Promise<Buffer> {
-  return sharp({ create: { width, height, channels: 3, background: color } }).png().toBuffer();
+  return sharp({ create: { width, height, channels: 3, background: color } })
+    .png()
+    .toBuffer();
 }
 
 async function signUp(page: Page, email: string): Promise<void> {
@@ -39,7 +41,10 @@ async function waitUntilSaved(page: Page): Promise<void> {
 }
 
 async function imageLoaded(page: Page, selector: string): Promise<boolean> {
-  return page.locator(selector).first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
 }
 
 async function newAnonymousPage(browser: Browser): Promise<Page> {
@@ -101,7 +106,10 @@ test("a user can sign up, create a website, write an article with an image, set 
 
   await test.step("insert an image: it is uploaded, scanned and processed before it appears", async () => {
     await page.getByTestId("tool-image").click();
-    await page.getByTestId("media-file-input").first().setInputFiles({ name: "inline photo.png", mimeType: "image/png", buffer: await image(1400, 900, "#2f6fed") });
+    await page
+      .getByTestId("media-file-input")
+      .first()
+      .setInputFiles({ name: "inline photo.png", mimeType: "image/png", buffer: await image(1400, 900, "#2f6fed") });
     const inline = page.getByTestId("editor-body").locator("img[data-asset-id]");
     await expect(inline).toBeVisible({ timeout: 90_000 });
     await expect.poll(() => imageLoaded(page, '[data-testid="editor-body"] img[data-asset-id]'), { timeout: 30_000 }).toBe(true);
@@ -172,7 +180,10 @@ test("a user can sign up, create a website, write an article with an image, set 
     await expect(anon.locator('link[rel="canonical"]')).toHaveAttribute("href", liveUrl);
     const ogImage = await anon.locator('meta[property="og:image"]').getAttribute("content");
     expect(ogImage).toContain("/assets/processed/");
-    const ld = JSON.parse((await anon.locator('script[type="application/ld+json"]').first().textContent()) ?? "[]") as Array<{ "@type": string; headline?: string }>;
+    const ld = JSON.parse((await anon.locator('script[type="application/ld+json"]').first().textContent()) ?? "[]") as Array<{
+      "@type": string;
+      headline?: string;
+    }>;
     expect(ld.map((x) => x["@type"])).toEqual(["BlogPosting", "BreadcrumbList"]);
     expect(ld[0]?.headline).toBe(articleTitle);
 
@@ -215,7 +226,9 @@ test("a user can sign up, create a website, write an article with an image, set 
   await test.step("a disguised file is rejected by the pipeline", async () => {
     await page.goto("/dashboard");
     await page.getByRole("link", { name: /E2E Blog/ }).click();
-    await page.getByTestId("media-file-input").setInputFiles({ name: "innocent.png", mimeType: "image/png", buffer: Buffer.from("<html><script>alert('xss')</script></html>") });
+    await page
+      .getByTestId("media-file-input")
+      .setInputFiles({ name: "innocent.png", mimeType: "image/png", buffer: Buffer.from("<html><script>alert('xss')</script></html>") });
     await expect(page.getByTestId("upload-list")).toContainText(/rejected/i, { timeout: 60_000 });
     await expect(page.getByTestId("upload-list")).toContainText(/unsupported or unrecognized/i);
   });

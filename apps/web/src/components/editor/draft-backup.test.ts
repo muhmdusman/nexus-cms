@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backupKey, clearBackups, decideBackup, parseBackup, readLatestBackup, sameSnapshot, stableStringify, writeBackup, type BackupStorage, type DraftBackup, type DraftSnapshot } from "./draft-backup.ts";
+import {
+  backupKey,
+  clearBackups,
+  decideBackup,
+  parseBackup,
+  readLatestBackup,
+  sameSnapshot,
+  stableStringify,
+  writeBackup,
+  type BackupStorage,
+  type DraftBackup,
+  type DraftSnapshot,
+} from "./draft-backup.ts";
 
 class MemoryStorage implements BackupStorage {
   private map = new Map<string, string>();
@@ -38,7 +50,14 @@ const snap = (over: Partial<DraftSnapshot> = {}): DraftSnapshot => ({
   document: { version: 1, type: "doc", content: [{ type: "paragraph" }] },
   ...over,
 });
-const backup = (over: Partial<DraftBackup> = {}): DraftBackup => ({ v: 1, entryId: ENTRY, baseUpdatedAt: "2026-01-01T10:00:00.000Z", savedAt: Date.parse("2026-01-01T10:05:00.000Z"), snapshot: snap({ title: "Hello edited" }), ...over });
+const backup = (over: Partial<DraftBackup> = {}): DraftBackup => ({
+  v: 1,
+  entryId: ENTRY,
+  baseUpdatedAt: "2026-01-01T10:00:00.000Z",
+  savedAt: Date.parse("2026-01-01T10:05:00.000Z"),
+  snapshot: snap({ title: "Hello edited" }),
+  ...over,
+});
 
 test("decideBackup: no backup, same content", () => {
   assert.deepEqual(decideBackup(null, { updatedAt: "2026-01-01T10:00:00.000Z", snapshot: snap() }), { offer: false, reason: "none" });
@@ -48,7 +67,10 @@ test("decideBackup: no backup, same content", () => {
 test("decideBackup: unsaved changes on top of the current server version are offered", () => {
   assert.deepEqual(decideBackup(backup({ savedAt: 0 }), { updatedAt: "2026-01-01T10:00:00.000Z", snapshot: snap() }), { offer: true, serverChanged: false });
   // Different string forms of the same instant count as the same version.
-  assert.deepEqual(decideBackup(backup({ baseUpdatedAt: "2026-01-01T11:00:00+01:00" }), { updatedAt: "2026-01-01T10:00:00.000Z", snapshot: snap() }), { offer: true, serverChanged: false });
+  assert.deepEqual(decideBackup(backup({ baseUpdatedAt: "2026-01-01T11:00:00+01:00" }), { updatedAt: "2026-01-01T10:00:00.000Z", snapshot: snap() }), {
+    offer: true,
+    serverChanged: false,
+  });
 });
 
 test("decideBackup: server moved on", () => {

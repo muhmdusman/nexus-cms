@@ -303,9 +303,7 @@ describe("Pagination", () => {
 
 describe("Breadcrumbs, PageHeader, EmptyState", () => {
   it("Breadcrumbs marks the last item as current", async () => {
-    const { container } = render(
-      <Breadcrumbs items={[{ label: "Sites", href: "/sites" }, { label: "Blog", href: "/sites/blog" }, { label: "Settings" }]} />,
-    );
+    const { container } = render(<Breadcrumbs items={[{ label: "Sites", href: "/sites" }, { label: "Blog", href: "/sites/blog" }, { label: "Settings" }]} />);
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
     expect(screen.getByText("Settings").getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Blog" }).getAttribute("aria-current")).toBeNull();
@@ -315,12 +313,7 @@ describe("Breadcrumbs, PageHeader, EmptyState", () => {
 
   it("PageHeader renders title, description, actions and breadcrumbs", async () => {
     const { container } = render(
-      <PageHeader
-        title="Posts"
-        description="Manage posts"
-        actions={<Button>New</Button>}
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Posts" }]}
-      />,
+      <PageHeader title="Posts" description="Manage posts" actions={<Button>New</Button>} breadcrumbs={[{ label: "Home", href: "/" }, { label: "Posts" }]} />,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
     expect(screen.getByText("Manage posts")).toBeTruthy();

@@ -6,7 +6,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { LocalFsStorage, type MalwareScanner } from "@nexus-cms/core";
-import { detectType, DisabledVideoProcessor, FfmpegVideoProcessor, findPdfProblem, MemoryMediaRepository, processUpload, type UploadRecord } from "../src/index.ts";
+import {
+  detectType,
+  DisabledVideoProcessor,
+  FfmpegVideoProcessor,
+  findPdfProblem,
+  MemoryMediaRepository,
+  processUpload,
+  type UploadRecord,
+} from "../src/index.ts";
 
 const SECRET = "v".repeat(40);
 const clean: MalwareScanner = { name: "test", scan: async () => ({ status: "clean" }) };
@@ -65,7 +73,17 @@ describe("pipeline: documents and videos", () => {
 
   async function upload(bytes: Uint8Array, filename: string, mime: string): Promise<UploadRecord> {
     const id = randomUUID();
-    const rec: UploadRecord = { id, organizationId: randomUUID(), siteId: randomUUID(), createdBy: randomUUID(), quarantineKey: `quarantine/o/${id}/${filename}`, declaredFilename: filename, declaredMime: mime, declaredSize: bytes.byteLength, status: "UPLOADED" };
+    const rec: UploadRecord = {
+      id,
+      organizationId: randomUUID(),
+      siteId: randomUUID(),
+      createdBy: randomUUID(),
+      quarantineKey: `quarantine/o/${id}/${filename}`,
+      declaredFilename: filename,
+      declaredMime: mime,
+      declaredSize: bytes.byteLength,
+      status: "UPLOADED",
+    };
     await quarantine.put(rec.quarantineKey, bytes, { contentType: mime });
     repo.addUpload(rec);
     return rec;
@@ -109,7 +127,26 @@ describe("pipeline: documents and videos", () => {
       const dir = await mkdtemp(join(tmpdir(), "nexus-vs-"));
       const file = join(dir, "s.mov");
       // 2 seconds, 640x360, test pattern with a tone: a QuickTime source that must be converted.
-      execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25", "-f", "lavfi", "-i", "sine=frequency=440", "-t", "2", "-c:v", "mpeg4", "-c:a", "aac", "-shortest", file]);
+      execFileSync("ffmpeg", [
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=size=640x360:rate=25",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440",
+        "-t",
+        "2",
+        "-c:v",
+        "mpeg4",
+        "-c:a",
+        "aac",
+        "-shortest",
+        file,
+      ]);
       sample = new Uint8Array(await readFile(file));
       await rm(dir, { recursive: true, force: true });
     });
@@ -134,11 +171,17 @@ describe("pipeline: documents and videos", () => {
 
     it("downscales tall videos and enforces the duration limit", async () => {
       const rec = await upload(sample, "small.mov", "video/quicktime");
-      const out = await processUpload({ quarantine, processed, scanner: clean, repo, video: new FfmpegVideoProcessor(), policy: { videoMaxHeight: 180 } }, rec.id);
+      const out = await processUpload(
+        { quarantine, processed, scanner: clean, repo, video: new FfmpegVideoProcessor(), policy: { videoMaxHeight: 180 } },
+        rec.id,
+      );
       assert.equal(out.outcome, "ready");
       assert.equal(repo.assetForUpload(rec.id)!.variants.find((v) => v.variant === "video")?.height, 180);
       const long = await upload(sample, "long.mov", "video/quicktime");
-      const r = await processUpload({ quarantine, processed, scanner: clean, repo, video: new FfmpegVideoProcessor(), policy: { maxVideoSeconds: 1 } }, long.id);
+      const r = await processUpload(
+        { quarantine, processed, scanner: clean, repo, video: new FfmpegVideoProcessor(), policy: { maxVideoSeconds: 1 } },
+        long.id,
+      );
       assert.ok(r.outcome === "rejected" && /at most 1 seconds/.test(r.reason));
     });
 

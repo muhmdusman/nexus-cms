@@ -12,7 +12,13 @@ function block(selector: string): Record<string, string> {
 
 function luminance(hex: string): number {
   const h = hex.replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const full =
+    h.length === 3
+      ? h
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : h;
   const [r, g, b] = [0, 2, 4].map((i) => {
     const s = parseInt(full.slice(i, i + 2), 16) / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -25,7 +31,23 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const TOKENS = ["bg", "fg", "muted", "muted-fg", "surface", "surface-2", "border", "primary", "primary-fg", "danger", "danger-fg", "success", "warning", "ring", "radius"];
+const TOKENS = [
+  "bg",
+  "fg",
+  "muted",
+  "muted-fg",
+  "surface",
+  "surface-2",
+  "border",
+  "primary",
+  "primary-fg",
+  "danger",
+  "danger-fg",
+  "success",
+  "warning",
+  "ring",
+  "radius",
+];
 
 describe("design tokens", () => {
   for (const mode of [":root", ".dark"]) {

@@ -70,69 +70,71 @@ const DEFAULT_THEME: ThemeDefinition = {
   },
 };
 
-export const THEMES: readonly ThemeDefinition[] = Object.freeze([
-  DEFAULT_THEME,
-  {
-    key: "editorial",
-    name: "Editorial",
-    description: "Warm paper tones with serif headings, made for long-form writing.",
-    tokens: {
-      bg: "#fbf7f0",
-      fg: "#2b2118",
-      muted: "#f1e9dc",
-      mutedFg: "#5c4d3c",
-      surface: "#ffffff",
-      border: "#e4d8c4",
-      primary: "#9a3412",
-      primaryFg: "#ffffff",
-      accent: "#b45309",
-      fontSans: FONT_STACKS.sans,
-      fontHeading: FONT_STACKS.serif,
-      radius: RADIUS_SCALE.small,
-      contentWidth: "68rem",
+export const THEMES: readonly ThemeDefinition[] = Object.freeze(
+  [
+    DEFAULT_THEME,
+    {
+      key: "editorial",
+      name: "Editorial",
+      description: "Warm paper tones with serif headings, made for long-form writing.",
+      tokens: {
+        bg: "#fbf7f0",
+        fg: "#2b2118",
+        muted: "#f1e9dc",
+        mutedFg: "#5c4d3c",
+        surface: "#ffffff",
+        border: "#e4d8c4",
+        primary: "#9a3412",
+        primaryFg: "#ffffff",
+        accent: "#b45309",
+        fontSans: FONT_STACKS.sans,
+        fontHeading: FONT_STACKS.serif,
+        radius: RADIUS_SCALE.small,
+        contentWidth: "68rem",
+      },
     },
-  },
-  {
-    key: "midnight",
-    name: "Midnight",
-    description: "A dark theme with soft blue highlights.",
-    tokens: {
-      bg: "#0b1020",
-      fg: "#e5e7eb",
-      muted: "#1a2135",
-      mutedFg: "#a3adc2",
-      surface: "#121a2e",
-      border: "#2a3550",
-      primary: "#7aa2ff",
-      primaryFg: "#0b1020",
-      accent: "#f472b6",
-      fontSans: FONT_STACKS.sans,
-      fontHeading: FONT_STACKS.sans,
-      radius: RADIUS_SCALE.medium,
-      contentWidth: "72rem",
+    {
+      key: "midnight",
+      name: "Midnight",
+      description: "A dark theme with soft blue highlights.",
+      tokens: {
+        bg: "#0b1020",
+        fg: "#e5e7eb",
+        muted: "#1a2135",
+        mutedFg: "#a3adc2",
+        surface: "#121a2e",
+        border: "#2a3550",
+        primary: "#7aa2ff",
+        primaryFg: "#0b1020",
+        accent: "#f472b6",
+        fontSans: FONT_STACKS.sans,
+        fontHeading: FONT_STACKS.sans,
+        radius: RADIUS_SCALE.medium,
+        contentWidth: "72rem",
+      },
     },
-  },
-  {
-    key: "contrast",
-    name: "High contrast",
-    description: "Maximum contrast black on white with strong borders.",
-    tokens: {
-      bg: "#ffffff",
-      fg: "#000000",
-      muted: "#f0f0f0",
-      mutedFg: "#1f1f1f",
-      surface: "#ffffff",
-      border: "#000000",
-      primary: "#0000cc",
-      primaryFg: "#ffffff",
-      accent: "#b00020",
-      fontSans: FONT_STACKS.sans,
-      fontHeading: FONT_STACKS.sans,
-      radius: RADIUS_SCALE.none,
-      contentWidth: "72rem",
+    {
+      key: "contrast",
+      name: "High contrast",
+      description: "Maximum contrast black on white with strong borders.",
+      tokens: {
+        bg: "#ffffff",
+        fg: "#000000",
+        muted: "#f0f0f0",
+        mutedFg: "#1f1f1f",
+        surface: "#ffffff",
+        border: "#000000",
+        primary: "#0000cc",
+        primaryFg: "#ffffff",
+        accent: "#b00020",
+        fontSans: FONT_STACKS.sans,
+        fontHeading: FONT_STACKS.sans,
+        radius: RADIUS_SCALE.none,
+        contentWidth: "72rem",
+      },
     },
-  },
-].map((t) => Object.freeze({ ...t, tokens: Object.freeze({ ...t.tokens }) })));
+  ].map((t) => Object.freeze({ ...t, tokens: Object.freeze({ ...t.tokens }) })),
+);
 
 /** Returns the theme with the given key, or the default theme. */
 export function getTheme(key: string | null | undefined): ThemeDefinition {
@@ -167,9 +169,7 @@ function isLength(value: string): boolean {
 
 const OVERRIDE_KEYS = new Set(["primary", "accent", "fontHeading", "radius"]);
 
-export function validateOverrides(
-  input: unknown,
-): { ok: true; value: ThemeOverrides } | { ok: false; errors: string[] } {
+export function validateOverrides(input: unknown): { ok: true; value: ThemeOverrides } | { ok: false; errors: string[] } {
   if (input === null || input === undefined) return { ok: true, value: {} };
   if (typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, errors: ["Overrides must be an object."] };
@@ -211,7 +211,11 @@ export function validateOverrides(
 function expandHex(hex: string): [number, number, number] {
   if (!isHexColor(hex)) throw new TypeError(`Invalid hex color: ${String(hex).slice(0, 20)}`);
   let h = hex.slice(1);
-  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  if (h.length === 3)
+    h = h
+      .split("")
+      .map((c) => c + c)
+      .join("");
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
 

@@ -17,7 +17,10 @@ export function ld(build: () => JsonLd): JsonLd[] {
 }
 
 /** FAQ questions of every faq block in a document, including reusable faq blocks. */
-export function documentFaqItems(doc: Document | null, reusable: Map<string, { blockType: string; data: Record<string, unknown> }>): { question: string; answer: string }[] {
+export function documentFaqItems(
+  doc: Document | null,
+  reusable: Map<string, { blockType: string; data: Record<string, unknown> }>,
+): { question: string; answer: string }[] {
   if (!doc) return [];
   const out: { question: string; answer: string }[] = [];
   const visit = (n: Document["content"][number]): void => {
@@ -41,7 +44,9 @@ export const faqLd = (doc: Document | null, reusable: Map<string, { blockType: s
 export function siteLd(ctx: SiteContext, logoUrl: string | null): JsonLd[] {
   const s = ctx.site.settings;
   return [
-    ...ld(() => websiteJsonLd({ name: ctx.site.name, url: ctx.siteUrl, description: s.description || s.seo.defaultDescription, inLanguage: ctx.site.defaultLocale })),
+    ...ld(() =>
+      websiteJsonLd({ name: ctx.site.name, url: ctx.siteUrl, description: s.description || s.seo.defaultDescription, inLanguage: ctx.site.defaultLocale }),
+    ),
     ...ld(() => organizationJsonLd({ name: s.seo.organizationName || ctx.site.organizationName, url: ctx.siteUrl, logoUrl, sameAs: s.seo.sameAs })),
   ];
 }

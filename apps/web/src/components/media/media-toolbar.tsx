@@ -57,11 +57,33 @@ export function MediaToolbar() {
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center" role="search" aria-label="Filter media">
       <div className="relative flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-fg" aria-hidden />
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, title or alt text" aria-label="Search media" className="pl-9" data-testid="media-search" />
+        <Input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search by name, title or alt text"
+          aria-label="Search media"
+          className="pl-9"
+          data-testid="media-search"
+        />
       </div>
       <div className="flex gap-3">
-        <Select aria-label="Kind" className="sm:w-40" value={params.get("kind") ?? ""} onChange={(e) => go({ kind: e.target.value || null })} options={KINDS} data-testid="media-kind-filter" />
-        <Select aria-label="Status" className="sm:w-48" value={params.get("status") ?? ""} onChange={(e) => go({ status: e.target.value || null })} options={STATUSES} data-testid="media-status-filter" />
+        <Select
+          aria-label="Kind"
+          className="sm:w-40"
+          value={params.get("kind") ?? ""}
+          onChange={(e) => go({ kind: e.target.value || null })}
+          options={KINDS}
+          data-testid="media-kind-filter"
+        />
+        <Select
+          aria-label="Status"
+          className="sm:w-48"
+          value={params.get("status") ?? ""}
+          onChange={(e) => go({ status: e.target.value || null })}
+          options={STATUSES}
+          data-testid="media-status-filter"
+        />
       </div>
       <div className="flex items-center gap-2">
         {pending ? <Spinner size="sm" label="Updating results" /> : null}

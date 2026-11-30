@@ -8,7 +8,17 @@ import { restoreRevisionAction } from "@/actions/editor";
 import { clearBackups } from "./draft-backup";
 
 /** Makes a revision the working copy again (the current state is checkpointed first) and returns to the editor. */
-export function RestoreRevisionButton({ entryId, revisionId, revisionNumber, disabled }: { entryId: string; revisionId: string; revisionNumber: number; disabled?: boolean }) {
+export function RestoreRevisionButton({
+  entryId,
+  revisionId,
+  revisionNumber,
+  disabled,
+}: {
+  entryId: string;
+  revisionId: string;
+  revisionNumber: number;
+  disabled?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   return (

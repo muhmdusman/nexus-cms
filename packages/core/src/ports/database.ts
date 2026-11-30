@@ -7,7 +7,7 @@ export interface SqlClient {
   query<R = Record<string, unknown>>(sql: string, params?: readonly unknown[]): Promise<QueryResult<R>>;
 }
 
-export interface Transaction extends SqlClient {}
+export type Transaction = SqlClient;
 
 /**
  * Database port. NEXUS targets PostgreSQL only, but through the wire protocol, so the same adapter

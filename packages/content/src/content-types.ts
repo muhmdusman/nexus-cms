@@ -78,7 +78,9 @@ const RESERVED_PREFIXES = new Set(["api", "assets", "dashboard", "preview", "sit
 async function checkReferenceTargets(db: Database, userId: string, siteId: string, fields: FieldDefinition[]): Promise<string | null> {
   const targets = [...new Set(fields.filter((f) => f.type === "reference").map((f) => f.to!))];
   if (targets.length === 0) return null;
-  const r = await db.asUser(userId, (tx) => tx.query<{ key: string }>(`select key from public.content_types where site_id = $1 and key = any($2::text[])`, [siteId, targets]));
+  const r = await db.asUser(userId, (tx) =>
+    tx.query<{ key: string }>(`select key from public.content_types where site_id = $1 and key = any($2::text[])`, [siteId, targets]),
+  );
   const found = new Set(r.rows.map((x) => x.key));
   const missing = targets.filter((t) => !found.has(t));
   return missing.length ? `Reference target type does not exist: ${missing.join(", ")}` : null;
@@ -90,11 +92,17 @@ export async function createContentType(
   input: { siteId: string; key: string; name: string; description?: string; urlPrefix: string; hasBody?: boolean; fields?: unknown },
 ): Promise<ContentResult<{ id: string; key: string }>> {
   if (!UUID_RE.test(input.siteId)) return fail("invalid_input", "siteId must be a uuid");
-  if (!/^[a-z][a-z0-9_]{1,40}$/.test(input.key)) return fail("invalid_input", "The key uses lowercase letters, digits and underscores, starting with a letter (2-41 characters)");
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(input.key))
+    return fail("invalid_input", "The key uses lowercase letters, digits and underscores, starting with a letter (2-41 characters)");
   const parsed = typeInput.safeParse({ ...input, fields: input.fields ?? [] });
-  if (!parsed.success) return fail("invalid_input", parsed.error.issues[0]?.message ?? "Invalid content type", parsed.error.issues.map((i) => i.message));
+  if (!parsed.success)
+    return fail(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Invalid content type",
+      parsed.error.issues.map((i) => i.message),
+    );
   const v = parsed.data;
-  if (v.urlPrefix === "") return fail("invalid_input", "Custom content types need a URL prefix, for example \"products\"");
+  if (v.urlPrefix === "") return fail("invalid_input", 'Custom content types need a URL prefix, for example "products"');
   if (RESERVED_PREFIXES.has(v.urlPrefix)) return fail("invalid_input", `"${v.urlPrefix}" is reserved`);
   const targetError = await checkReferenceTargets(db, userId, input.siteId, v.fields);
   if (targetError) return fail("invalid_input", targetError);
@@ -133,22 +141,22 @@ export async function updateContentType(
     hasBody: t.isBuiltin ? t.hasBody : (input.hasBody ?? t.hasBody),
     fields: input.fields,
   });
-  if (!parsed.success) return fail("invalid_input", parsed.error.issues[0]?.message ?? "Invalid content type", parsed.error.issues.map((i) => i.message));
+  if (!parsed.success)
+    return fail(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Invalid content type",
+      parsed.error.issues.map((i) => i.message),
+    );
   const v = parsed.data;
   if (!t.isBuiltin && (v.urlPrefix === "" || RESERVED_PREFIXES.has(v.urlPrefix))) return fail("invalid_input", "Choose a different URL prefix");
   const targetError = await checkReferenceTargets(db, userId, input.siteId, v.fields);
   if (targetError) return fail("invalid_input", targetError);
   try {
     const r = await db.asUser(userId, (tx) =>
-      tx.query(`update public.content_types set name = $3, description = $4, url_prefix = $5, has_body = $6, fields = $7::jsonb where site_id = $1 and key = $2`, [
-        input.siteId,
-        input.key,
-        v.name,
-        v.description ?? null,
-        v.urlPrefix,
-        v.hasBody,
-        JSON.stringify(v.fields),
-      ]),
+      tx.query(
+        `update public.content_types set name = $3, description = $4, url_prefix = $5, has_body = $6, fields = $7::jsonb where site_id = $1 and key = $2`,
+        [input.siteId, input.key, v.name, v.description ?? null, v.urlPrefix, v.hasBody, JSON.stringify(v.fields)],
+      ),
     );
     return r.rowCount === 1 ? ok({ key: input.key }) : fail("forbidden", "You cannot manage content types on this site");
   } catch (e) {

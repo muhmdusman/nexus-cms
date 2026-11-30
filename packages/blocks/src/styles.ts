@@ -6,15 +6,13 @@ export function cn(...c: (string | false | null | undefined)[]): string {
 export const s = {
   section: "px-4 py-12 sm:px-6 sm:py-16 text-[var(--site-fg,#111827)]",
   container: "mx-auto w-full max-w-[var(--site-content-width,72rem)]",
-  heading:
-    "[font-family:var(--site-font-heading,inherit)] text-3xl font-bold tracking-tight text-[var(--site-fg,#111827)] sm:text-4xl",
+  heading: "[font-family:var(--site-font-heading,inherit)] text-3xl font-bold tracking-tight text-[var(--site-fg,#111827)] sm:text-4xl",
   subheading: "[font-family:var(--site-font-heading,inherit)] text-lg font-semibold text-[var(--site-fg,#111827)]",
   lead: "text-lg text-[var(--site-muted-fg,#4b5563)]",
   muted: "text-[var(--site-muted-fg,#4b5563)]",
   card: "rounded-[var(--site-radius,0.5rem)] border border-[var(--site-border,#e5e7eb)] bg-[var(--site-surface,#f9fafb)]",
   img: "h-auto max-w-full",
-  focus:
-    "outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-primary,#1d4ed8)] focus-visible:ring-offset-2",
+  focus: "outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-primary,#1d4ed8)] focus-visible:ring-offset-2",
   buttonPrimary:
     "inline-flex min-h-11 items-center justify-center rounded-[var(--site-radius,0.5rem)] bg-[var(--site-primary,#1d4ed8)] px-5 py-2.5 text-base font-semibold text-[var(--site-primary-fg,#ffffff)] hover:opacity-90 motion-reduce:transition-none",
   buttonSecondary:

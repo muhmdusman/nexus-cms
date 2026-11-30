@@ -2,6 +2,7 @@
 name: editor
 description: Build or modify the Tiptap editor, extensions, document schema, and safe renderer.
 ---
+
 # Editor
 
 Read `docs/adr/0003-editor-tiptap.md`.

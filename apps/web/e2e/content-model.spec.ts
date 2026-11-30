@@ -113,7 +113,10 @@ test("pages, categories and tags organize published posts on the public site", a
   await test.step("the post links to its category and tag", async () => {
     const r = await anon.goto(postUrl);
     expect(r?.status()).toBe(200);
-    await expect(anon.getByRole("list", { name: "Categories" }).getByRole("link", { name: categoryTitle })).toHaveAttribute("href", new URL(categoryUrl).pathname);
+    await expect(anon.getByRole("list", { name: "Categories" }).getByRole("link", { name: categoryTitle })).toHaveAttribute(
+      "href",
+      new URL(categoryUrl).pathname,
+    );
     await expect(anon.getByRole("link", { name: `#${tagTitle}` })).toHaveAttribute("href", new URL(tagUrl).pathname);
     expect(await ldTypes(anon)).toContain("BlogPosting");
   });

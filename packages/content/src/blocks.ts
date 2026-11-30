@@ -22,14 +22,26 @@ export async function listReusableBlocks(db: Database, userId: string, siteId: s
       [siteId],
     ),
   );
-  return ok(r.rows.map((b) => ({ id: b.id, name: b.name, blockType: b.block_type, data: b.data, updatedAt: b.updated_at.toISOString(), usageCount: Number(b.usage) })));
+  return ok(
+    r.rows.map((b) => ({ id: b.id, name: b.name, blockType: b.block_type, data: b.data, updatedAt: b.updated_at.toISOString(), usageCount: Number(b.usage) })),
+  );
 }
 
-export async function getReusableBlocks(db: Database, userId: string, siteId: string, ids: string[]): Promise<Map<string, { blockType: string; data: Record<string, unknown> }>> {
+export async function getReusableBlocks(
+  db: Database,
+  userId: string,
+  siteId: string,
+  ids: string[],
+): Promise<Map<string, { blockType: string; data: Record<string, unknown> }>> {
   const out = new Map<string, { blockType: string; data: Record<string, unknown> }>();
   const valid = ids.filter((i) => UUID_RE.test(i));
   if (!UUID_RE.test(siteId) || valid.length === 0) return out;
-  const r = await db.asUser(userId, (tx) => tx.query<{ id: string; block_type: string; data: Record<string, unknown> }>(`select id, block_type, data from public.content_blocks where site_id = $1 and id = any($2::uuid[])`, [siteId, valid]));
+  const r = await db.asUser(userId, (tx) =>
+    tx.query<{ id: string; block_type: string; data: Record<string, unknown> }>(
+      `select id, block_type, data from public.content_blocks where site_id = $1 and id = any($2::uuid[])`,
+      [siteId, valid],
+    ),
+  );
   for (const b of r.rows) out.set(b.id, { blockType: b.block_type, data: b.data });
   return out;
 }
@@ -51,13 +63,10 @@ export async function saveReusableBlock(
   try {
     return await db.asUser(userId, async (tx) => {
       if (input.id) {
-        const u = await tx.query<{ id: string }>(`update public.content_blocks set name = $3, data = $4::jsonb where id = $1 and site_id = $2 and block_type = $5 returning id`, [
-          input.id,
-          input.siteId,
-          name,
-          JSON.stringify(validated.value),
-          input.blockType,
-        ]);
+        const u = await tx.query<{ id: string }>(
+          `update public.content_blocks set name = $3, data = $4::jsonb where id = $1 and site_id = $2 and block_type = $5 returning id`,
+          [input.id, input.siteId, name, JSON.stringify(validated.value), input.blockType],
+        );
         if (!u.rows[0]) return fail("forbidden", "You cannot edit this block");
         // Published pages that embed this block show its (possibly new) images.
         await tx.query(`select public.publish_reusable_block_media($1)`, [u.rows[0].id]);
@@ -81,7 +90,10 @@ export async function deleteReusableBlock(db: Database, userId: string, input: {
   if (!UUID_RE.test(input.siteId) || !UUID_RE.test(input.id)) return fail("invalid_input", "invalid id");
   try {
     return await db.asUser(userId, async (tx) => {
-      const used = await tx.query(`select 1 from public.content_entries where site_id = $1 and document::text like '%' || $2 || '%' limit 1`, [input.siteId, input.id]);
+      const used = await tx.query(`select 1 from public.content_entries where site_id = $1 and document::text like '%' || $2 || '%' limit 1`, [
+        input.siteId,
+        input.id,
+      ]);
       if (used.rowCount > 0) return fail("invalid_input", "This block is used by entries. Remove it from them first.");
       const d = await tx.query(`delete from public.content_blocks where id = $1 and site_id = $2`, [input.id, input.siteId]);
       return d.rowCount === 1 ? ok({ deleted: true as const }) : fail("forbidden", "You cannot delete this block");

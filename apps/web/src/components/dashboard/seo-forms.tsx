@@ -18,7 +18,17 @@ export interface SeoSettingsValue {
 }
 
 /** Site-wide SEO settings. Robots lines are sanitized by the service; the stored result is shown after saving. */
-export function SeoSettingsForm({ siteId, initial, media, canManage }: { siteId: string; initial: SeoSettingsValue; media: MediaOption[]; canManage: boolean }) {
+export function SeoSettingsForm({
+  siteId,
+  initial,
+  media,
+  canManage,
+}: {
+  siteId: string;
+  initial: SeoSettingsValue;
+  media: MediaOption[];
+  canManage: boolean;
+}) {
   const { pending, error, run } = useAction();
   const [v, setV] = useState(initial);
   const [sameAs, setSameAs] = useState<string[]>(initial.sameAs);
@@ -66,7 +76,9 @@ export function SeoSettingsForm({ siteId, initial, media, canManage }: { siteId:
       <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
         <div className="grid gap-1">
           <Label htmlFor="seo-noindex">Hide the whole website from search engines</Label>
-          <p className="text-sm text-muted-fg">Asks search engines not to index or crawl any page (robots.txt becomes "Disallow: /" and the extra rules below are ignored).</p>
+          <p className="text-sm text-muted-fg">
+            Asks search engines not to index or crawl any page (robots.txt becomes "Disallow: /" and the extra rules below are ignored).
+          </p>
         </div>
         <Switch id="seo-noindex" checked={v.noindexSite} onCheckedChange={(c) => set("noindexSite", c === true)} disabled={disabled} />
       </div>
@@ -75,7 +87,14 @@ export function SeoSettingsForm({ siteId, initial, media, canManage }: { siteId:
         <p className="text-sm text-muted-fg">Official profiles of the organization, as absolute https:// addresses (up to 10).</p>
         {sameAs.map((s, i) => (
           <div key={i} className="flex gap-2">
-            <Input aria-label={`Profile URL ${i + 1}`} value={s} onChange={(e) => setSameAs((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))} placeholder="https://" type="url" disabled={disabled} />
+            <Input
+              aria-label={`Profile URL ${i + 1}`}
+              value={s}
+              onChange={(e) => setSameAs((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
+              placeholder="https://"
+              type="url"
+              disabled={disabled}
+            />
             {!disabled ? (
               <Button variant="ghost" size="icon" aria-label={`Remove profile URL ${i + 1}`} onClick={() => setSameAs((xs) => xs.filter((_, j) => j !== i))}>
                 <Trash2 aria-hidden="true" />
@@ -90,8 +109,19 @@ export function SeoSettingsForm({ siteId, initial, media, canManage }: { siteId:
           </Button>
         ) : null}
       </fieldset>
-      <Field label="Extra robots.txt rules" hint="Allowed: User-agent, Allow, Disallow, Crawl-delay, Sitemap (absolute URL) and # comments. Other lines are removed when you save.">
-        <Textarea value={v.robotsExtra} onChange={(e) => set("robotsExtra", e.target.value)} rows={5} maxLength={5000} className="font-mono text-xs" spellCheck={false} disabled={disabled} />
+      <Field
+        label="Extra robots.txt rules"
+        hint="Allowed: User-agent, Allow, Disallow, Crawl-delay, Sitemap (absolute URL) and # comments. Other lines are removed when you save."
+      >
+        <Textarea
+          value={v.robotsExtra}
+          onChange={(e) => set("robotsExtra", e.target.value)}
+          rows={5}
+          maxLength={5000}
+          className="font-mono text-xs"
+          spellCheck={false}
+          disabled={disabled}
+        />
       </Field>
       {sanitized !== null ? (
         <div className="grid gap-2" data-testid="robots-sanitized">
@@ -111,7 +141,17 @@ export function SeoSettingsForm({ siteId, initial, media, canManage }: { siteId:
 }
 
 /** Which content types appear in the public sitemap.xml. */
-export function SitemapTypesForm({ siteId, types, selected, canManage }: { siteId: string; types: { key: string; name: string }[]; selected: string[]; canManage: boolean }) {
+export function SitemapTypesForm({
+  siteId,
+  types,
+  selected,
+  canManage,
+}: {
+  siteId: string;
+  types: { key: string; name: string }[];
+  selected: string[];
+  canManage: boolean;
+}) {
   const { pending, error, run } = useAction();
   const [chosen, setChosen] = useState<Set<string>>(new Set(selected));
   return (

@@ -78,7 +78,11 @@ export interface ListEntriesInput {
 
 const SORTS = { updated: "e.updated_at", created: "e.created_at", title: "lower(e.title)", published: "e.published_at" } as const;
 
-export async function listEntries(db: Database, userId: string, input: ListEntriesInput): Promise<ContentResult<{ items: EntryListItem[]; total: number; page: number; pageSize: number; pageCount: number }>> {
+export async function listEntries(
+  db: Database,
+  userId: string,
+  input: ListEntriesInput,
+): Promise<ContentResult<{ items: EntryListItem[]; total: number; page: number; pageSize: number; pageCount: number }>> {
   if (!UUID_RE.test(input.siteId)) return fail("invalid_input", "siteId must be a uuid");
   const pageSize = Math.min(Math.max(Math.trunc(input.pageSize ?? 25), 1), 100);
   const page = Math.max(Math.trunc(input.page ?? 1), 1);
@@ -162,7 +166,11 @@ const toListItem = (r: EntryRow): EntryListItem => ({
 });
 
 /** Lightweight search used by reference pickers. Returns entries of `typeKey` in the site, any status except archived. */
-export async function searchEntries(db: Database, userId: string, input: { siteId: string; typeKey: string; q?: string; limit?: number }): Promise<RelatedEntry[]> {
+export async function searchEntries(
+  db: Database,
+  userId: string,
+  input: { siteId: string; typeKey: string; q?: string; limit?: number },
+): Promise<RelatedEntry[]> {
   if (!UUID_RE.test(input.siteId)) return [];
   const r = await db.asUser(userId, (tx) =>
     tx.query<{ id: string; title: string; key: string; status: string }>(
@@ -186,7 +194,8 @@ export async function createEntry(
   if (!UUID_RE.test(input.siteId)) return fail("invalid_input", "siteId must be a uuid");
   const title = input.title.trim();
   if (title.length < 1 || title.length > 200) return fail("invalid_input", "Title must be 1-200 characters");
-  if (input.slug !== undefined && input.slug !== "" && !SLUG_RE.test(input.slug)) return fail("invalid_input", "Slug may contain lowercase letters, digits and single hyphens");
+  if (input.slug !== undefined && input.slug !== "" && !SLUG_RE.test(input.slug))
+    return fail("invalid_input", "Slug may contain lowercase letters, digits and single hyphens");
   const type = await getContentType(db, userId, input.siteId, input.typeKey);
   if (!type.ok) return type.error.code === "not_found" ? fail("forbidden", "You cannot create content on this site") : type;
   let doc: Document | null = type.value.hasBody ? emptyDocument() : null;
@@ -388,14 +397,34 @@ export type SaveEntryInput = z.input<typeof saveSchema>;
  * refuses stale writes, keeps SEO, relationships and the media-usage index in step, and checkpoints a revision
  * at most every few minutes. Fields not present in the input are left unchanged.
  */
-export async function saveEntry(db: Database, userId: string, raw: SaveEntryInput, options: EntryOptions = {}): Promise<ContentResult<{ updatedAt: string; slug: string; path: string }>> {
+export async function saveEntry(
+  db: Database,
+  userId: string,
+  raw: SaveEntryInput,
+  options: EntryOptions = {},
+): Promise<ContentResult<{ updatedAt: string; slug: string; path: string }>> {
   const parsed = saveSchema.safeParse(raw);
-  if (!parsed.success) return fail("invalid_input", parsed.error.issues[0]?.message ?? "Invalid input", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
+  if (!parsed.success)
+    return fail(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Invalid input",
+      parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+    );
   const input = parsed.data;
 
   try {
     return await db.asUser(userId, async (tx): Promise<ContentResult<{ updatedAt: string; slug: string; path: string }>> => {
-      const cur = await tx.query<{ site_id: string; organization_id: string; slug: string; route_prefix: string; type_key: string; document: unknown; fields: Record<string, unknown>; featured_media_id: string | null; fresh: boolean | null }>(
+      const cur = await tx.query<{
+        site_id: string;
+        organization_id: string;
+        slug: string;
+        route_prefix: string;
+        type_key: string;
+        document: unknown;
+        fields: Record<string, unknown>;
+        featured_media_id: string | null;
+        fresh: boolean | null;
+      }>(
         `select e.site_id, e.organization_id, e.slug, e.route_prefix, t.key as type_key, e.document, e.fields, e.featured_media_id,
                 case when $2::text is null then null else date_trunc('milliseconds', e.updated_at) = date_trunc('milliseconds', $2::timestamptz) end as fresh
            from public.content_entries e join public.content_types t on t.id = e.content_type_id where e.id = $1 for update of e`,
@@ -405,7 +434,10 @@ export async function saveEntry(db: Database, userId: string, raw: SaveEntryInpu
       if (!row) return fail(...(await visibleButLocked(tx, input.entryId)));
       if (row.fresh === false) return fail("conflict", "This entry was changed somewhere else. Reload to see the latest version.");
 
-      const typeRes = await tx.query<{ fields: unknown; has_body: boolean }>(`select fields, has_body from public.content_types where site_id = $1 and key = $2`, [row.site_id, row.type_key]);
+      const typeRes = await tx.query<{ fields: unknown; has_body: boolean }>(
+        `select fields, has_body from public.content_types where site_id = $1 and key = $2`,
+        [row.site_id, row.type_key],
+      );
       const defs = parseFieldDefinitions(typeRes.rows[0]?.fields);
       const hasBody = typeRes.rows[0]?.has_body ?? true;
 
@@ -427,7 +459,17 @@ export async function saveEntry(db: Database, userId: string, raw: SaveEntryInpu
                 summary = case when $7::boolean then $8 else summary end, last_edited_by = $9,
                 review_status = case when review_status = 'changes_requested' then 'none' else review_status end
           where id = $1 returning updated_at`,
-        [input.entryId, input.title, slug, doc ? JSON.stringify(doc) : null, featured, JSON.stringify(fields.value), input.summary !== undefined, input.summary?.trim() || null, userId],
+        [
+          input.entryId,
+          input.title,
+          slug,
+          doc ? JSON.stringify(doc) : null,
+          featured,
+          JSON.stringify(fields.value),
+          input.summary !== undefined,
+          input.summary?.trim() || null,
+          userId,
+        ],
       );
       if (upd.rowCount === 0) return fail("forbidden", "You cannot edit this entry");
 
@@ -443,7 +485,8 @@ export async function saveEntry(db: Database, userId: string, raw: SaveEntryInpu
             where x.site_id = $2 and x.id = any($5::uuid[]) and t.key = $6 and x.id <> $1`,
           [input.entryId, row.site_id, row.organization_id, key, ids, def.to],
         );
-        if (inserted.rowCount !== ids.length) return rollbackWith(tx, fail("invalid_input", `${def.label}: some selected entries do not exist or have the wrong type`));
+        if (inserted.rowCount !== ids.length)
+          return rollbackWith(tx, fail("invalid_input", `${def.label}: some selected entries do not exist or have the wrong type`));
       }
       await syncMediaUsage(tx, input.entryId, row.site_id, doc, featured, input.seo?.ogImageMediaId ?? null, mediaFieldIds(defs, fields.value));
       await checkpointRevision(tx, input.entryId, row, input.title, input.summary?.trim() || null, fields.value, doc, userId, false);
@@ -476,7 +519,18 @@ async function upsertSeo(tx: Transaction, entryId: string, scope: Scope, seo: z.
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      on conflict (entry_id) do update set seo_title = excluded.seo_title, meta_description = excluded.meta_description, canonical_url = excluded.canonical_url,
        robots_index = excluded.robots_index, robots_follow = excluded.robots_follow, og_image_media_id = excluded.og_image_media_id, focus_keyword = excluded.focus_keyword`,
-    [entryId, scope.site_id, scope.organization_id, blank(seo.seoTitle), blank(seo.metaDescription), blank(seo.canonicalUrl), seo.robotsIndex ?? true, seo.robotsFollow ?? true, seo.ogImageMediaId ?? null, blank(seo.focusKeyword)],
+    [
+      entryId,
+      scope.site_id,
+      scope.organization_id,
+      blank(seo.seoTitle),
+      blank(seo.metaDescription),
+      blank(seo.canonicalUrl),
+      seo.robotsIndex ?? true,
+      seo.robotsFollow ?? true,
+      seo.ogImageMediaId ?? null,
+      blank(seo.focusKeyword),
+    ],
   );
 }
 
@@ -502,7 +556,15 @@ function blockDataIds(doc: Document | null): string[] {
  * attachments, featured and social images, media fields) must exist in this site; ids found inside block data
  * are kept only if they are media of this site.
  */
-async function syncMediaUsage(tx: Transaction, entryId: string, siteId: string, doc: Document | null, featured: string | null, og: string | null, fieldMedia: string[]): Promise<void> {
+async function syncMediaUsage(
+  tx: Transaction,
+  entryId: string,
+  siteId: string,
+  doc: Document | null,
+  featured: string | null,
+  og: string | null,
+  fieldMedia: string[],
+): Promise<void> {
   const direct: Array<[string, string]> = doc ? extractAssetIds(doc).map((a): [string, string] => [a, "body"]) : [];
   if (featured) direct.push([featured, "featured"]);
   if (og) direct.push([og, "og"]);
@@ -534,8 +596,21 @@ async function syncMediaUsage(tx: Transaction, entryId: string, siteId: string, 
   }
 }
 
-async function checkpointRevision(tx: Transaction, entryId: string, scope: Scope, title: string, summary: string | null, fields: FieldValues, doc: Document | null, userId: string, force: boolean): Promise<void> {
-  const last = await tx.query<{ created_at: Date }>(`select created_at from public.content_revisions where entry_id = $1 order by revision_number desc limit 1`, [entryId]);
+async function checkpointRevision(
+  tx: Transaction,
+  entryId: string,
+  scope: Scope,
+  title: string,
+  summary: string | null,
+  fields: FieldValues,
+  doc: Document | null,
+  userId: string,
+  force: boolean,
+): Promise<void> {
+  const last = await tx.query<{ created_at: Date }>(
+    `select created_at from public.content_revisions where entry_id = $1 order by revision_number desc limit 1`,
+    [entryId],
+  );
   const lastAt = last.rows[0]?.created_at;
   if (!force && lastAt && Date.now() - lastAt.getTime() < REVISION_INTERVAL_MS) return;
   await tx.query(
@@ -547,14 +622,28 @@ async function checkpointRevision(tx: Transaction, entryId: string, scope: Scope
 
 // ---------------------------------------------------------------------------- publishing workflow
 
-export async function publishEntry(db: Database, userId: string, entryId: string, options: EntryOptions = {}): Promise<ContentResult<{ versionId: string; path: string }>> {
+export async function publishEntry(
+  db: Database,
+  userId: string,
+  entryId: string,
+  options: EntryOptions = {},
+): Promise<ContentResult<{ versionId: string; path: string }>> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   try {
     return await db.asUser(userId, async (tx): Promise<ContentResult<{ versionId: string; path: string }>> => {
-      const r = await tx.query<{ site_id: string; organization_id: string; title: string; slug: string; route_prefix: string; summary: string | null; fields: FieldValues; document: unknown; status: string }>(
-        `select site_id, organization_id, title, slug, route_prefix, summary, fields, document, status from public.content_entries where id = $1 for update`,
-        [entryId],
-      );
+      const r = await tx.query<{
+        site_id: string;
+        organization_id: string;
+        title: string;
+        slug: string;
+        route_prefix: string;
+        summary: string | null;
+        fields: FieldValues;
+        document: unknown;
+        status: string;
+      }>(`select site_id, organization_id, title, slug, route_prefix, summary, fields, document, status from public.content_entries where id = $1 for update`, [
+        entryId,
+      ]);
       const e = r.rows[0];
       if (!e) return fail("not_found", "Entry not found");
       if (e.title.trim() === "" || e.slug === "") return fail("invalid_input", "An entry needs a title and an address before it can be published");
@@ -609,12 +698,20 @@ export async function requestReview(db: Database, userId: string, entryId: strin
   }
 }
 
-export async function requestChanges(db: Database, userId: string, entryId: string, note: string): Promise<ContentResult<{ reviewStatus: "changes_requested" }>> {
+export async function requestChanges(
+  db: Database,
+  userId: string,
+  entryId: string,
+  note: string,
+): Promise<ContentResult<{ reviewStatus: "changes_requested" }>> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   if (!note.trim()) return fail("invalid_input", "Explain what should change");
   try {
     const n = await db.asUser(userId, async (tx) => {
-      const u = await tx.query(`update public.content_entries set review_status = 'changes_requested', review_note = $2 where id = $1 and review_status = 'pending'`, [entryId, note.trim().slice(0, 2000)]);
+      const u = await tx.query(
+        `update public.content_entries set review_status = 'changes_requested', review_note = $2 where id = $1 and review_status = 'pending'`,
+        [entryId, note.trim().slice(0, 2000)],
+      );
       if (u.rowCount === 1) await audit(tx, entryId, "content.changes_requested");
       return u.rowCount;
     });
@@ -632,11 +729,15 @@ const MIN_SCHEDULE_LEAD_MS = 60_000;
  */
 export async function schedulePublish(db: Database, userId: string, entryId: string, at: Date, now = new Date()): Promise<ContentResult<{ runAt: string }>> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
-  if (Number.isNaN(at.getTime()) || at.getTime() < now.getTime() + MIN_SCHEDULE_LEAD_MS) return fail("invalid_input", "Choose a time at least a minute in the future");
+  if (Number.isNaN(at.getTime()) || at.getTime() < now.getTime() + MIN_SCHEDULE_LEAD_MS)
+    return fail("invalid_input", "Choose a time at least a minute in the future");
   if (at.getTime() > now.getTime() + 366 * 24 * 3600 * 1000) return fail("invalid_input", "Schedules can be at most a year ahead");
   try {
     return await db.asUser(userId, async (tx) => {
-      const e = await tx.query<{ status: string; site_id: string; organization_id: string }>(`select status, site_id, organization_id from public.content_entries where id = $1 for update`, [entryId]);
+      const e = await tx.query<{ status: string; site_id: string; organization_id: string }>(
+        `select status, site_id, organization_id from public.content_entries where id = $1 for update`,
+        [entryId],
+      );
       const row = e.rows[0];
       if (!row) return fail("not_found", "Entry not found");
       if (row.status === "archived") return fail("invalid_input", "Restore the entry before scheduling it");
@@ -657,22 +758,24 @@ export async function schedulePublish(db: Database, userId: string, entryId: str
 
 export async function scheduleUnpublish(db: Database, userId: string, entryId: string, at: Date, now = new Date()): Promise<ContentResult<{ runAt: string }>> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
-  if (Number.isNaN(at.getTime()) || at.getTime() < now.getTime() + MIN_SCHEDULE_LEAD_MS) return fail("invalid_input", "Choose a time at least a minute in the future");
+  if (Number.isNaN(at.getTime()) || at.getTime() < now.getTime() + MIN_SCHEDULE_LEAD_MS)
+    return fail("invalid_input", "Choose a time at least a minute in the future");
   if (at.getTime() > now.getTime() + 366 * 24 * 3600 * 1000) return fail("invalid_input", "Schedules can be at most a year ahead");
   try {
     return await db.asUser(userId, async (tx) => {
-      const e = await tx.query<{ status: string; site_id: string; organization_id: string }>(`select status, site_id, organization_id from public.content_entries where id = $1`, [entryId]);
+      const e = await tx.query<{ status: string; site_id: string; organization_id: string }>(
+        `select status, site_id, organization_id from public.content_entries where id = $1`,
+        [entryId],
+      );
       const row = e.rows[0];
       if (!row) return fail("not_found", "Entry not found");
-      if (row.status !== "published" && row.status !== "scheduled") return fail("invalid_input", "Only published or scheduled entries can be scheduled to go offline");
+      if (row.status !== "published" && row.status !== "scheduled")
+        return fail("invalid_input", "Only published or scheduled entries can be scheduled to go offline");
       await tx.query(`delete from public.publishing_schedules where entry_id = $1 and action = 'unpublish' and status = 'queued'`, [entryId]);
-      await tx.query(`insert into public.publishing_schedules (entry_id, site_id, organization_id, action, run_at, created_by) values ($1, $2, $3, 'unpublish', $4, $5)`, [
-        entryId,
-        row.site_id,
-        row.organization_id,
-        at,
-        userId,
-      ]);
+      await tx.query(
+        `insert into public.publishing_schedules (entry_id, site_id, organization_id, action, run_at, created_by) values ($1, $2, $3, 'unpublish', $4, $5)`,
+        [entryId, row.site_id, row.organization_id, at, userId],
+      );
       await audit(tx, entryId, "content.scheduled", { action: "unpublish", at: at.toISOString() });
       return ok({ runAt: at.toISOString() });
     });
@@ -681,13 +784,22 @@ export async function scheduleUnpublish(db: Database, userId: string, entryId: s
   }
 }
 
-export async function cancelSchedule(db: Database, userId: string, entryId: string, action: "publish" | "unpublish"): Promise<ContentResult<{ cancelled: true }>> {
+export async function cancelSchedule(
+  db: Database,
+  userId: string,
+  entryId: string,
+  action: "publish" | "unpublish",
+): Promise<ContentResult<{ cancelled: true }>> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   try {
     return await db.asUser(userId, async (tx) => {
       const d = await tx.query(`delete from public.publishing_schedules where entry_id = $1 and action = $2 and status = 'queued'`, [entryId, action]);
       if (d.rowCount === 0) return fail("not_found", "Nothing is scheduled");
-      if (action === "publish") await tx.query(`update public.content_entries set status = case when status = 'scheduled' then 'draft' else status end, scheduled_for = null where id = $1`, [entryId]);
+      if (action === "publish")
+        await tx.query(
+          `update public.content_entries set status = case when status = 'scheduled' then 'draft' else status end, scheduled_for = null where id = $1`,
+          [entryId],
+        );
       return ok({ cancelled: true as const });
     });
   } catch (e) {
@@ -730,7 +842,11 @@ export async function runDueSchedules(db: Database, options: EntryOptions & { no
     await db.asService(async (tx) => {
       if (error) {
         await tx.query(`update public.publishing_schedules set status = 'failed', last_error = $2 where id = $1`, [s.id, error.slice(0, 500)]);
-        if (s.action === "publish") await tx.query(`update public.content_entries set status = case when status = 'scheduled' then 'draft' else status end, scheduled_for = null where id = $1`, [s.entry_id]);
+        if (s.action === "publish")
+          await tx.query(
+            `update public.content_entries set status = case when status = 'scheduled' then 'draft' else status end, scheduled_for = null where id = $1`,
+            [s.entry_id],
+          );
       } else {
         await tx.query(`delete from public.publishing_schedules where id = $1`, [s.id]);
       }
@@ -746,7 +862,10 @@ export async function archiveEntry(db: Database, userId: string, entryId: string
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   try {
     const n = await db.asUser(userId, async (tx) => {
-      const u = await tx.query(`update public.content_entries set status = 'archived', archived_at = now(), scheduled_for = null where id = $1 and status <> 'archived'`, [entryId]);
+      const u = await tx.query(
+        `update public.content_entries set status = 'archived', archived_at = now(), scheduled_for = null where id = $1 and status <> 'archived'`,
+        [entryId],
+      );
       if (u.rowCount === 1) {
         await tx.query(`delete from public.publishing_schedules where entry_id = $1 and status = 'queued'`, [entryId]);
         await audit(tx, entryId, "content.archive");
@@ -778,13 +897,21 @@ export async function deleteEntry(db: Database, userId: string, entryId: string)
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   try {
     return await db.asUser(userId, async (tx) => {
-      const e = await tx.query<{ status: string; organization_id: string; site_id: string; title: string }>(`select status, organization_id, site_id, title from public.content_entries where id = $1`, [entryId]);
+      const e = await tx.query<{ status: string; organization_id: string; site_id: string; title: string }>(
+        `select status, organization_id, site_id, title from public.content_entries where id = $1`,
+        [entryId],
+      );
       const row = e.rows[0];
       if (!row) return fail("not_found", "Entry not found");
       if (row.status !== "archived") return fail("invalid_input", "Archive the entry before deleting it permanently");
       const d = await tx.query(`delete from public.content_entries where id = $1`, [entryId]);
       if (d.rowCount !== 1) return rollbackWith(tx, fail("forbidden", "You cannot delete this entry"));
-      await tx.query(`select public.record_audit($1, $2, 'content.delete', 'content_entry', $3, $4::jsonb)`, [row.organization_id, row.site_id, entryId, JSON.stringify({ title: row.title })]);
+      await tx.query(`select public.record_audit($1, $2, 'content.delete', 'content_entry', $3, $4::jsonb)`, [
+        row.organization_id,
+        row.site_id,
+        entryId,
+        JSON.stringify({ title: row.title }),
+      ]);
       return ok({ deleted: true as const });
     });
   } catch (e) {
@@ -793,14 +920,26 @@ export async function deleteEntry(db: Database, userId: string, entryId: string)
   }
 }
 
-export async function duplicateEntry(db: Database, userId: string, entryId: string, options: EntryOptions = {}): Promise<ContentResult<{ id: string; slug: string; path: string }>> {
+export async function duplicateEntry(
+  db: Database,
+  userId: string,
+  entryId: string,
+  options: EntryOptions = {},
+): Promise<ContentResult<{ id: string; slug: string; path: string }>> {
   const src = await getEntry(db, userId, entryId, options);
   if (!src.ok) return src;
   const e = src.value;
   const created = await createEntry(
     db,
     userId,
-    { siteId: e.siteId, typeKey: e.typeKey, title: `${e.title} (copy)`.slice(0, 200), ...(e.summary ? { summary: e.summary } : {}), ...(e.type.hasBody ? { document: e.document } : {}), fields: e.fields },
+    {
+      siteId: e.siteId,
+      typeKey: e.typeKey,
+      title: `${e.title} (copy)`.slice(0, 200),
+      ...(e.summary ? { summary: e.summary } : {}),
+      ...(e.type.hasBody ? { document: e.document } : {}),
+      fields: e.fields,
+    },
     options,
   );
   if (!created.ok) return created;
@@ -831,7 +970,16 @@ export interface RevisionSummary {
   author: string | null;
 }
 
-export async function listRevisions(db: Database, userId: string, entryId: string): Promise<ContentResult<{ revisions: RevisionSummary[]; versions: { id: string; number: number; title: string; path: string | null; publishedAt: string; publishedBy: string | null }[] }>> {
+export async function listRevisions(
+  db: Database,
+  userId: string,
+  entryId: string,
+): Promise<
+  ContentResult<{
+    revisions: RevisionSummary[];
+    versions: { id: string; number: number; title: string; path: string | null; publishedAt: string; publishedBy: string | null }[];
+  }>
+> {
   if (!UUID_RE.test(entryId)) return fail("invalid_input", "entryId must be a uuid");
   return db.asUser(userId, async (tx) => {
     const visible = await tx.query(`select 1 from public.content_entries where id = $1`, [entryId]);
@@ -848,12 +996,25 @@ export async function listRevisions(db: Database, userId: string, entryId: strin
     );
     return ok({
       revisions: revs.rows.map((r) => ({ id: r.id, number: r.revision_number, title: r.title, createdAt: r.created_at.toISOString(), author: r.author })),
-      versions: vers.rows.map((v) => ({ id: v.id, number: v.version_number, title: v.title, path: v.path, publishedAt: v.published_at.toISOString(), publishedBy: v.author })),
+      versions: vers.rows.map((v) => ({
+        id: v.id,
+        number: v.version_number,
+        title: v.title,
+        path: v.path,
+        publishedAt: v.published_at.toISOString(),
+        publishedBy: v.author,
+      })),
     });
   });
 }
 
-export async function getRevision(db: Database, userId: string, entryId: string, revisionId: string, options: EntryOptions = {}): Promise<ContentResult<{ id: string; number: number; title: string; summary: string | null; document: Document | null; createdAt: string }>> {
+export async function getRevision(
+  db: Database,
+  userId: string,
+  entryId: string,
+  revisionId: string,
+  options: EntryOptions = {},
+): Promise<ContentResult<{ id: string; number: number; title: string; summary: string | null; document: Document | null; createdAt: string }>> {
   if (!UUID_RE.test(entryId) || !UUID_RE.test(revisionId)) return fail("invalid_input", "invalid id");
   const r = await db.asUser(userId, (tx) =>
     tx.query<{ id: string; revision_number: number; title: string; summary: string | null; document: unknown; created_at: Date }>(
@@ -872,7 +1033,13 @@ export async function getRevision(db: Database, userId: string, entryId: string,
 }
 
 /** Makes a revision the working copy again. The current state is checkpointed first, so nothing is lost. */
-export async function restoreRevision(db: Database, userId: string, entryId: string, revisionId: string, options: EntryOptions = {}): Promise<ContentResult<{ updatedAt: string }>> {
+export async function restoreRevision(
+  db: Database,
+  userId: string,
+  entryId: string,
+  revisionId: string,
+  options: EntryOptions = {},
+): Promise<ContentResult<{ updatedAt: string }>> {
   const rev = await getRevision(db, userId, entryId, revisionId, options);
   if (!rev.ok) return rev;
   try {
@@ -887,7 +1054,14 @@ export async function restoreRevision(db: Database, userId: string, entryId: str
       await checkpointRevision(tx, entryId, row, row.title, row.summary, row.fields ?? {}, (row.document as Document | null) ?? null, userId, true);
       const u = await tx.query<{ updated_at: Date }>(
         `update public.content_entries set title = $2, summary = $3, document = $4::jsonb, fields = $5::jsonb, last_edited_by = $6 where id = $1 returning updated_at`,
-        [entryId, rev.value.title, rev.value.summary, rev.value.document ? JSON.stringify(rev.value.document) : row.document === null ? null : JSON.stringify(row.document), JSON.stringify(fieldsRow.rows[0]?.fields ?? row.fields ?? {}), userId],
+        [
+          entryId,
+          rev.value.title,
+          rev.value.summary,
+          rev.value.document ? JSON.stringify(rev.value.document) : row.document === null ? null : JSON.stringify(row.document),
+          JSON.stringify(fieldsRow.rows[0]?.fields ?? row.fields ?? {}),
+          userId,
+        ],
       );
       if (u.rowCount === 0) return rollbackWith(tx, fail("forbidden", "You cannot edit this entry"));
       await audit(tx, entryId, "content.revision_restored", { revision: rev.value.number });

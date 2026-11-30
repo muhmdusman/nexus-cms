@@ -26,7 +26,11 @@ export async function getProfile(db: Database, userId: string): Promise<ContentR
  * Updates the display name of the signed-in user. Runs under their identity; RLS (profiles_update_own) limits the
  * update to their own row. Only the display name is written here: email changes go through the auth provider.
  */
-export async function updateProfile(db: Database, userId: string, input: { displayName: string | null }): Promise<ContentResult<{ displayName: string | null }>> {
+export async function updateProfile(
+  db: Database,
+  userId: string,
+  input: { displayName: string | null },
+): Promise<ContentResult<{ displayName: string | null }>> {
   const name = input.displayName?.replace(/\s+/g, " ").trim() || null;
   if (name !== null && name.length > 80) return fail("invalid_input", "Display name must be at most 80 characters");
   if (name !== null && /[\u0000-\u001f\u007f]/.test(name)) return fail("invalid_input", "Display name contains characters that are not allowed");

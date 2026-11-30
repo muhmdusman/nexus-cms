@@ -42,7 +42,19 @@ function DeleteButton({ label, title, description, action, success, redirectTo, 
   );
 }
 
-export function DeleteContentTypeButton({ siteId, typeKey, name, redirectTo, iconOnly }: { siteId: string; typeKey: string; name: string; redirectTo?: string; iconOnly?: boolean }) {
+export function DeleteContentTypeButton({
+  siteId,
+  typeKey,
+  name,
+  redirectTo,
+  iconOnly,
+}: {
+  siteId: string;
+  typeKey: string;
+  name: string;
+  redirectTo?: string;
+  iconOnly?: boolean;
+}) {
   return (
     <DeleteButton
       label={`Delete content type ${name}`}
@@ -56,7 +68,19 @@ export function DeleteContentTypeButton({ siteId, typeKey, name, redirectTo, ico
   );
 }
 
-export function DeleteBlockButton({ siteId, id, name, redirectTo, iconOnly }: { siteId: string; id: string; name: string; redirectTo?: string; iconOnly?: boolean }) {
+export function DeleteBlockButton({
+  siteId,
+  id,
+  name,
+  redirectTo,
+  iconOnly,
+}: {
+  siteId: string;
+  id: string;
+  name: string;
+  redirectTo?: string;
+  iconOnly?: boolean;
+}) {
   return (
     <DeleteButton
       label={`Delete block ${name}`}

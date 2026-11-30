@@ -56,7 +56,18 @@ export function MediaThumb({ media, className }: { media: Pick<PickerMedia, "id"
  * Field control for choosing a ready media item of a site, with search and an upload area inside the dialog.
  * Stable API: `<MediaPicker siteId kind? value onChange />`.
  */
-export function MediaPicker({ siteId, kind, value, onChange, label, disabled = false, allowUpload = true, allowClear = true, id, className }: MediaPickerProps) {
+export function MediaPicker({
+  siteId,
+  kind,
+  value,
+  onChange,
+  label,
+  disabled = false,
+  allowUpload = true,
+  allowClear = true,
+  id,
+  className,
+}: MediaPickerProps) {
   const noun = NOUN[kind ?? "any"];
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<PickerMedia | null>(null);
@@ -135,15 +146,27 @@ export function MediaPicker({ siteId, kind, value, onChange, label, disabled = f
         ) : null}
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        {open ? (
-          <PickerDialog siteId={siteId} kind={kind} noun={noun} value={value} allowUpload={allowUpload} onChoose={choose} />
-        ) : null}
+        {open ? <PickerDialog siteId={siteId} kind={kind} noun={noun} value={value} allowUpload={allowUpload} onChoose={choose} /> : null}
       </Dialog>
     </div>
   );
 }
 
-function PickerDialog({ siteId, kind, noun, value, allowUpload, onChoose }: { siteId: string; kind: UploadKind | undefined; noun: string; value: string | null; allowUpload: boolean; onChoose: (m: PickerMedia) => void }) {
+function PickerDialog({
+  siteId,
+  kind,
+  noun,
+  value,
+  allowUpload,
+  onChoose,
+}: {
+  siteId: string;
+  kind: UploadKind | undefined;
+  noun: string;
+  value: string | null;
+  allowUpload: boolean;
+  onChoose: (m: PickerMedia) => void;
+}) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -184,11 +207,22 @@ function PickerDialog({ siteId, kind, noun, value, allowUpload, onChoose }: { si
   };
 
   return (
-    <DialogContent title={`Choose ${noun === "image" ? "an image" : `a ${noun}`}`} description="Only files that finished processing are listed." className="max-w-3xl">
+    <DialogContent
+      title={`Choose ${noun === "image" ? "an image" : `a ${noun}`}`}
+      description="Only files that finished processing are listed."
+      className="max-w-3xl"
+    >
       <div className="grid gap-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-fg" aria-hidden />
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, title or alt text" aria-label="Search media" className="pl-9" />
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name, title or alt text"
+            aria-label="Search media"
+            className="pl-9"
+          />
         </div>
 
         {error ? (
@@ -253,7 +287,14 @@ function PickerDialog({ siteId, kind, noun, value, allowUpload, onChoose }: { si
         {allowUpload ? (
           <div className="grid gap-2 border-t border-border pt-4">
             {uploadError ? <Alert tone="danger">{uploadError}</Alert> : null}
-            <MediaUploader siteId={siteId} multiple={false} kinds={kind ? [kind] : ALL_KINDS} appearance="dropzone" label={`Upload a new ${noun}`} onReady={(m) => void onUploaded(m.assetId)} />
+            <MediaUploader
+              siteId={siteId}
+              multiple={false}
+              kinds={kind ? [kind] : ALL_KINDS}
+              appearance="dropzone"
+              label={`Upload a new ${noun}`}
+              onReady={(m) => void onUploaded(m.assetId)}
+            />
           </div>
         ) : null}
       </div>

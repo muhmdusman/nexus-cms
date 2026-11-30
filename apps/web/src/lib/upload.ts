@@ -58,7 +58,12 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 /** PUT with upload progress (fetch cannot report request-body progress). */
-function putWithProgress(target: { url: string; method: string; headers: Record<string, string> }, file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<void> {
+function putWithProgress(
+  target: { url: string; method: string; headers: Record<string, string> },
+  file: File,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(target.method, target.url);
@@ -110,7 +115,9 @@ export async function uploadMedia(siteId: string, file: File, options: UploadOpt
   let delay = 700;
   while (Date.now() < deadline) {
     if (signal?.aborted) throw new UploadError("Upload cancelled");
-    const s = await json<{ status: string; assetId: string | null; rejectionReason: string | null }>(await fetch(`/api/uploads/${session.uploadId}`, signal ? { signal } : {}));
+    const s = await json<{ status: string; assetId: string | null; rejectionReason: string | null }>(
+      await fetch(`/api/uploads/${session.uploadId}`, signal ? { signal } : {}),
+    );
     if (s.status === "READY" && s.assetId) return { assetId: s.assetId };
     if (s.status === "REJECTED") throw new UploadError(s.rejectionReason ? `File rejected: ${s.rejectionReason}` : "File rejected");
     if (s.status === "FAILED") throw new UploadError("Processing failed. Try again.");

@@ -51,14 +51,21 @@ export async function runMigrations(options: MigrateOptions): Promise<MigrateRes
       checksum text not null,
       applied_at timestamptz not null default now()
     )`);
-    const done = new Map((await client.query<{ version: string; checksum: string }>("select version, checksum from public.schema_migrations")).rows.map((r) => [r.version, r.checksum]));
+    const done = new Map(
+      (await client.query<{ version: string; checksum: string }>("select version, checksum from public.schema_migrations")).rows.map((r) => [
+        r.version,
+        r.checksum,
+      ]),
+    );
 
     // Never continue past a tampered or missing history.
     for (const [version, sum] of done) {
       const file = files.find((f) => f.name === version);
       if (!file) throw new MigrationError(`database has migration ${version} but the file is missing from ${options.directory}`);
       if (checksum(file.sql) !== sum) {
-        throw new MigrationError(`migration ${version} was modified after it was applied. Applied migrations are immutable: revert the change and add a new migration.`);
+        throw new MigrationError(
+          `migration ${version} was modified after it was applied. Applied migrations are immutable: revert the change and add a new migration.`,
+        );
       }
     }
 

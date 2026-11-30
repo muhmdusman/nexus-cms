@@ -33,11 +33,15 @@ export default async function SiteHomePage({ params, searchParams }: { params: P
   if (!ctx) notFound();
   const page = parsePageParam((await searchParams).page);
   if (page === null) notFound();
-  const [home, logo, nonce] = await Promise.all([loadHomeEntry(p.org, p.site), loadSiteLogo(p.org, p.site), headers().then((h) => h.get("x-nonce") ?? undefined)]);
+  const [home, logo, nonce] = await Promise.all([
+    loadHomeEntry(p.org, p.site),
+    loadSiteLogo(p.org, p.site),
+    headers().then((h) => h.get("x-nonce") ?? undefined),
+  ]);
   const logoUrl = logo?.absoluteUrl ?? null;
 
   if (home) {
-    if (page > 1 && !(LISTING_RELATION[home.typeKey])) notFound();
+    if (page > 1 && !LISTING_RELATION[home.typeKey]) notFound();
     return <EntryView ctx={ctx} entry={home} page={page} isHome nonce={nonce} logoUrl={logoUrl} />;
   }
 

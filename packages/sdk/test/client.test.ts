@@ -90,7 +90,8 @@ describe("delivery", () => {
   });
 
   it("media.get() unwraps media", async () => {
-    handler = (_r, res) => send(res, 200, { media: { id: "m", variants: [{ variant: "small", format: "webp", width: 1, height: 1, url: "http://x/a.webp" }] } });
+    handler = (_r, res) =>
+      send(res, 200, { media: { id: "m", variants: [{ variant: "small", format: "webp", width: 1, height: 1, url: "http://x/a.webp" }] } });
     const m = await createClient({ baseUrl }).site("acme", "blog").media.get("m");
     assert.equal(m.variants[0]!.url, "http://x/a.webp");
     assert.equal(seen[0]!.url, "/api/v1/sites/acme/blog/media/m");
@@ -132,7 +133,10 @@ describe("management", () => {
     assert.equal(pub.versionId, "v");
     assert.equal((await c.manage.entries.unpublish(ENTRY.id)).id, ENTRY.id);
     assert.deepEqual(await c.manage.entries.delete(ENTRY.id), { deleted: true, id: ENTRY.id });
-    assert.deepEqual((await c.manage.types.list()).map((t) => t.key), ["post"]);
+    assert.deepEqual(
+      (await c.manage.types.list()).map((t) => t.key),
+      ["post"],
+    );
     await c.manage.media.list({ kind: "image" });
     assert.deepEqual(
       seen.map((s) => `${s.method} ${s.url}`),
@@ -190,7 +194,10 @@ describe("errors", () => {
 
   it("times out with code timeout", async () => {
     handler = (_r, res) => setTimeout(() => send(res, 200, { site: {} }), 500);
-    await assert.rejects(createClient({ baseUrl, timeoutMs: 50 }).site("a", "b").info(), (e: unknown) => isNexusApiError(e) && e.code === "timeout" && e.status === 0);
+    await assert.rejects(
+      createClient({ baseUrl, timeoutMs: 50 }).site("a", "b").info(),
+      (e: unknown) => isNexusApiError(e) && e.code === "timeout" && e.status === 0,
+    );
   });
 
   it("per-call timeout and caller abort", async () => {

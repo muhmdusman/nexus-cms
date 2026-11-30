@@ -49,6 +49,11 @@ export function buildPageMetadata(input: PageSeoInput): PageMetadata {
       ...(input.publishedTime ? { publishedTime: input.publishedTime } : {}),
       ...(input.modifiedTime ? { modifiedTime: input.modifiedTime } : {}),
     },
-    twitter: { card: images.length ? "summary_large_image" : "summary", title, ...(description ? { description } : {}), ...(images.length ? { images: images.map((i) => i.url) } : {}) },
+    twitter: {
+      card: images.length ? "summary_large_image" : "summary",
+      title,
+      ...(description ? { description } : {}),
+      ...(images.length ? { images: images.map((i) => i.url) } : {}),
+    },
   };
 }

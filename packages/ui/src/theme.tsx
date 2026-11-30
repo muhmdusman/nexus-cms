@@ -32,9 +32,7 @@ function readStored(): ThemePreference | null {
 }
 
 function systemPrefersDark(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-color-scheme: dark)").matches
-    : false;
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)").matches : false;
 }
 
 function apply(resolved: ResolvedTheme): void {
@@ -96,14 +94,7 @@ export function ThemeToggle({ variant = "ghost", size = "icon", ...props }: Them
   const { resolvedTheme, setTheme } = useTheme();
   const next: ResolvedTheme = resolvedTheme === "dark" ? "light" : "dark";
   return (
-    <Button
-      variant={variant}
-      size={size}
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      onClick={() => setTheme(next)}
-      {...props}
-    >
+    <Button variant={variant} size={size} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} onClick={() => setTheme(next)} {...props}>
       {resolvedTheme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
     </Button>
   );

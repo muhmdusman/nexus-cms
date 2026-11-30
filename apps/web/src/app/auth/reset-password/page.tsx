@@ -21,7 +21,12 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
       }
     >
       {t ? (
-        <AuthForm action={resetPasswordAction} submit="Change password" hidden={{ token: t }} fields={[{ name: "password", label: "New password", type: "password", autoComplete: "new-password", hint: "At least 12 characters." }]} />
+        <AuthForm
+          action={resetPasswordAction}
+          submit="Change password"
+          hidden={{ token: t }}
+          fields={[{ name: "password", label: "New password", type: "password", autoComplete: "new-password", hint: "At least 12 characters." }]}
+        />
       ) : (
         <Alert tone="danger">This link is incomplete. Open the link from the email again, or request a new one.</Alert>
       )}

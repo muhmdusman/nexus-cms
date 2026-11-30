@@ -5,7 +5,10 @@ import { z } from "zod";
 import { fail, pgCode, UUID_RE, type ContentResult } from "./errors.ts";
 
 const SAFE_HREF = (v: string) => /^(https?:\/\/[^\s]+|mailto:[^\s]+|\/(?!\/)[^\s]*)$/i.test(v);
-const navLink = z.object({ label: z.string().trim().min(1).max(60), href: z.string().trim().min(1).max(2048).refine(SAFE_HREF, "Links must be http(s), mailto: or start with /") });
+const navLink = z.object({
+  label: z.string().trim().min(1).max(60),
+  href: z.string().trim().min(1).max(2048).refine(SAFE_HREF, "Links must be http(s), mailto: or start with /"),
+});
 
 export const siteSettingsSchema = z.object({
   description: z.string().trim().max(500).default(""),
@@ -67,7 +70,17 @@ export interface SiteDetail {
 export async function getSite(db: Database, userId: string, siteId: string): Promise<ContentResult<SiteDetail>> {
   if (!UUID_RE.test(siteId)) return fail("invalid_input", "siteId must be a uuid");
   const r = await db.asUser(userId, (tx) =>
-    tx.query<{ id: string; organization_id: string; org_slug: string; name: string; slug: string; settings: unknown; include_types: string[] | null; can_manage: boolean; can_delete: boolean }>(
+    tx.query<{
+      id: string;
+      organization_id: string;
+      org_slug: string;
+      name: string;
+      slug: string;
+      settings: unknown;
+      include_types: string[] | null;
+      can_manage: boolean;
+      can_delete: boolean;
+    }>(
       `select s.id, s.organization_id, o.slug::text as org_slug, s.name, s.slug::text as slug, ss.settings, sm.include_types,
               private.has_permission(s.organization_id, s.id, 'site.manage') as can_manage,
               private.has_permission(s.organization_id, null, 'org.manage') as can_delete
@@ -103,7 +116,12 @@ export async function updateSite(
 ): Promise<ContentResult<{ settings: SiteSettings }>> {
   if (!UUID_RE.test(input.siteId)) return fail("invalid_input", "siteId must be a uuid");
   const parsed = siteSettingsSchema.safeParse(input.settings);
-  if (!parsed.success) return fail("invalid_input", parsed.error.issues[0]?.message ?? "Invalid settings", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
+  if (!parsed.success)
+    return fail(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Invalid settings",
+      parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+    );
   const settings = parsed.data;
   const overrides = validateOverrides(settings.themeOverrides);
   if (!overrides.ok) return fail("invalid_input", overrides.errors[0] ?? "Invalid theme overrides", overrides.errors);
@@ -113,13 +131,22 @@ export async function updateSite(
   if (name !== undefined && (name.length < 1 || name.length > 120)) return fail("invalid_input", "Site name must be 1-120 characters");
   try {
     return await db.asUser(userId, async (tx) => {
-      const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'site.manage') as ok from public.sites where id = $1`, [input.siteId]);
+      const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'site.manage') as ok from public.sites where id = $1`, [
+        input.siteId,
+      ]);
       if (!can.rows[0]) return fail("not_found", "Site not found");
       if (!can.rows[0].ok) return fail("forbidden", "You cannot change this site's settings");
       const media = [settings.logoMediaId, settings.seo.defaultOgImageId].filter((x): x is string => !!x);
       if (media.length) {
-        const found = await tx.query<{ id: string }>(`select id from public.media_assets where site_id = $1 and id = any($2::uuid[]) and status = 'READY'`, [input.siteId, media]);
-        if (found.rowCount !== new Set(media).size) return fail("invalid_input", "The logo or default social image is no longer available in this site's media library; choose another image or clear it");
+        const found = await tx.query<{ id: string }>(`select id from public.media_assets where site_id = $1 and id = any($2::uuid[]) and status = 'READY'`, [
+          input.siteId,
+          media,
+        ]);
+        if (found.rowCount !== new Set(media).size)
+          return fail(
+            "invalid_input",
+            "The logo or default social image is no longer available in this site's media library; choose another image or clear it",
+          );
         await tx.query(`update public.media_assets set is_public = true where id = any($1::uuid[])`, [media]);
       }
       if (settings.homePageId) {
@@ -129,11 +156,16 @@ export async function updateSite(
       if (name) await tx.query(`update public.sites set name = $2 where id = $1`, [input.siteId, name]);
       await tx.query(`update public.site_settings set settings = $2::jsonb, updated_at = now() where site_id = $1`, [input.siteId, JSON.stringify(settings)]);
       if (input.sitemapTypes) {
-        const sm = await tx.query(`update public.sitemap_settings set include_types = $2::text[], updated_at = now() where site_id = $1`, [input.siteId, input.sitemapTypes.filter((t) => /^[a-z][a-z0-9_]{1,62}$/.test(t))]);
+        const sm = await tx.query(`update public.sitemap_settings set include_types = $2::text[], updated_at = now() where site_id = $1`, [
+          input.siteId,
+          input.sitemapTypes.filter((t) => /^[a-z][a-z0-9_]{1,62}$/.test(t)),
+        ]);
         // Row security on sitemap_settings requires seo.manage; zero rows means the caller lacks it. Roll back everything.
         if (sm.rowCount === 0) throw Object.assign(new Error("seo.manage required for sitemap settings"), { code: "42501" });
       }
-      await tx.query(`select public.record_audit(organization_id, id, 'site.settings_update', 'site', id::text, '{}'::jsonb) from public.sites where id = $1`, [input.siteId]);
+      await tx.query(`select public.record_audit(organization_id, id, 'site.settings_update', 'site', id::text, '{}'::jsonb) from public.sites where id = $1`, [
+        input.siteId,
+      ]);
       return ok({ settings });
     });
   } catch (e) {
@@ -155,7 +187,11 @@ export async function siteStorageKeys(db: Database, siteId: string): Promise<{ p
  * Deletes a site and everything in it. Requires org.manage and the exact site slug as confirmation. The caller
  * removes stored files using the keys returned (collected before the rows disappear).
  */
-export async function deleteSite(db: Database, userId: string, input: { siteId: string; confirmSlug: string }): Promise<ContentResult<{ storageKeys: { processed: string[]; quarantine: string[] } }>> {
+export async function deleteSite(
+  db: Database,
+  userId: string,
+  input: { siteId: string; confirmSlug: string },
+): Promise<ContentResult<{ storageKeys: { processed: string[]; quarantine: string[] } }>> {
   const site = await getSite(db, userId, input.siteId);
   if (!site.ok) return site;
   if (!site.value.canDelete) return fail("forbidden", "Only organization admins can delete websites");
@@ -163,7 +199,11 @@ export async function deleteSite(db: Database, userId: string, input: { siteId: 
   const keys = await siteStorageKeys(db, input.siteId);
   try {
     const r = await db.asUser(userId, async (tx) => {
-      await tx.query(`select public.record_audit($1, null, 'site.delete', 'site', $2, $3::jsonb)`, [site.value.organizationId, input.siteId, JSON.stringify({ name: site.value.name, slug: site.value.slug })]);
+      await tx.query(`select public.record_audit($1, null, 'site.delete', 'site', $2, $3::jsonb)`, [
+        site.value.organizationId,
+        input.siteId,
+        JSON.stringify({ name: site.value.name, slug: site.value.slug }),
+      ]);
       // Live pointers reference versions; let the cascade remove both.
       return tx.query(`delete from public.sites where id = $1`, [input.siteId]);
     });

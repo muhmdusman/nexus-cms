@@ -124,7 +124,14 @@ export function stableStringify(value: unknown): string {
 
 /** Compares what would be saved: relations by id only (titles are display data). */
 export function sameSnapshot(a: DraftSnapshot, b: DraftSnapshot): boolean {
-  const norm = (s: DraftSnapshot) => ({ ...s, relations: Object.fromEntries(Object.entries(s.relations).map(([k, v]) => [k, v.map((x) => x.id)]).filter(([, v]) => (v as string[]).length > 0)) });
+  const norm = (s: DraftSnapshot) => ({
+    ...s,
+    relations: Object.fromEntries(
+      Object.entries(s.relations)
+        .map(([k, v]) => [k, v.map((x) => x.id)])
+        .filter(([, v]) => (v as string[]).length > 0),
+    ),
+  });
   return stableStringify(norm(a)) === stableStringify(norm(b));
 }
 

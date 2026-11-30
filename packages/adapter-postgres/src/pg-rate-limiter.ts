@@ -9,7 +9,9 @@ export class PostgresRateLimiter implements RateLimiter {
   }
 
   async hit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
-    const r = await this.#db.asService((tx) => tx.query<{ allowed: boolean }>(`select public.rate_limit_hit($1, $2, $3) as allowed`, [key.slice(0, 300), limit, windowSeconds]));
+    const r = await this.#db.asService((tx) =>
+      tx.query<{ allowed: boolean }>(`select public.rate_limit_hit($1, $2, $3) as allowed`, [key.slice(0, 300), limit, windowSeconds]),
+    );
     return r.rows[0]?.allowed === true;
   }
 

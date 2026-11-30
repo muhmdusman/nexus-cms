@@ -26,7 +26,8 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const home = await loadHomeEntry(data.ctx.org, data.ctx.siteSlug);
   const meta = await entryMetadata(data.ctx, data.entry, { isHome: false, page });
   // The entry chosen as home page is also reachable at its own path; point search engines at the site root.
-  if (home?.entryId === data.entry.entryId && !data.entry.seo.canonical_url) return { ...meta, alternates: { ...meta.alternates, canonical: data.ctx.siteUrl } };
+  if (home?.entryId === data.entry.entryId && !data.entry.seo.canonical_url)
+    return { ...meta, alternates: { ...meta.alternates, canonical: data.ctx.siteUrl } };
   return meta;
 }
 

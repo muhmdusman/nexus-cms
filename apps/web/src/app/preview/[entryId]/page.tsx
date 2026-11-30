@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@nexus-cms/ui";
 import { renderMemberDocument } from "@/components/editor/render-document";
-import { container } from "@/server/container";
 import { loadEntry } from "@/server/entry";
 import { loadSite } from "@/server/site";
 
@@ -25,7 +24,11 @@ export default async function PreviewPage({ params }: { params: Promise<{ entryI
 
   return (
     <div className="min-h-screen bg-bg text-fg">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warning/40 bg-surface px-4 py-2 text-center text-sm" role="status" data-testid="preview-banner">
+      <div
+        className="sticky top-0 z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warning/40 bg-surface px-4 py-2 text-center text-sm"
+        role="status"
+        data-testid="preview-banner"
+      >
         <Badge tone="warning">Preview</Badge>
         <span>
           Working copy of this {e.type.name.toLowerCase().replace(/s$/, "")} ({STATUS_LABEL[e.status]}

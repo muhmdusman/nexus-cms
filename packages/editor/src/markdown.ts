@@ -1,5 +1,17 @@
 import { Marked, type Token, type Tokens } from "marked";
-import { isBlockType, isCalloutTone, isSafeHref, isUuid, validateDocument, CODE_LANGUAGE_PATTERN, DOCUMENT_VERSION, type CalloutTone, type DocNode, type Document, type TextMark } from "./document.ts";
+import {
+  isBlockType,
+  isCalloutTone,
+  isSafeHref,
+  isUuid,
+  validateDocument,
+  CODE_LANGUAGE_PATTERN,
+  DOCUMENT_VERSION,
+  type CalloutTone,
+  type DocNode,
+  type Document,
+  type TextMark,
+} from "./document.ts";
 import { embedCanonicalUrl, parseEmbedUrl } from "./embed.ts";
 
 /**
@@ -52,7 +64,11 @@ function convertBlock(t: Token, top: boolean): DocNode[] {
     case "heading": {
       const tok = t as Tokens.Heading;
       const content = convertInline(tok.tokens);
-      return [content.length > 0 ? { type: "heading", attrs: { level: Math.min(Math.max(tok.depth, 1), 6) }, content } : { type: "heading", attrs: { level: Math.min(Math.max(tok.depth, 1), 6) } }];
+      return [
+        content.length > 0
+          ? { type: "heading", attrs: { level: Math.min(Math.max(tok.depth, 1), 6) }, content }
+          : { type: "heading", attrs: { level: Math.min(Math.max(tok.depth, 1), 6) } },
+      ];
     }
     case "paragraph": {
       const tok = t as Tokens.Paragraph;
@@ -103,11 +119,20 @@ function convertBlock(t: Token, top: boolean): DocNode[] {
       return [{ type: "horizontalRule" }];
     case "table": {
       const tok = t as Tokens.Table;
-      const cell = (c: Tokens.TableCell, type: "tableHeader" | "tableCell"): DocNode => ({ type, attrs: { ...CELL_ATTRS }, content: [paragraph(convertInline(c.tokens))] });
+      const cell = (c: Tokens.TableCell, type: "tableHeader" | "tableCell"): DocNode => ({
+        type,
+        attrs: { ...CELL_ATTRS },
+        content: [paragraph(convertInline(c.tokens))],
+      });
       if (!top) {
         // Tables are top-level only; inside quotes and lists they become one paragraph per row.
         return [tok.header, ...tok.rows]
-          .map((row) => joinInline(row.map((c) => convertInline(c.tokens)), " | "))
+          .map((row) =>
+            joinInline(
+              row.map((c) => convertInline(c.tokens)),
+              " | ",
+            ),
+          )
           .filter((c) => c.length > 0)
           .map(paragraph);
       }
@@ -166,11 +191,14 @@ function alertCallout(tok: Tokens.Blockquote): DocNode | null {
 
 function joinInline(parts: DocNode[][], sep: string): DocNode[] {
   const out: DocNode[] = [];
-  parts.filter((p) => p.length > 0).forEach((p, i) => {
-    if (i > 0) pushText(out, sep, []);
-    for (const n of p) if (n.type === "text") pushText(out, n.text ?? "", n.marks ?? []);
-    else out.push(n);
-  });
+  parts
+    .filter((p) => p.length > 0)
+    .forEach((p, i) => {
+      if (i > 0) pushText(out, sep, []);
+      for (const n of p)
+        if (n.type === "text") pushText(out, n.text ?? "", n.marks ?? []);
+        else out.push(n);
+    });
   return out;
 }
 
@@ -285,7 +313,19 @@ function pushText(out: DocNode[], raw: string, marks: readonly TextMark[]): void
   out.push(ms.length > 0 ? { type: "text", text, marks: ms } : { type: "text", text });
 }
 
-const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", copy: "\u00a9", reg: "\u00ae", mdash: "\u2014", ndash: "\u2013", hellip: "\u2026" };
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: "\u00a0",
+  copy: "\u00a9",
+  reg: "\u00ae",
+  mdash: "\u2014",
+  ndash: "\u2013",
+  hellip: "\u2026",
+};
 
 function decodeEntities(s: string): string {
   return s.replace(/&(#[xX][0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,8});/g, (m, e: string) => {
@@ -456,7 +496,7 @@ function codeSpan(text: string, table: boolean): string {
   const t = table ? text.replace(/\|/g, "\\|") : text;
   const longest = Math.max(0, ...(t.match(/`+/g) ?? []).map((r) => r.length));
   const ticks = "`".repeat(longest + 1);
-  const pad = /^`|`$/.test(t) || (/^ .*[^ ].* $/.test(t)) ? " " : "";
+  const pad = /^`|`$/.test(t) || /^ .*[^ ].* $/.test(t) ? " " : "";
   return `${ticks}${pad}${t}${pad}${ticks}`;
 }
 
@@ -501,5 +541,8 @@ function inlineToMd(nodes: readonly DocNode[], table: boolean): string {
     pending = trail;
   }
   closeTo(0);
-  return out.replace(/^[ \t]+/, "").replace(/[ \t]+$/, "").replace(/\n[ \t]+/g, "\n");
+  return out
+    .replace(/^[ \t]+/, "")
+    .replace(/[ \t]+$/, "")
+    .replace(/\n[ \t]+/g, "\n");
 }

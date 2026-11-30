@@ -103,7 +103,13 @@ function FieldControl({ field: f, value, onChange, id, mediaPicker, disabled }: 
     case "textarea":
       return (
         <Field {...common}>
-          <Textarea value={str(value)} onChange={(e) => onChange(e.target.value)} disabled={disabled} rows={4} {...(f.maxLength ? { maxLength: f.maxLength } : {})} />
+          <Textarea
+            value={str(value)}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+            rows={4}
+            {...(f.maxLength ? { maxLength: f.maxLength } : {})}
+          />
         </Field>
       );
     case "url":
@@ -148,7 +154,11 @@ function FieldControl({ field: f, value, onChange, id, mediaPicker, disabled }: 
           <div className="grid gap-2">
             <span className="text-sm font-medium text-fg" id={`${id}-label`}>
               {f.label}
-              {f.required ? <span aria-hidden="true" className="ml-0.5 text-danger">*</span> : null}
+              {f.required ? (
+                <span aria-hidden="true" className="ml-0.5 text-danger">
+                  *
+                </span>
+              ) : null}
             </span>
             <div role="group" aria-labelledby={`${id}-label`}>
               {mediaPicker({ value: current, onChange: (next) => onChange(next) })}
@@ -159,7 +169,13 @@ function FieldControl({ field: f, value, onChange, id, mediaPicker, disabled }: 
       }
       return (
         <Field {...common} hint={f.hint ?? "Media asset id (from the media library)"}>
-          <Input value={current ?? ""} onChange={(e) => onChange(e.target.value.trim() === "" ? null : e.target.value.trim())} disabled={disabled} placeholder="00000000-0000-0000-0000-000000000000" spellCheck={false} />
+          <Input
+            value={current ?? ""}
+            onChange={(e) => onChange(e.target.value.trim() === "" ? null : e.target.value.trim())}
+            disabled={disabled}
+            placeholder="00000000-0000-0000-0000-000000000000"
+            spellCheck={false}
+          />
         </Field>
       );
     }
@@ -185,7 +201,11 @@ function ListControl({ field: f, value, onChange, id, mediaPicker, disabled }: F
     <fieldset className="grid gap-3 rounded-lg border border-border p-4">
       <legend className="px-1 text-sm font-medium text-fg">
         {f.label}
-        {f.required ? <span aria-hidden="true" className="ml-0.5 text-danger">*</span> : null}
+        {f.required ? (
+          <span aria-hidden="true" className="ml-0.5 text-danger">
+            *
+          </span>
+        ) : null}
         <span className="ml-2 font-normal text-muted-fg">
           {items.length}/{max}
         </span>
@@ -203,10 +223,22 @@ function ListControl({ field: f, value, onChange, id, mediaPicker, disabled }: F
                 <Button variant="ghost" size="icon" aria-label={`Move ${itemLabel} ${i + 1} up`} disabled={disabled || i === 0} onClick={() => move(i, i - 1)}>
                   <ArrowUp aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={`Move ${itemLabel} ${i + 1} down`} disabled={disabled || i === items.length - 1} onClick={() => move(i, i + 1)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Move ${itemLabel} ${i + 1} down`}
+                  disabled={disabled || i === items.length - 1}
+                  onClick={() => move(i, i + 1)}
+                >
                   <ArrowDown aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={`Remove ${itemLabel} ${i + 1}`} disabled={disabled} onClick={() => update(items.filter((_, j) => j !== i))}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove ${itemLabel} ${i + 1}`}
+                  disabled={disabled}
+                  onClick={() => update(items.filter((_, j) => j !== i))}
+                >
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>

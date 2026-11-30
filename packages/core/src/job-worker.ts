@@ -44,9 +44,12 @@ export class JobWorker {
     // Heartbeat: keep every not-yet-finished job of this batch leased while handlers run (a video transcode can
     // take longer than one lease; jobs later in the batch wait for earlier ones).
     const pending = new Set(jobs.map((j) => j.id));
-    const heartbeat = setInterval(() => {
-      for (const id of pending) void this.#o.queue.extendLease(id, this.#o.leaseMs).catch(() => {});
-    }, Math.max(250, Math.floor(this.#o.leaseMs / 3)));
+    const heartbeat = setInterval(
+      () => {
+        for (const id of pending) void this.#o.queue.extendLease(id, this.#o.leaseMs).catch(() => {});
+      },
+      Math.max(250, Math.floor(this.#o.leaseMs / 3)),
+    );
     heartbeat.unref?.();
     try {
       await this.#runBatch(jobs, pending);

@@ -24,7 +24,12 @@ export async function getArticle(db: Database, userId: string, entryId: string, 
 
 export type SaveDraftInput = SaveEntryInput;
 
-export async function saveDraft(db: Database, userId: string, input: SaveDraftInput, options: EntryOptions = {}): Promise<ContentResult<{ updatedAt: string; slug: string }>> {
+export async function saveDraft(
+  db: Database,
+  userId: string,
+  input: SaveDraftInput,
+  options: EntryOptions = {},
+): Promise<ContentResult<{ updatedAt: string; slug: string }>> {
   return saveEntry(db, userId, input, options);
 }
 

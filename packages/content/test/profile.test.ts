@@ -21,7 +21,12 @@ if (!url) {
 
     before(async () => {
       await db.asService(async (tx) => {
-        await tx.query(`insert into public.users (id, email) values ($1, $2), ($3, $4)`, [me, `me-${suffix}@example.com`, other, `other-${suffix}@example.com`]);
+        await tx.query(`insert into public.users (id, email) values ($1, $2), ($3, $4)`, [
+          me,
+          `me-${suffix}@example.com`,
+          other,
+          `other-${suffix}@example.com`,
+        ]);
       });
     });
     after(async () => {

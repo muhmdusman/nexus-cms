@@ -27,7 +27,7 @@ export function isSafeUrl(value: string): boolean {
     }
   }
   if (lower.startsWith("mailto:")) return /^mailto:[^\s@]+@[^\s@]+$/i.test(value.split("?")[0] ?? "");
-  if (lower.startsWith("tel:")) return /^tel:\+?[0-9().\-]{3,32}$/i.test(value);
+  if (lower.startsWith("tel:")) return /^tel:\+?[0-9().-]{3,32}$/i.test(value);
   return false;
 }
 
@@ -54,9 +54,7 @@ function fieldSchema(field: FieldDef): ZodType {
       if (required) {
         return base.min(1, `${field.label} is required`).refine(isSafeUrl, `${field.label} must be an https://, http://, mailto:, tel: or /relative URL`);
       }
-      return base
-        .refine((v) => v === "" || isSafeUrl(v), `${field.label} must be an https://, http://, mailto:, tel: or /relative URL`)
-        .default("");
+      return base.refine((v) => v === "" || isSafeUrl(v), `${field.label} must be an https://, http://, mailto:, tel: or /relative URL`).default("");
     }
     case "image": {
       const id = z.string().regex(UUID, `${field.label} must be a media asset id`);

@@ -7,7 +7,8 @@ import { Badge, Field, Input, Switch, Textarea, cn } from "@nexus-cms/ui";
 import { MediaPicker } from "@/components/media/media-picker";
 
 const CANONICAL_RE = /^https?:\/\/[^\s]+$/i;
-export const canonicalError = (v: string | null): string | null => (v && v.trim() !== "" && (!CANONICAL_RE.test(v.trim()) || v.trim().length > 2048) ? "Use an absolute http(s) URL" : null);
+export const canonicalError = (v: string | null): string | null =>
+  v && v.trim() !== "" && (!CANONICAL_RE.test(v.trim()) || v.trim().length > 2048) ? "Use an absolute http(s) URL" : null;
 
 function Counter({ n, min, max }: { n: number; min: number; max: number }) {
   const ok = n >= min && n <= max;
@@ -49,23 +50,57 @@ export function SeoPanel({
   return (
     <div className="grid gap-5" data-testid="seo-panel">
       <Field label="SEO title" hint={<Counter n={[...effectiveTitle].length} min={TITLE_MIN} max={TITLE_MAX} />}>
-        <Input value={seo.seoTitle ?? ""} onChange={(e) => onSeo({ seoTitle: e.target.value })} maxLength={200} placeholder={title} disabled={readOnly} data-testid="seo-title" />
+        <Input
+          value={seo.seoTitle ?? ""}
+          onChange={(e) => onSeo({ seoTitle: e.target.value })}
+          maxLength={200}
+          placeholder={title}
+          disabled={readOnly}
+          data-testid="seo-title"
+        />
       </Field>
       <Field label="Meta description" hint={<Counter n={[...desc.trim()].length} min={DESCRIPTION_MIN} max={DESCRIPTION_MAX} />}>
-        <Textarea value={desc} onChange={(e) => onSeo({ metaDescription: e.target.value })} rows={3} maxLength={500} disabled={readOnly} data-testid="seo-description" />
+        <Textarea
+          value={desc}
+          onChange={(e) => onSeo({ metaDescription: e.target.value })}
+          rows={3}
+          maxLength={500}
+          disabled={readOnly}
+          data-testid="seo-description"
+        />
       </Field>
       <Field label="Focus keyword" hint="The phrase people would search for. The analysis checks where it appears.">
-        <Input value={seo.focusKeyword ?? ""} onChange={(e) => onSeo({ focusKeyword: e.target.value })} maxLength={100} disabled={readOnly} data-testid="seo-keyword" />
+        <Input
+          value={seo.focusKeyword ?? ""}
+          onChange={(e) => onSeo({ focusKeyword: e.target.value })}
+          maxLength={100}
+          disabled={readOnly}
+          data-testid="seo-keyword"
+        />
       </Field>
       <Field label="Canonical URL" error={canonicalProblem ?? undefined} hint={`Leave empty to use ${publicUrl}`}>
-        <Input type="url" value={seo.canonicalUrl ?? ""} onChange={(e) => onSeo({ canonicalUrl: e.target.value })} maxLength={2048} placeholder={publicUrl} disabled={readOnly} data-testid="seo-canonical" />
+        <Input
+          type="url"
+          value={seo.canonicalUrl ?? ""}
+          onChange={(e) => onSeo({ canonicalUrl: e.target.value })}
+          maxLength={2048}
+          placeholder={publicUrl}
+          disabled={readOnly}
+          data-testid="seo-canonical"
+        />
       </Field>
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor="seo-noindex" className="text-sm font-medium">
             Hide from search engines (noindex)
           </label>
-          <Switch id="seo-noindex" checked={!seo.robotsIndex} onCheckedChange={(v) => onSeo({ robotsIndex: !v })} disabled={readOnly} data-testid="seo-noindex" />
+          <Switch
+            id="seo-noindex"
+            checked={!seo.robotsIndex}
+            onCheckedChange={(v) => onSeo({ robotsIndex: !v })}
+            disabled={readOnly}
+            data-testid="seo-noindex"
+          />
         </div>
         <div className="flex items-center justify-between gap-3">
           <label htmlFor="seo-nofollow" className="text-sm font-medium">
@@ -124,7 +159,10 @@ export function SeoPanel({
         {analysis.readability.fleschReadingEase !== null ? (
           <p className="text-xs text-muted-fg">
             Readability (Flesch reading ease): {Math.round(analysis.readability.fleschReadingEase)}
-            {analysis.readability.averageSentenceLength !== null ? `, ${analysis.readability.averageSentenceLength.toFixed(1)} words per sentence on average` : ""}.
+            {analysis.readability.averageSentenceLength !== null
+              ? `, ${analysis.readability.averageSentenceLength.toFixed(1)} words per sentence on average`
+              : ""}
+            .
           </p>
         ) : null}
       </section>

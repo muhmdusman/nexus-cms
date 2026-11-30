@@ -78,7 +78,9 @@ export async function EntryView({ ctx, entry, page, isHome, nonce, logoUrl }: Pr
       break;
     }
     default:
-      jsonLd.push(...ld(() => webPageJsonLd({ name: entry.title, url: canonical, description, datePublished: entry.publishedAt, inLanguage: ctx.site.defaultLocale })));
+      jsonLd.push(
+        ...ld(() => webPageJsonLd({ name: entry.title, url: canonical, description, datePublished: entry.publishedAt, inLanguage: ctx.site.defaultLocale })),
+      );
   }
   if (crumbs.length > 1) jsonLd.push(...ld(() => breadcrumbListJsonLd(crumbs)));
   jsonLd.push(...faqLd(entry.document, data.reusable));
@@ -131,7 +133,14 @@ function EntryBody({ ctx, entry, data, page, isHome }: { ctx: SiteContext; entry
           </header>
         ) : null}
         {hero && entry.typeKey !== "author" ? (
-          <SitePicture image={hero} alt={heroAlt} sizes="(min-width: 768px) 48rem, 100vw" priority className="mb-10 h-auto w-full rounded-[var(--site-radius)]" testId="article-hero" />
+          <SitePicture
+            image={hero}
+            alt={heroAlt}
+            sizes="(min-width: 768px) 48rem, 100vw"
+            priority
+            className="mb-10 h-auto w-full rounded-[var(--site-radius)]"
+            testId="article-hero"
+          />
         ) : null}
         {body ? (
           <div className="prose max-w-none" data-testid="article-body">
@@ -226,7 +235,10 @@ function TagList({ ctx, entry, summaries }: { ctx: SiteContext; entry: Published
       <ul className="flex flex-wrap gap-2">
         {tags.map((t) => (
           <li key={t.id}>
-            <a href={`${ctx.base}${t.path}`} className="inline-flex rounded-full border border-[var(--site-border)] bg-[var(--site-muted)] px-3 py-1 text-sm hover:border-[var(--site-primary)]">
+            <a
+              href={`${ctx.base}${t.path}`}
+              className="inline-flex rounded-full border border-[var(--site-border)] bg-[var(--site-muted)] px-3 py-1 text-sm hover:border-[var(--site-primary)]"
+            >
               #{t.title}
             </a>
           </li>
@@ -287,7 +299,10 @@ function CustomFields({ fields, data, base }: { fields: EntryPageData["customFie
 }
 
 function hasContent(v: FieldValue, data: EntryPageData): boolean {
-  if (v.kind === "ref") return data.summaries.has(v.id) || resolveImageFrom(data.media, urlFor, v.id) !== null || !!data.media.get(v.id)?.variants.some((x) => x.variant === "file");
+  if (v.kind === "ref")
+    return (
+      data.summaries.has(v.id) || resolveImageFrom(data.media, urlFor, v.id) !== null || !!data.media.get(v.id)?.variants.some((x) => x.variant === "file")
+    );
   if (v.kind === "list") return v.items.some((i) => hasContent(i, data));
   return true;
 }
@@ -304,7 +319,13 @@ function FieldValueView({ value, data, base }: { value: FieldValue; data: EntryP
         </a>
       );
     case "date":
-      return <time dateTime={value.value}>{/T/.test(value.value) ? new Intl.DateTimeFormat("en", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }).format(new Date(value.value)) + " UTC" : formatDate(value.value)}</time>;
+      return (
+        <time dateTime={value.value}>
+          {/T/.test(value.value)
+            ? new Intl.DateTimeFormat("en", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }).format(new Date(value.value)) + " UTC"
+            : formatDate(value.value)}
+        </time>
+      );
     case "ref": {
       const s = data.summaries.get(value.id);
       if (s) {
@@ -315,7 +336,15 @@ function FieldValueView({ value, data, base }: { value: FieldValue; data: EntryP
         );
       }
       const img = resolveImageFrom(data.media, urlFor, value.id);
-      if (img) return <SitePicture image={img} alt={data.media.get(value.id)?.alt ?? ""} sizes="(min-width: 768px) 32rem, 100vw" className="h-auto max-w-full rounded-[var(--site-radius)]" />;
+      if (img)
+        return (
+          <SitePicture
+            image={img}
+            alt={data.media.get(value.id)?.alt ?? ""}
+            sizes="(min-width: 768px) 32rem, 100vw"
+            className="h-auto max-w-full rounded-[var(--site-radius)]"
+          />
+        );
       const m = data.media.get(value.id);
       const file = m?.variants.find((x) => x.variant === "file");
       if (m && file) {

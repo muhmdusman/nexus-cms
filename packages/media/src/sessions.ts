@@ -40,10 +40,16 @@ export async function createUploadSession(
   const filename = sanitizeFilename(input.filename);
   const expected = mimeForExtension(filename);
   if (!expected) return err("invalid_input", "this file type is not supported");
-  if (input.mimeType.toLowerCase() !== expected && !(expected === "video/mp4" && input.mimeType.toLowerCase() === "video/x-m4v")) return err("invalid_input", "the file type does not match its extension");
+  if (input.mimeType.toLowerCase() !== expected && !(expected === "video/mp4" && input.mimeType.toLowerCase() === "video/x-m4v"))
+    return err("invalid_input", "the file type does not match its extension");
   const kind = kindForMime(expected);
   if (kind === "video" && deps.videoEnabled === false) return err("invalid_input", "video uploads are not enabled on this server");
-  const maxBytes = kind === "video" ? (deps.maxVideoBytes ?? DEFAULT_POLICY.maxVideoBytes) : kind === "document" ? (deps.maxDocumentBytes ?? DEFAULT_POLICY.maxDocumentBytes) : (deps.maxBytes ?? DEFAULT_POLICY.maxBytes);
+  const maxBytes =
+    kind === "video"
+      ? (deps.maxVideoBytes ?? DEFAULT_POLICY.maxVideoBytes)
+      : kind === "document"
+        ? (deps.maxDocumentBytes ?? DEFAULT_POLICY.maxDocumentBytes)
+        : (deps.maxBytes ?? DEFAULT_POLICY.maxBytes);
   if (input.sizeBytes > maxBytes) return err("invalid_input", `${kind ?? "this"} files larger than ${Math.round(maxBytes / 1024 / 1024)} MB are not accepted`);
 
   const uploadId = randomUUID();
@@ -105,8 +111,15 @@ export async function completeUpload(deps: CompleteDeps, input: { userId: string
     await deps.db.asService((tx) => tx.query(`update public.media_uploads set status = 'REJECTED' where id = $1`, [input.uploadId]));
     return err("size_mismatch", "the uploaded file size does not match the declared size");
   }
-  await deps.db.asService((tx) => tx.query(`update public.media_uploads set status = 'UPLOADED' where id = $1 and status = 'PENDING_UPLOAD'`, [input.uploadId]));
-  await deps.queue.enqueue({ name: MEDIA_PROCESS_JOB, payload: { uploadId: input.uploadId }, idempotencyKey: `${MEDIA_PROCESS_JOB}:${input.uploadId}`, maxAttempts: 5 });
+  await deps.db.asService((tx) =>
+    tx.query(`update public.media_uploads set status = 'UPLOADED' where id = $1 and status = 'PENDING_UPLOAD'`, [input.uploadId]),
+  );
+  await deps.queue.enqueue({
+    name: MEDIA_PROCESS_JOB,
+    payload: { uploadId: input.uploadId },
+    idempotencyKey: `${MEDIA_PROCESS_JOB}:${input.uploadId}`,
+    maxAttempts: 5,
+  });
   return ok({ status: "UPLOADED" });
 }
 

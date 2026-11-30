@@ -4,13 +4,27 @@ import { buildRobotsTxt, buildSitemapIndexXml, buildSitemapXml, InvalidStructure
 
 describe("sitemap extensions", () => {
   it("writes changefreq, one-decimal priority and image entries", () => {
-    const xml = buildSitemapXml([{ loc: "https://a.co/p", changefreq: "weekly", priority: 0.75, images: ["https://cdn.a.co/1.webp?w=1&h=2", "/relative.png", "https://cdn.a.co/1.webp?w=1&h=2"] }]);
+    const xml = buildSitemapXml([
+      {
+        loc: "https://a.co/p",
+        changefreq: "weekly",
+        priority: 0.75,
+        images: ["https://cdn.a.co/1.webp?w=1&h=2", "/relative.png", "https://cdn.a.co/1.webp?w=1&h=2"],
+      },
+    ]);
     assert.match(xml, /xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/);
-    assert.match(xml, /<changefreq>weekly<\/changefreq><priority>0\.8<\/priority><image:image><image:loc>https:\/\/cdn\.a\.co\/1\.webp\?w=1&amp;h=2<\/image:loc><\/image:image><\/url>/);
+    assert.match(
+      xml,
+      /<changefreq>weekly<\/changefreq><priority>0\.8<\/priority><image:image><image:loc>https:\/\/cdn\.a\.co\/1\.webp\?w=1&amp;h=2<\/image:loc><\/image:image><\/url>/,
+    );
     assert.equal((xml.match(/<image:image>/g) ?? []).length, 1, "relative and duplicate images dropped");
   });
   it("omits invalid optional values and the image namespace when unused", () => {
-    const xml = buildSitemapXml([{ loc: "https://a.co/p", changefreq: "sometimes" as "daily", priority: 1.5 }, { loc: "https://a.co/q", priority: Number.NaN }, { loc: "https://a.co/r", priority: 0 }]);
+    const xml = buildSitemapXml([
+      { loc: "https://a.co/p", changefreq: "sometimes" as "daily", priority: 1.5 },
+      { loc: "https://a.co/q", priority: Number.NaN },
+      { loc: "https://a.co/r", priority: 0 },
+    ]);
     assert.ok(!xml.includes("changefreq") && !xml.includes("xmlns:image"));
     assert.equal((xml.match(/<priority>/g) ?? []).length, 1);
     assert.match(xml, /<priority>0\.0<\/priority>/);
@@ -24,13 +38,20 @@ describe("sitemap extensions", () => {
     assert.equal((xml.match(/<url>/g) ?? []).length, 1);
   });
   it("is byte-identical to the previous output for plain entries", () => {
-    assert.equal(buildSitemapXml([{ loc: "https://a.co/" }]), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://a.co/</loc></url>\n</urlset>\n');
+    assert.equal(
+      buildSitemapXml([{ loc: "https://a.co/" }]),
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://a.co/</loc></url>\n</urlset>\n',
+    );
   });
 });
 
 describe("sitemap index and splitting", () => {
   it("builds an escaped index with absolute URLs only", () => {
-    const xml = buildSitemapIndexXml([{ loc: "https://a.co/sitemap-1.xml?a=1&b=2", lastmod: "2026-05-06T00:00:00Z" }, { loc: "/sitemap-2.xml" }, { loc: "https://a.co/sitemap-3.xml", lastmod: "nope" }]);
+    const xml = buildSitemapIndexXml([
+      { loc: "https://a.co/sitemap-1.xml?a=1&b=2", lastmod: "2026-05-06T00:00:00Z" },
+      { loc: "/sitemap-2.xml" },
+      { loc: "https://a.co/sitemap-3.xml", lastmod: "nope" },
+    ]);
     assert.match(xml, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.match(xml, /<sitemap><loc>https:\/\/a\.co\/sitemap-1\.xml\?a=1&amp;b=2<\/loc><lastmod>2026-05-06T00:00:00\.000Z<\/lastmod><\/sitemap>/);
     assert.match(xml, /<sitemap><loc>https:\/\/a\.co\/sitemap-3\.xml<\/loc><\/sitemap>/);
@@ -39,7 +60,10 @@ describe("sitemap index and splitting", () => {
   it("splits by count and preserves order", () => {
     const entries = Array.from({ length: 7 }, (_, i) => ({ loc: `https://a.co/${i}` }));
     const chunks = splitSitemap(entries, 3);
-    assert.deepEqual(chunks.map((c) => c.length), [3, 3, 1]);
+    assert.deepEqual(
+      chunks.map((c) => c.length),
+      [3, 3, 1],
+    );
     assert.deepEqual(chunks.flat(), entries);
     assert.deepEqual(splitSitemap([]), []);
     assert.equal(splitSitemap(Array.from({ length: 50_001 }, (_, i) => ({ loc: `https://a.co/${i}` }))).length, 2);
@@ -64,11 +88,23 @@ describe("robots.txt", () => {
     assert.equal(buildRobotsTxt({ disallow: ["/dashboard", "/api"] }), "User-agent: *\nDisallow: /dashboard\nDisallow: /api\n");
   });
   it("supports allow, several sitemaps and extra rules", () => {
-    const txt = buildRobotsTxt({ disallow: ["/api"], allow: ["/api/public"], sitemapUrl: "https://a.co/s1.xml", sitemapUrls: ["https://a.co/s1.xml", "https://a.co/s2.xml", "/rel.xml"], extra: "User-agent: GPTBot\nDisallow: /\nnonsense" });
-    assert.equal(txt, "User-agent: *\nDisallow: /api\nAllow: /api/public\n\nUser-agent: GPTBot\nDisallow: /\n\nSitemap: https://a.co/s1.xml\nSitemap: https://a.co/s2.xml\n");
+    const txt = buildRobotsTxt({
+      disallow: ["/api"],
+      allow: ["/api/public"],
+      sitemapUrl: "https://a.co/s1.xml",
+      sitemapUrls: ["https://a.co/s1.xml", "https://a.co/s2.xml", "/rel.xml"],
+      extra: "User-agent: GPTBot\nDisallow: /\nnonsense",
+    });
+    assert.equal(
+      txt,
+      "User-agent: *\nDisallow: /api\nAllow: /api/public\n\nUser-agent: GPTBot\nDisallow: /\n\nSitemap: https://a.co/s1.xml\nSitemap: https://a.co/s2.xml\n",
+    );
   });
   it("noindexSite blocks everything and ignores rules that could re-open the site", () => {
-    assert.equal(buildRobotsTxt({ noindexSite: true, allow: ["/"], extra: "User-agent: Googlebot\nAllow: /", sitemapUrl: "https://a.co/s.xml" }), "User-agent: *\nDisallow: /\n\nSitemap: https://a.co/s.xml\n");
+    assert.equal(
+      buildRobotsTxt({ noindexSite: true, allow: ["/"], extra: "User-agent: Googlebot\nAllow: /", sitemapUrl: "https://a.co/s.xml" }),
+      "User-agent: *\nDisallow: /\n\nSitemap: https://a.co/s.xml\n",
+    );
   });
   it("cannot be injected through paths or sitemap URLs", () => {
     const txt = buildRobotsTxt({ disallow: ["/ok", "/x\nUser-agent: *\nAllow: /evil", "no-slash"], sitemapUrl: "https://a.co/s.xml\nDisallow: /" });
@@ -78,7 +114,9 @@ describe("robots.txt", () => {
 
 describe("sanitizeRobotsExtra", () => {
   it("keeps grammar lines, canonicalizes names and counts dropped lines", () => {
-    const r = sanitizeRobotsExtra("user-agent: GPTBot\r\nDISALLOW: /private # secret\n\n\n<script>alert(1)</script>\nSitemap: /relative.xml\nSitemap: https://a.co/s.xml\nCrawl-delay: 10\nCrawl-delay: soon\nDisallow:\n# comment\nHost: a.co");
+    const r = sanitizeRobotsExtra(
+      "user-agent: GPTBot\r\nDISALLOW: /private # secret\n\n\n<script>alert(1)</script>\nSitemap: /relative.xml\nSitemap: https://a.co/s.xml\nCrawl-delay: 10\nCrawl-delay: soon\nDisallow:\n# comment\nHost: a.co",
+    );
     assert.equal(r.text, "User-agent: GPTBot\nDisallow: /private # secret\n\nSitemap: https://a.co/s.xml\nCrawl-delay: 10\nDisallow:\n# comment");
     assert.equal(r.dropped, 4);
   });

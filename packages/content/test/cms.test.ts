@@ -73,12 +73,30 @@ describe("field validation (no database)", () => {
     { key: "photo", label: "Photo", type: "media" },
   ];
   it("accepts valid values, drops unknown keys and empty values", () => {
-    const r = validateFieldValues(defs, { price: 10, colour: "red", site: "https://a.co", launch: "2027-01-02", flag: false, photo: "11111111-2222-4333-8444-555555555555", hacker: "x", colourless: "" });
+    const r = validateFieldValues(defs, {
+      price: 10,
+      colour: "red",
+      site: "https://a.co",
+      launch: "2027-01-02",
+      flag: false,
+      photo: "11111111-2222-4333-8444-555555555555",
+      hacker: "x",
+      colourless: "",
+    });
     assert.ok(r.ok);
     assert.deepEqual(Object.keys(r.value).sort(), ["colour", "flag", "launch", "photo", "price", "site"]);
   });
   it("enforces required fields, types, options and safe URLs", () => {
-    for (const bad of [{}, { price: -1 }, { price: "10" }, { price: 1, colour: "green" }, { price: 1, site: "javascript:alert(1)" }, { price: 1, site: "//evil.example" }, { price: 1, launch: "tomorrow" }, { price: 1, photo: "../x" }]) {
+    for (const bad of [
+      {},
+      { price: -1 },
+      { price: "10" },
+      { price: 1, colour: "green" },
+      { price: 1, site: "javascript:alert(1)" },
+      { price: 1, site: "//evil.example" },
+      { price: 1, launch: "tomorrow" },
+      { price: 1, photo: "../x" },
+    ]) {
       assert.ok(!validateFieldValues(defs, bad).ok, JSON.stringify(bad));
     }
   });
@@ -86,7 +104,30 @@ describe("field validation (no database)", () => {
 
 describe("webhook destination checks (no database)", () => {
   it("refuses loopback, private, link-local, mapped and reserved addresses", () => {
-    for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "::1", "::", "[::1]", "fd00::1", "fe80::1%eth0", "ff02::1", "::ffff:127.0.0.1", "::ffff:172.16.0.1", "::ffff:169.254.169.254", "::ffff:a9fe:a9fe", "64:ff9b::10.0.0.1", "2002:7f00:1::1", "not-an-ip"]) {
+    for (const ip of [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.16.0.1",
+      "172.31.255.255",
+      "192.168.1.1",
+      "169.254.169.254",
+      "100.64.0.1",
+      "0.0.0.0",
+      "224.0.0.1",
+      "::1",
+      "::",
+      "[::1]",
+      "fd00::1",
+      "fe80::1%eth0",
+      "ff02::1",
+      "::ffff:127.0.0.1",
+      "::ffff:172.16.0.1",
+      "::ffff:169.254.169.254",
+      "::ffff:a9fe:a9fe",
+      "64:ff9b::10.0.0.1",
+      "2002:7f00:1::1",
+      "not-an-ip",
+    ]) {
       assert.equal(isPrivateAddress(ip), true, ip);
     }
   });
@@ -114,7 +155,8 @@ if (!url) {
 
     before(async () => {
       await db.asService(async (tx) => {
-        for (const [k, id] of Object.entries(u)) await tx.query(`insert into public.users (id, email, email_verified_at) values ($1, $2, now())`, [id, `${k}-${suffix}@example.com`]);
+        for (const [k, id] of Object.entries(u))
+          await tx.query(`insert into public.users (id, email, email_verified_at) values ($1, $2, now())`, [id, `${k}-${suffix}@example.com`]);
       });
       const org = await createOrganization(db, u.admin, { name: `CMS Org ${suffix}` });
       assert.ok(org.ok);
@@ -125,7 +167,11 @@ if (!url) {
       siteId = site.value.id;
       siteSlug = site.value.slug;
       await db.asService(async (tx) => {
-        for (const [k, role] of [["editor", "EDITOR"], ["author", "AUTHOR"], ["contributor", "CONTRIBUTOR"]] as const) {
+        for (const [k, role] of [
+          ["editor", "EDITOR"],
+          ["author", "AUTHOR"],
+          ["contributor", "CONTRIBUTOR"],
+        ] as const) {
           await tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, $3)`, [orgId, u[k], role]);
         }
       });
@@ -148,7 +194,10 @@ if (!url) {
         assert.equal(byKey.post!.urlPrefix, "");
         assert.equal(byKey.category!.urlPrefix, "category");
         assert.equal(byKey.tag!.hasBody, false);
-        assert.deepEqual(byKey.post!.fields.map((f) => f.key), ["categories", "tags", "authors"]);
+        assert.deepEqual(
+          byKey.post!.fields.map((f) => f.key),
+          ["categories", "tags", "authors"],
+        );
       });
 
       it("custom types: create, validate, update, and delete only when empty", async () => {
@@ -156,9 +205,21 @@ if (!url) {
         assert.ok(!bad.ok, "custom types need a prefix");
         const reserved = await createContentType(db, u.admin, { siteId, key: "product", name: "Products", urlPrefix: "api" });
         assert.ok(!reserved.ok);
-        const badField = await createContentType(db, u.admin, { siteId, key: "product", name: "Products", urlPrefix: "products", fields: [{ key: "title", label: "T", type: "text" }] });
+        const badField = await createContentType(db, u.admin, {
+          siteId,
+          key: "product",
+          name: "Products",
+          urlPrefix: "products",
+          fields: [{ key: "title", label: "T", type: "text" }],
+        });
         assert.ok(!badField.ok, "reserved field key");
-        const badRef = await createContentType(db, u.admin, { siteId, key: "product", name: "Products", urlPrefix: "products", fields: [{ key: "maker", label: "Maker", type: "reference", to: "nope" }] });
+        const badRef = await createContentType(db, u.admin, {
+          siteId,
+          key: "product",
+          name: "Products",
+          urlPrefix: "products",
+          fields: [{ key: "maker", label: "Maker", type: "reference", to: "nope" }],
+        });
         assert.ok(!badRef.ok, "reference target must exist");
         const denied = await createContentType(db, u.editor, { siteId, key: "product", name: "Products", urlPrefix: "products" });
         assert.ok(!denied.ok && denied.error.code === "forbidden", "editors cannot manage types");
@@ -185,14 +246,20 @@ if (!url) {
 
         const blocked = await deleteContentType(db, u.admin, siteId, "product");
         assert.ok(!blocked.ok && /entries/.test(blocked.error.message));
-        const renamed = await updateContentType(db, u.admin, { siteId, key: "product", name: "Shop items", urlPrefix: "shop", fields: [{ key: "price", label: "Price", type: "number", required: true }] });
+        const renamed = await updateContentType(db, u.admin, {
+          siteId,
+          key: "product",
+          name: "Shop items",
+          urlPrefix: "shop",
+          fields: [{ key: "price", label: "Price", type: "number", required: true }],
+        });
         assert.ok(renamed.ok);
         const moved = await getEntry(db, u.editor, e.value.id);
         assert.ok(moved.ok && moved.value.path === "/shop/widget", "entries follow the new prefix");
         assert.ok(!(await deleteContentType(db, u.admin, siteId, "post")).ok, "built-ins cannot be deleted");
         const builtin = await updateContentType(db, u.admin, { siteId, key: "post", name: "Articles", urlPrefix: "articles", fields: [] });
         assert.ok(builtin.ok);
-        const post = (await listContentTypes(db, u.admin, siteId));
+        const post = await listContentTypes(db, u.admin, siteId);
         assert.ok(post.ok && post.value.find((t) => t.key === "post")!.urlPrefix === "", "built-in prefixes do not change");
         await updateContentType(db, u.admin, {
           siteId,
@@ -227,11 +294,19 @@ if (!url) {
         assert.ok(!wrongType.ok, "a tag is not a category");
         const unknownKey = await saveEntry(db, u.author, { entryId: post.value.id, title: "A trip to Lisbon", relations: { categories: [randomUUID()] } });
         assert.ok(!unknownKey.ok);
-        const saved = await saveEntry(db, u.author, { entryId: post.value.id, title: "A trip to Lisbon", document: doc("Lisbon is lovely."), relations: { categories: [cat.value.id], tags: [tag.value.id], authors: [author.value.id] } });
+        const saved = await saveEntry(db, u.author, {
+          entryId: post.value.id,
+          title: "A trip to Lisbon",
+          document: doc("Lisbon is lovely."),
+          relations: { categories: [cat.value.id], tags: [tag.value.id], authors: [author.value.id] },
+        });
         assert.ok(saved.ok, JSON.stringify(saved));
         const detail = await getEntry(db, u.author, post.value.id);
         assert.ok(detail.ok);
-        assert.deepEqual(detail.value.relations.categories?.map((x) => x.title), ["Travel"]);
+        assert.deepEqual(
+          detail.value.relations.categories?.map((x) => x.title),
+          ["Travel"],
+        );
         assert.equal(detail.value.summary, "Sun and sea");
 
         for (const id of [cat.value.id, tag.value.id, author.value.id]) assert.ok((await publishEntry(db, u.editor, id)).ok);
@@ -244,7 +319,10 @@ if (!url) {
         const names = await getPublishedSummaries(db, { orgSlug, siteSlug, ids: [cat.value.id, tag.value.id, author.value.id] });
         assert.equal(names.get(cat.value.id)?.path, "/category/travel");
         const inCategory = await listPublished(db, { orgSlug, siteSlug, type: "post", relation: "categories", target: cat.value.id });
-        assert.deepEqual(inCategory.items.map((i) => i.title), ["A trip to Lisbon"]);
+        assert.deepEqual(
+          inCategory.items.map((i) => i.title),
+          ["A trip to Lisbon"],
+        );
         const catPage = await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["category", "travel"] });
         assert.ok(catPage?.kind === "entry" && catPage.entry.typeKey === "category" && catPage.entry.document === null);
         assert.equal(await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["category", "nope"] }), null);
@@ -274,8 +352,15 @@ if (!url) {
         assert.deepEqual(red, { kind: "redirect", destination: "/new-name", status: 301 });
         await saveEntry(db, u.editor, { entryId: e.value.id, title: "Old name again", slug: "old-name" });
         await publishEntry(db, u.editor, e.value.id);
-        assert.ok((await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["old-name"] }))?.kind === "entry", "returning to an old slug removes the redirect from it");
-        assert.deepEqual(await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["new-name"] }), { kind: "redirect", destination: "/old-name", status: 301 });
+        assert.ok(
+          (await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["old-name"] }))?.kind === "entry",
+          "returning to an old slug removes the redirect from it",
+        );
+        assert.deepEqual(await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["new-name"] }), {
+          kind: "redirect",
+          destination: "/old-name",
+          status: 301,
+        });
       });
     });
 
@@ -286,13 +371,19 @@ if (!url) {
         assert.ok(pages.ok);
         assert.equal(pages.value.total, 5);
         assert.equal(pages.value.pageCount, 3);
-        assert.deepEqual(pages.value.items.map((i) => i.title), ["Listing page 2", "Listing page 3"]);
+        assert.deepEqual(
+          pages.value.items.map((i) => i.title),
+          ["Listing page 2", "Listing page 3"],
+        );
         const injection = await listEntries(db, u.editor, { siteId, q: "%' or 1=1 --" });
         assert.ok(injection.ok && injection.value.total === 0);
         const outsider = await listEntries(db, u.outsider, { siteId });
         assert.ok(outsider.ok && outsider.value.total === 0);
         const found = await searchEntries(db, u.editor, { siteId, typeKey: "page", q: "page 4" });
-        assert.deepEqual(found.map((f) => f.title), ["Listing page 4"]);
+        assert.deepEqual(
+          found.map((f) => f.title),
+          ["Listing page 4"],
+        );
       });
     });
 
@@ -330,7 +421,10 @@ if (!url) {
         assert.ok(d.ok && d.value.status === "scheduled" && d.value.scheduledFor === at.toISOString());
         assert.equal((await runDueSchedules(db, { now })).filter((r) => r.entryId === e.value.id).length, 0, "not due yet");
         const ran = await runDueSchedules(db, { now: new Date(at.getTime() + 1000) });
-        assert.deepEqual(ran.filter((r) => r.entryId === e.value.id).map((r) => r.outcome), ["done"]);
+        assert.deepEqual(
+          ran.filter((r) => r.entryId === e.value.id).map((r) => r.outcome),
+          ["done"],
+        );
         d = await getEntry(db, u.editor, e.value.id);
         assert.ok(d.ok && d.value.status === "published" && d.value.scheduledFor === null);
 
@@ -354,10 +448,14 @@ if (!url) {
         assert.ok(risky.ok);
         const when = new Date(Date.now() + 3600_000);
         await schedulePublish(db, u.editor, risky.value.id, when);
-        await db.asService((tx) => tx.query(`update public.organization_members set role_key = 'CONTRIBUTOR' where organization_id = $1 and user_id = $2`, [orgId, u.editor]));
+        await db.asService((tx) =>
+          tx.query(`update public.organization_members set role_key = 'CONTRIBUTOR' where organization_id = $1 and user_id = $2`, [orgId, u.editor]),
+        );
         const result = await runDueSchedules(db, { now: new Date(when.getTime() + 1000) });
         assert.equal(result.find((r) => r.entryId === risky.value.id)?.outcome, "failed");
-        await db.asService((tx) => tx.query(`update public.organization_members set role_key = 'EDITOR' where organization_id = $1 and user_id = $2`, [orgId, u.editor]));
+        await db.asService((tx) =>
+          tx.query(`update public.organization_members set role_key = 'EDITOR' where organization_id = $1 and user_id = $2`, [orgId, u.editor]),
+        );
         d = await getEntry(db, u.editor, risky.value.id);
         assert.ok(d.ok && d.value.status === "draft");
       });
@@ -458,7 +556,11 @@ if (!url) {
         assert.ok(!(await saveRedirect(db, u.editor, { siteId, source: "/promo", destination: "/x", type: 301 })).ok, "duplicate source");
         const ext = await saveRedirect(db, u.editor, { siteId, source: "/docs", destination: "https://docs.example.com/", type: 308 });
         assert.ok(ext.ok);
-        assert.deepEqual(await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["promo"] }), { kind: "redirect", destination: "/summer-sale", status: 302 });
+        assert.deepEqual(await resolvePublicPath(db, { orgSlug, siteSlug, segments: ["promo"] }), {
+          kind: "redirect",
+          destination: "/summer-sale",
+          status: 302,
+        });
         const list = await listRedirects(db, u.editor, { siteId, q: "promo" });
         assert.ok(list.ok && list.value.items[0]?.hitCount === 1);
         assert.ok((await deleteRedirect(db, u.editor, { siteId, id: a.value.id })).ok);
@@ -470,7 +572,12 @@ if (!url) {
         assert.ok(b.ok);
         assert.ok(!(await saveReusableBlock(db, u.editor, { siteId, name: "Bad", blockType: "cta", data: { __proto__: { x: 1 }, constructor: 1 } })).ok);
         assert.ok(!(await saveReusableBlock(db, u.contributor, { siteId, name: "Nope", blockType: "cta", data: {} })).ok);
-        const e = await createEntry(db, u.editor, { siteId, typeKey: "page", title: "With block", document: { version: 1, type: "doc", content: [{ type: "reusableBlock", attrs: { blockId: b.value.id } }] } });
+        const e = await createEntry(db, u.editor, {
+          siteId,
+          typeKey: "page",
+          title: "With block",
+          document: { version: 1, type: "doc", content: [{ type: "reusableBlock", attrs: { blockId: b.value.id } }] },
+        });
         assert.ok(e.ok, JSON.stringify(e));
         assert.ok(!(await deleteReusableBlock(db, u.editor, { siteId, id: b.value.id })).ok, "in use");
         const pub = await getPublicBlocks(db, { orgSlug, siteSlug, ids: [b.value.id] });
@@ -479,20 +586,47 @@ if (!url) {
 
       it("reusable block media becomes public when an embedding entry is published, and is protected while live", async () => {
         const newAsset = (name: string) =>
-          db.asService(async (tx) => (await tx.query<{ id: string }>(`insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', $3) returning id`, [siteId, orgId, name])).rows[0]!.id);
-        const isPublic = (id: string) => db.asService(async (tx) => (await tx.query<{ p: boolean }>(`select is_public as p from public.media_assets where id = $1`, [id])).rows[0]!.p);
+          db.asService(
+            async (tx) =>
+              (
+                await tx.query<{ id: string }>(
+                  `insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', $3) returning id`,
+                  [siteId, orgId, name],
+                )
+              ).rows[0]!.id,
+          );
+        const isPublic = (id: string) =>
+          db.asService(async (tx) => (await tx.query<{ p: boolean }>(`select is_public as p from public.media_assets where id = $1`, [id])).rows[0]!.p);
         const first = await newAsset("block-one.png");
         const second = await newAsset("block-two.png");
         const b = await saveReusableBlock(db, u.editor, { siteId, name: "Hero with image", blockType: "hero", data: { heading: "Hi", image: first } });
         assert.ok(b.ok, JSON.stringify(b));
-        const e = await createEntry(db, u.editor, { siteId, typeKey: "page", title: "Embeds hero", document: { version: 1, type: "doc", content: [{ type: "reusableBlock", attrs: { blockId: b.value.id } }] } });
+        const e = await createEntry(db, u.editor, {
+          siteId,
+          typeKey: "page",
+          title: "Embeds hero",
+          document: { version: 1, type: "doc", content: [{ type: "reusableBlock", attrs: { blockId: b.value.id } }] },
+        });
         assert.ok(e.ok);
         assert.equal(await isPublic(first), false);
         assert.ok((await publishEntry(db, u.editor, e.value.id)).ok);
         assert.equal(await isPublic(first), true, "publishing makes the block's media deliverable");
-        const inUse = await db.asUser(u.editor, async (tx) => (await tx.query<{ u: boolean }>(`select public.media_in_published_use($1) as u`, [first])).rows[0]!.u);
+        const inUse = await db.asUser(
+          u.editor,
+          async (tx) => (await tx.query<{ u: boolean }>(`select public.media_in_published_use($1) as u`, [first])).rows[0]!.u,
+        );
         assert.equal(inUse, true);
-        assert.ok((await saveReusableBlock(db, u.editor, { siteId, id: b.value.id, name: "Hero with image", blockType: "hero", data: { heading: "Hi", image: second } })).ok);
+        assert.ok(
+          (
+            await saveReusableBlock(db, u.editor, {
+              siteId,
+              id: b.value.id,
+              name: "Hero with image",
+              blockType: "hero",
+              data: { heading: "Hi", image: second },
+            })
+          ).ok,
+        );
         assert.equal(await isPublic(second), true, "editing a live block publishes its new media");
       });
     });
@@ -569,11 +703,32 @@ if (!url) {
       it("signed deliveries with retries; secrets encrypted; private targets refused in production mode", async () => {
         const secrets = new SecretBox("cd".repeat(32));
         const policy = { allowInsecure: true };
-        assert.ok(!(await createWebhook({ db, secrets, policy: { allowInsecure: false } }, u.admin, { siteId, name: "x", url: `http://127.0.0.1:${port}/hook`, events: ["entry.published"] })).ok, "https required in production");
-        assert.ok(!(await createWebhook({ db, secrets, policy }, u.editor, { siteId, name: "x", url: `http://127.0.0.1:${port}/hook`, events: ["entry.published"] })).ok, "editors lack webhooks.manage");
-        const w = await createWebhook({ db, secrets, policy }, u.admin, { siteId, name: "Rebuild", url: `http://127.0.0.1:${port}/hook`, events: ["entry.published"] });
+        assert.ok(
+          !(
+            await createWebhook({ db, secrets, policy: { allowInsecure: false } }, u.admin, {
+              siteId,
+              name: "x",
+              url: `http://127.0.0.1:${port}/hook`,
+              events: ["entry.published"],
+            })
+          ).ok,
+          "https required in production",
+        );
+        assert.ok(
+          !(await createWebhook({ db, secrets, policy }, u.editor, { siteId, name: "x", url: `http://127.0.0.1:${port}/hook`, events: ["entry.published"] }))
+            .ok,
+          "editors lack webhooks.manage",
+        );
+        const w = await createWebhook({ db, secrets, policy }, u.admin, {
+          siteId,
+          name: "Rebuild",
+          url: `http://127.0.0.1:${port}/hook`,
+          events: ["entry.published"],
+        });
         assert.ok(w.ok);
-        const stored = await db.asService((tx) => tx.query<{ secret_ciphertext: string }>(`select secret_ciphertext from public.webhooks where id = $1`, [w.value.id]));
+        const stored = await db.asService((tx) =>
+          tx.query<{ secret_ciphertext: string }>(`select secret_ciphertext from public.webhooks where id = $1`, [w.value.id]),
+        );
         assert.ok(!stored.rows[0]!.secret_ciphertext.includes(w.value.secret));
 
         const queue = new MemoryJobQueue();
@@ -606,7 +761,10 @@ if (!url) {
         assert.ok(a.value.items.some((i) => i.action === "site.settings_update" && i.actor));
         const e = await listActivity(db, u.editor, { organizationId: orgId });
         assert.ok(e.ok && !e.value.canRead && e.value.items.length === 0);
-        await assert.rejects(db.asUser(u.outsider, (tx) => tx.query(`select public.record_audit($1, null, 'fake.action', 'x', 'y')`, [orgId])), /not a member/);
+        await assert.rejects(
+          db.asUser(u.outsider, (tx) => tx.query(`select public.record_audit($1, null, 'fake.action', 'x', 'y')`, [orgId])),
+          /not a member/,
+        );
       });
 
       it("dashboard summary counts only what the user can see", async () => {

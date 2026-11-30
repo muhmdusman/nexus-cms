@@ -83,7 +83,13 @@ export default async function DevelopersPage({ params }: { params: Promise<{ sit
           </CardHeader>
           <CardContent>
             {hooks.ok ? (
-              <WebhooksPanel siteId={siteId} items={hooks.value.items} canManage={hooks.value.canManage} events={WEBHOOK_EVENTS} allowInsecure={c.webhookPolicy.allowInsecure} />
+              <WebhooksPanel
+                siteId={siteId}
+                items={hooks.value.items}
+                canManage={hooks.value.canManage}
+                events={WEBHOOK_EVENTS}
+                allowInsecure={c.webhookPolicy.allowInsecure}
+              />
             ) : (
               <Alert tone="danger" title="Could not load webhooks">
                 {hooks.error.message}

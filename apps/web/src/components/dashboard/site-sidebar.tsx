@@ -2,21 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  Activity,
-  Blocks,
-  Code2,
-  ExternalLink,
-  FileText,
-  ImageIcon,
-  LayoutDashboard,
-  Menu,
-  Search,
-  Settings,
-  Shapes,
-  Users,
-  X,
-} from "lucide-react";
+import { Activity, Blocks, Code2, ExternalLink, FileText, ImageIcon, LayoutDashboard, Menu, Search, Settings, Shapes, Users, X } from "lucide-react";
 import { Button, Sidebar, type SidebarSection } from "@nexus-cms/ui";
 
 export interface SidebarType {
@@ -81,7 +67,10 @@ export function SiteSidebar({ siteId, siteName, publicPath, types }: { siteId: s
           {open ? "Close menu" : "Site menu"}
         </Button>
       </div>
-      <div id="site-nav" className={`${open ? "block" : "hidden"} mt-2 rounded-lg border border-border bg-surface lg:mt-0 lg:block lg:border-0 lg:bg-transparent`}>
+      <div
+        id="site-nav"
+        className={`${open ? "block" : "hidden"} mt-2 rounded-lg border border-border bg-surface lg:mt-0 lg:block lg:border-0 lg:bg-transparent`}
+      >
         <div className="hidden px-6 pb-1 pt-3 lg:block">
           <p className="truncate text-sm font-semibold text-fg" title={siteName}>
             {siteName}

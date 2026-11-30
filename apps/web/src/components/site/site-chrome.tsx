@@ -20,10 +20,20 @@ export function SiteChrome({ ctx, logo, nonce, children }: { ctx: SiteContext; l
   const nav = resolveLinks(ctx.base, s.navigation);
   const footerLinks = resolveLinks(ctx.base, s.footerLinks);
   const brand = (
-    <a href={ctx.base} className="flex items-center gap-2 rounded-md text-[var(--site-fg)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-primary)]" data-testid="site-brand">
+    <a
+      href={ctx.base}
+      className="flex items-center gap-2 rounded-md text-[var(--site-fg)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-primary)]"
+      data-testid="site-brand"
+    >
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo.image.src} alt={logo.alt || ctx.site.name} {...(logo.image.width ? { width: logo.image.width } : {})} {...(logo.image.height ? { height: logo.image.height } : {})} className="h-8 w-auto max-w-40 object-contain" />
+        <img
+          src={logo.image.src}
+          alt={logo.alt || ctx.site.name}
+          {...(logo.image.width ? { width: logo.image.width } : {})}
+          {...(logo.image.height ? { height: logo.image.height } : {})}
+          className="h-8 w-auto max-w-40 object-contain"
+        />
       ) : null}
       <span className={logo ? "sr-only sm:not-sr-only" : undefined}>{ctx.site.name}</span>
     </a>
@@ -31,18 +41,17 @@ export function SiteChrome({ ctx, logo, nonce, children }: { ctx: SiteContext; l
   return (
     <div className="nx-site flex min-h-screen flex-col" data-testid="public-site">
       <style nonce={nonce} dangerouslySetInnerHTML={{ __html: css }} />
-      <a href="#content" className="sr-only z-50 rounded-md bg-[var(--site-primary)] px-3 py-2 text-[var(--site-primary-fg)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+      <a
+        href="#content"
+        className="sr-only z-50 rounded-md bg-[var(--site-primary)] px-3 py-2 text-[var(--site-primary-fg)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
         Skip to content
       </a>
       <SiteHeader brand={brand} links={nav} homeHref={ctx.base} themeToggle={supportsDark} />
       <main id="content" className="flex-1">
         {children}
       </main>
-      <Footer
-        className="bg-[var(--site-surface)]"
-        text={s.footerText || `\u00a9 ${new Date().getFullYear()} ${ctx.site.name}`}
-        links={footerLinks}
-      />
+      <Footer className="bg-[var(--site-surface)]" text={s.footerText || `\u00a9 ${new Date().getFullYear()} ${ctx.site.name}`} links={footerLinks} />
     </div>
   );
 }

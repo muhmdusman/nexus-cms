@@ -14,14 +14,7 @@ import type { ApiPrincipal, ApiScope, ContentError, ContentErrorCode } from "@ne
 // ---------------------------------------------------------------------------- errors
 
 export type ApiErrorCode =
-  | ContentErrorCode
-  | "unauthorized"
-  | "insufficient_scope"
-  | "rate_limited"
-  | "in_use"
-  | "payload_too_large"
-  | "unsupported_media_type"
-  | "internal_error";
+  ContentErrorCode | "unauthorized" | "insufficient_scope" | "rate_limited" | "in_use" | "payload_too_large" | "unsupported_media_type" | "internal_error";
 
 /** HTTP status for every error code the API can return. */
 export const ERROR_STATUS: Record<ApiErrorCode, number> = {
@@ -178,7 +171,8 @@ export function parsePagination(params: URLSearchParams | Record<string, string>
   const q = params instanceof URLSearchParams ? queryObject(params) : params;
   const v = parseWith(paginationSchema, { limit: q.limit, offset: q.offset, page: q.page }, "Invalid pagination");
   const offset = v.offset ?? ((v.page ?? 1) - 1) * v.limit;
-  if (options.pageAligned && offset % v.limit !== 0) throw new ApiProblem("invalid_input", "offset must be a multiple of limit", ["offset: must be a multiple of limit"]);
+  if (options.pageAligned && offset % v.limit !== 0)
+    throw new ApiProblem("invalid_input", "offset must be a multiple of limit", ["offset: must be a multiple of limit"]);
   return { limit: v.limit, offset, page: Math.floor(offset / v.limit) + 1 };
 }
 
@@ -200,7 +194,8 @@ export const MAX_JSON_BYTES = 2 * 1024 * 1024;
 /** Reads a JSON object body (Content-Type application/json, at most MAX_JSON_BYTES). */
 export async function readJson(request: Request, maxBytes = MAX_JSON_BYTES): Promise<unknown> {
   const type = request.headers.get("content-type") ?? "";
-  if (!/^application\/(?:[\w.+-]+\+)?json\b/i.test(type)) throw new ApiProblem("unsupported_media_type", "Send a JSON body with Content-Type: application/json");
+  if (!/^application\/(?:[\w.+-]+\+)?json\b/i.test(type))
+    throw new ApiProblem("unsupported_media_type", "Send a JSON body with Content-Type: application/json");
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > maxBytes) throw new ApiProblem("payload_too_large", `The body may be at most ${maxBytes} bytes`);
   const text = await request.text();
@@ -253,7 +248,8 @@ export interface ApiDeps {
   allow(key: string, limit: number, windowSeconds: number): Promise<boolean>;
 }
 
-const rateLimited = (windowSeconds: number) => new ApiProblem("rate_limited", "Too many requests. Try again later.", undefined, { "Retry-After": String(windowSeconds) });
+const rateLimited = (windowSeconds: number) =>
+  new ApiProblem("rate_limited", "Too many requests. Try again later.", undefined, { "Retry-After": String(windowSeconds) });
 
 /**
  * Authenticates a management request and checks `scope`. API keys are site-scoped and act as their creator, so
@@ -272,7 +268,9 @@ export async function authorizeManagement(headers: Headers, scope: ApiScope, dep
   const m = RATE_LIMITS.management;
   if (!(await deps.allow(`api:key:${principal.keyId}`, m.limit, m.windowSeconds))) throw rateLimited(m.windowSeconds);
   if (!deps.hasScope(principal, scope)) {
-    throw new ApiProblem("insufficient_scope", `This API key lacks the ${scope} scope`, undefined, { "WWW-Authenticate": `Bearer realm="nexus", error="insufficient_scope", scope="${scope}"` });
+    throw new ApiProblem("insufficient_scope", `This API key lacks the ${scope} scope`, undefined, {
+      "WWW-Authenticate": `Bearer realm="nexus", error="insufficient_scope", scope="${scope}"`,
+    });
   }
   return principal;
 }

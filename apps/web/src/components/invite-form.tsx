@@ -14,7 +14,15 @@ export function InviteForm({ organizationId, roles }: { organizationId: string; 
       {state?.message ? <Alert tone="success">{state.message}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
         <Field label="Email address" htmlFor="invite-email">
-          <Input name="email" type="email" required autoComplete="off" placeholder="colleague@example.com" defaultValue={state?.values?.email ?? ""} key={state?.message ?? "form"} />
+          <Input
+            name="email"
+            type="email"
+            required
+            autoComplete="off"
+            placeholder="colleague@example.com"
+            defaultValue={state?.values?.email ?? ""}
+            key={state?.message ?? "form"}
+          />
         </Field>
         <Field label="Role" htmlFor="invite-role">
           <Select name="role" value={role} onChange={(e) => setRole(e.target.value)} options={roles.map((r) => ({ value: r.value, label: r.label }))} />

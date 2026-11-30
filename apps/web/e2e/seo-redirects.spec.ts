@@ -30,7 +30,9 @@ test("redirects, robots.txt, site noindex and the SEO analyzer", async ({ page, 
     await expect(analysis.getByRole("listitem").first()).toBeVisible();
     await expect(analysis).toContainText(/description/i);
     // Fixing a finding changes the score.
-    await page.getByTestId("seo-description").fill("Everything in the garden shop is cheaper this spring: tools, seeds and pots. See the spring sale offers before they end this month.");
+    await page
+      .getByTestId("seo-description")
+      .fill("Everything in the garden shop is cheaper this spring: tools, seeds and pots. See the spring sale offers before they end this month.");
     await page.getByTestId("seo-keyword").fill("spring sale");
     await expect.poll(async () => Number(/Score (\d+)/.exec((await score.textContent()) ?? "")?.[1])).toBeGreaterThan(before);
     await waitUntilSaved(page);

@@ -62,13 +62,21 @@ export class PostgresAuthStore implements AuthStore {
 
   async createSession(s: { tokenHash: string; userId: string; expiresAt: Date; userAgent?: string | null }): Promise<void> {
     await this.#db.asService((tx) =>
-      tx.query(`insert into public.auth_sessions (token_hash, user_id, expires_at, user_agent) values ($1, $2, $3, $4)`, [s.tokenHash, s.userId, s.expiresAt, s.userAgent?.slice(0, 300) ?? null]),
+      tx.query(`insert into public.auth_sessions (token_hash, user_id, expires_at, user_agent) values ($1, $2, $3, $4)`, [
+        s.tokenHash,
+        s.userId,
+        s.expiresAt,
+        s.userAgent?.slice(0, 300) ?? null,
+      ]),
     );
   }
 
   findUserByExternal(provider: string, subject: string): Promise<StoredUser | null> {
     return this.#db.asService(async (tx) => {
-      const r = await tx.query<UserRow>(`select id, email, email_verified_at, password_hash from public.users where external_provider = $1 and external_subject = $2`, [provider, subject]);
+      const r = await tx.query<UserRow>(
+        `select id, email, email_verified_at, password_hash from public.users where external_provider = $1 and external_subject = $2`,
+        [provider, subject],
+      );
       return r.rows[0] ? toUser(r.rows[0]) : null;
     });
   }
@@ -85,18 +93,36 @@ export class PostgresAuthStore implements AuthStore {
 
   async linkExternal(userId: string, provider: string, subject: string): Promise<boolean> {
     const r = await this.#db.asService((tx) =>
-      tx.query(`update public.users set external_provider = $2, external_subject = $3 where id = $1 and external_provider is null`, [userId, provider, subject]),
+      tx.query(`update public.users set external_provider = $2, external_subject = $3 where id = $1 and external_provider is null`, [
+        userId,
+        provider,
+        subject,
+      ]),
     );
     return r.rowCount === 1;
   }
 
   listSessions(userId: string): Promise<StoredSession[]> {
     return this.#db.asService(async (tx) => {
-      const r = await tx.query<{ token_hash: string; user_id: string; created_at: Date; expires_at: Date; user_agent: string | null; last_seen_at: Date | null }>(
+      const r = await tx.query<{
+        token_hash: string;
+        user_id: string;
+        created_at: Date;
+        expires_at: Date;
+        user_agent: string | null;
+        last_seen_at: Date | null;
+      }>(
         `select token_hash, user_id, created_at, expires_at, user_agent, last_seen_at from public.auth_sessions where user_id = $1 order by created_at desc limit 100`,
         [userId],
       );
-      return r.rows.map((x) => ({ tokenHash: x.token_hash, userId: x.user_id, createdAt: x.created_at, expiresAt: x.expires_at, userAgent: x.user_agent, lastSeenAt: x.last_seen_at }));
+      return r.rows.map((x) => ({
+        tokenHash: x.token_hash,
+        userId: x.user_id,
+        createdAt: x.created_at,
+        expiresAt: x.expires_at,
+        userAgent: x.user_agent,
+        lastSeenAt: x.last_seen_at,
+      }));
     });
   }
 
@@ -130,7 +156,12 @@ export class PostgresAuthStore implements AuthStore {
 
   async createToken(t: { tokenHash: string; userId: string; purpose: TokenPurpose; expiresAt: Date }): Promise<void> {
     await this.#db.asService((tx) =>
-      tx.query(`insert into public.auth_tokens (token_hash, user_id, purpose, expires_at) values ($1, $2, $3, $4)`, [t.tokenHash, t.userId, t.purpose, t.expiresAt]),
+      tx.query(`insert into public.auth_tokens (token_hash, user_id, purpose, expires_at) values ($1, $2, $3, $4)`, [
+        t.tokenHash,
+        t.userId,
+        t.purpose,
+        t.expiresAt,
+      ]),
     );
   }
 

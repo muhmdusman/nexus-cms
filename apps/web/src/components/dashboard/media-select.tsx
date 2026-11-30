@@ -48,14 +48,7 @@ export function MediaSelect({
         )}
       </div>
       <div className="grid flex-1 gap-2">
-        <Select
-          id={selectId}
-          {...(name ? { name } : {})}
-          value={value ?? ""}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value || null)}
-          {...aria}
-        >
+        <Select id={selectId} {...(name ? { name } : {})} value={value ?? ""} disabled={disabled} onChange={(e) => onChange(e.target.value || null)} {...aria}>
           <option value="">{emptyLabel}</option>
           {!known && value ? <option value={value}>Unavailable media ({value.slice(0, 8)}…)</option> : null}
           {media.map((m) => (

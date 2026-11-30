@@ -42,11 +42,16 @@ const pageHref = (root: string, path: string): string => `${root}${path.replace(
 /** Navigation links: exported paths become relative links, other site paths go to the live site, external links stay. */
 function navHref(href: string, root: string, exported: Set<string>, site: PublicSite): string {
   if (href === "/") return `${root}index.html`;
-  if (href.startsWith("/") && !href.startsWith("//")) return exported.has(href.replace(/\/$/, "")) ? pageHref(root, href.replace(/\/$/, "")) : `${site.url}${href}`;
+  if (href.startsWith("/") && !href.startsWith("//"))
+    return exported.has(href.replace(/\/$/, "")) ? pageHref(root, href.replace(/\/$/, "")) : `${site.url}${href}`;
   return href;
 }
 
-function layout(site: PublicSite, page: { title: string; description: string; canonical: string; path: string; body: string; noindex: boolean }, exported: Set<string>): string {
+function layout(
+  site: PublicSite,
+  page: { title: string; description: string; canonical: string; path: string; body: string; noindex: boolean },
+  exported: Set<string>,
+): string {
   const root = rootFrom(page.path);
   const nav = site.navigation.map((l) => `<a href="${esc(navHref(l.href, root, exported, site))}">${esc(l.label)}</a>`).join("\n        ");
   const footerLinks = site.footer.links.map((l) => `<a href="${esc(navHref(l.href, root, exported, site))}">${esc(l.label)}</a>`).join(" · ");
@@ -99,7 +104,18 @@ function entryPage(site: PublicSite, r: PublicEntryResponse, exported: Set<strin
   ]
     .filter(Boolean)
     .join("\n");
-  return layout(site, { title, description: e.seo.metaDescription ?? e.summary ?? site.seo.defaultDescription, canonical: e.seo.canonicalUrl ?? e.url, path: e.path, body, noindex: site.seo.noindex || !e.seo.robotsIndex }, exported);
+  return layout(
+    site,
+    {
+      title,
+      description: e.seo.metaDescription ?? e.summary ?? site.seo.defaultDescription,
+      canonical: e.seo.canonicalUrl ?? e.url,
+      path: e.path,
+      body,
+      noindex: site.seo.noindex || !e.seo.robotsIndex,
+    },
+    exported,
+  );
 }
 
 function indexPage(site: PublicSite, entries: PublicListEntry[], exported: Set<string>): string {
@@ -107,12 +123,21 @@ function indexPage(site: PublicSite, entries: PublicListEntry[], exported: Set<s
   for (const e of entries) byType.set(e.typeKey, [...(byType.get(e.typeKey) ?? []), e]);
   const sections = [...byType]
     .map(([type, list]) => {
-      const items = list.map((e) => `          <li><a href="${esc(pageHref("", e.path))}">${esc(e.title)}</a>${e.summary ?? e.description ? ` <span>${esc((e.summary ?? e.description)!)}</span>` : ""}</li>`).join("\n");
+      const items = list
+        .map(
+          (e) =>
+            `          <li><a href="${esc(pageHref("", e.path))}">${esc(e.title)}</a>${(e.summary ?? e.description) ? ` <span>${esc((e.summary ?? e.description)!)}</span>` : ""}</li>`,
+        )
+        .join("\n");
       return `      <section>\n        <h2>${esc(type)}</h2>\n        <ul>\n${items}\n        </ul>\n      </section>`;
     })
     .join("\n");
   const body = `      <h1>${esc(site.name)}</h1>\n${site.description ? `      <p>${esc(site.description)}</p>\n` : ""}${sections || "      <p>Nothing is published yet.</p>"}`;
-  return layout(site, { title: site.name, description: site.description || site.seo.defaultDescription, canonical: site.url, path: "/", body, noindex: site.seo.noindex }, exported);
+  return layout(
+    site,
+    { title: site.name, description: site.description || site.seo.defaultDescription, canonical: site.url, path: "/", body, noindex: site.seo.noindex },
+    exported,
+  );
 }
 
 async function listAll(site: SiteClient, types: string[] | undefined): Promise<PublicListEntry[]> {
@@ -129,9 +154,11 @@ async function listAll(site: SiteClient, types: string[] | undefined): Promise<P
 
 async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (next < items.length) await fn(items[next++]!);
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) await fn(items[next++]!);
+    }),
+  );
 }
 
 /** Target file of an entry; refuses anything that could escape the output directory. */
@@ -175,7 +202,14 @@ async function main(): Promise<void> {
       console.error(`  ${e.path} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   });
-  await write(join(outDir, "index.html"), indexPage(info, exportable.filter((e) => !failed.includes(e.path)), exported));
+  await write(
+    join(outDir, "index.html"),
+    indexPage(
+      info,
+      exportable.filter((e) => !failed.includes(e.path)),
+      exported,
+    ),
+  );
   console.log(`Wrote ${written} entr${written === 1 ? "y" : "ies"} and index.html${failed.length ? `; ${failed.length} failed` : ""}.`);
   if (failed.length) process.exitCode = 1;
 }

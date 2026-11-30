@@ -4,7 +4,9 @@
   "description": "Framework-independent SEO helpers: metadata, JSON-LD, sitemap, robots",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

@@ -8,6 +8,7 @@ Branch: `feature/complete-cms` (from `main` at `f69971c`). Statuses: `[ ]` not s
 Working end to end before this phase (verified by CI on `main`): accounts (password, sessions, verification, reset, SMTP), organizations, sites, members and invitations, articles with a Tiptap editor (basic marks, headings, lists, quote, code, rule, image), autosave, preview, publish/unpublish with immutable snapshots, media upload pipeline (sniffing, limits, SVG guard, ClamAV gate, Sharp WebP/AVIF variants), public article pages with metadata, JSON-LD and sitemap, migration runner, Docker images.
 
 Missing or partial (from inspecting the code, not the old plan):
+
 - Only the `post` type is usable. No pages, categories, tags, authors, custom types, relationships, routing per type.
 - No review, scheduling, archive, duplicate, revision history UI or restore.
 - Editor lacks tables, callouts, embeds, video, reusable/marketing blocks, slash menu, drag handles, Markdown import/export, syntax highlighting, draft recovery.
@@ -29,6 +30,7 @@ Missing or partial (from inspecting the code, not the old plan):
 ## 2. Milestones and tasks
 
 ### M1. Content model and CMS core (owner: coordinator)
+
 - [ ] T1.1 Migration 0006: `url_prefix` per content type, reserved-slug and shared-namespace uniqueness, `summary` column, review fields (`submitted_at`), indexes for list queries, `rate_limits`, `api_keys.user_id`, `webhook_deliveries`, site settings defaults. Accept: migrations apply on empty DB; SQL tests extended.
 - [ ] T1.2 Generic entry service: list (search, type, status, author, sort, pagination), create for any type, save (title, slug, summary, fields, document, relationships, SEO), duplicate, archive, restore, delete. Accept: Postgres tests incl. authorization failures.
 - [ ] T1.3 Custom content types: create/edit types with typed fields (text, textarea, number, boolean, date, select, url, media, reference, rich text); field validation with Zod built from the definition. Accept: entry save rejects invalid field values; tests.
@@ -39,6 +41,7 @@ Missing or partial (from inspecting the code, not the old plan):
 - [ ] T1.8 Site settings: name, description, logo, default locale, navigation menu, footer, theme, SEO defaults; site deletion (org admins). Accept: tests.
 
 ### M2. Authentication, authorization, API (owner: coordinator)
+
 - [ ] T2.1 Profile page: display name, change password (ends other sessions), sign out all sessions.
 - [ ] T2.2 Database-backed rate limiting shared across instances (replaces in-memory). Accept: tests.
 - [ ] T2.3 API keys: create (shown once, hashed), scopes (`content:read`, `content:write`, `content:publish`, `media:read`), revoke, last used; key acts with its creator's permissions intersected with scopes. Accept: tests.
@@ -50,6 +53,7 @@ Missing or partial (from inspecting the code, not the old plan):
 - [ ] T2.9 Audit log written for security-relevant actions; activity page. Accept: tests.
 
 ### M3. Editor (owner: editor agent, coordinator integrates)
+
 - [ ] T3.1 Document schema v1 additions: tables, callout, embed (YouTube/Vimeo allow-list), video (media asset), block (typed marketing/reusable blocks), reusable block reference. Validator + renderer + Tiptap schema stay in agreement (existing test).
 - [ ] T3.2 Tiptap UI: table editing, callout, embed dialog, slash command menu, drag handle + keyboard move up/down, placeholder, character/word count, syntax highlighting (lowlight) in editor and public render.
 - [ ] T3.3 Markdown import/export (server-side, no DOM). Accept: round-trip tests.
@@ -57,39 +61,46 @@ Missing or partial (from inspecting the code, not the old plan):
 - [ ] T3.5 Block editing UI: insert a block, edit its fields in a dialog generated from the block definition, live preview.
 
 ### M4. Media (owner: media agent)
+
 - [ ] T4.1 Media library page: grid/list, search, filter by kind/status, pagination, details panel (metadata, variants, usage), alt text and title editing.
 - [ ] T4.2 Deletion: refuse when used by published content, otherwise delete DB rows and all stored objects; cleanup job for orphans. Accept: tests.
 - [ ] T4.3 Video: MP4/WebM sniffing, `VideoProcessor` port, ffmpeg adapter (probe, H.264 MP4 transcode with size cap, poster image), disabled adapter with a clear rejection when ffmpeg is absent. Accept: tests with ffmpeg.
 - [ ] T4.4 PDF documents: sniffing, scan, private storage, signed download links; public link when attached to published content. Accept: tests.
 
 ### M5. SEO (owner: SEO agent)
+
 - [ ] T5.1 Analyzer: title/description length, heading hierarchy, image alt text, internal/external links, word count, focus keyword placement, readability, duplicate titles/descriptions in site, slug quality; actionable findings. Editor sidebar shows them. Accept: unit tests.
 - [ ] T5.2 Redirects manager UI + resolution on the public site (301/302/307/308), loop prevention, hit counts. Accept: tests + e2e.
 - [ ] T5.3 Sitemap index per site covering pages, posts, categories, tags, authors; per-site robots.txt with custom rules; site-wide noindex. Accept: tests.
 - [ ] T5.4 JSON-LD: WebSite + Organization on home, WebPage for pages, Person for authors, FAQPage for FAQ blocks, BreadcrumbList everywhere. Accept: tests validate output.
 
 ### M6. UI ecosystem (owner: UI agent)
+
 - [ ] T6.1 `@nexus-cms/ui`: tokens, theme provider (light/dark), Button, Input, Textarea, Select, Checkbox, Label, Field, Card, Badge, Alert, Dialog, DropdownMenu, Tabs, Tooltip, Toast, Table, Pagination, Breadcrumbs, EmptyState, Spinner, skeleton set. Accept: Vitest + Testing Library + axe tests.
 - [ ] T6.2 `@nexus-cms/blocks`: hero, CTA, feature grid, testimonials, pricing, FAQ, stats, gallery, article list, author profile, newsletter (external form action), logo cloud; each with Zod schema, renderer, editor field config. Accept: tests.
 - [ ] T6.3 Themes: built-in themes as CSS variables, per-site selection and overrides; public site header/navigation/footer. Accept: e2e.
 - [ ] T6.4 Dashboard migrated to `@nexus-cms/ui`; loading skeletons, empty and error states, dark mode.
 
 ### M7. Dashboard (owner: coordinator)
+
 - [ ] T7.1 Overview: counts, recent activity, drafts awaiting review, scheduled items, processing media.
 - [ ] T7.2 Content section per site: all types, search, filters, sort, pagination, bulk-safe actions.
 - [ ] T7.3 Content types, settings (general, navigation, theme, SEO), redirects, API keys, webhooks, activity pages.
 - [ ] T7.4 Navigation shell: sidebar per site, breadcrumbs, responsive.
 
 ### M8. Developer experience
+
 - [ ] T8.1 `@nexus-cms/sdk`: typed client for the public and management API. Accept: tests against the running app (e2e job).
 - [ ] T8.2 `examples/`: Node script using the SDK (list, create draft, publish) and a static-site export example. Accept: run in e2e job.
 - [ ] T8.3 ESLint (flat config) + Prettier; whole repo passes.
 - [ ] T8.4 Package READMEs and `exports` for every package.
 
 ### M9. Documentation
+
 - [ ] T9.1 docs/: installation, local development, configuration reference, architecture, database, authentication, editor, media, SEO, API reference, packages, customization (themes, blocks, adapters), deployment (Docker), troubleshooting. Every statement checked against code.
 
 ### M10. Final validation (once)
+
 - [ ] T10.1 Local: typecheck, lint, format, unit + integration tests, migrations on empty DB, production build.
 - [ ] T10.2 E2E specs extended to the Definition of Done flow (sections, pages, categories, media library, SEO, redirects, API, SDK, roles).
 - [ ] T10.3 Security review (authorization paths, RLS tests, headers, secrets).
@@ -97,4 +108,5 @@ Missing or partial (from inspecting the code, not the old plan):
 - [ ] T10.5 Open the pull request after CI passes.
 
 ## 3. Decisions log
+
 - **Local toolchain instead of repeated CI.** The authoring sandbox cannot reach npm or run Docker. One run of `toolchain.yml` produced installed `node_modules`, portable PostgreSQL 17, SeaweedFS, Mailpit, ffmpeg and Chromium. All development checks now run locally; remote CI runs once at the end.

@@ -22,7 +22,9 @@ if (!url) {
     });
 
     it("asAnonymous has no identity and the anon role", async () => {
-      const r = await db.asAnonymous((tx) => tx.query<{ uid: string | null; role: string }>("select private.current_user_id()::text as uid, current_user as role"));
+      const r = await db.asAnonymous((tx) =>
+        tx.query<{ uid: string | null; role: string }>("select private.current_user_id()::text as uid, current_user as role"),
+      );
       assert.deepEqual(r.rows[0], { uid: null, role: "anon" });
     });
 
@@ -53,7 +55,10 @@ if (!url) {
       );
       const r = await db.asService((tx) => tx.query("select 1 from public.roles where key = 'TMP_ROLE'"));
       assert.equal(r.rowCount, 0);
-      await assert.rejects(db.asUser("1; drop table users", async () => {}), /UUID/);
+      await assert.rejects(
+        db.asUser("1; drop table users", async () => {}),
+        /UUID/,
+      );
     });
 
     it("RLS applies to asUser: an anonymous-looking user sees no organizations", async () => {

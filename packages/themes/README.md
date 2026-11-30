@@ -19,16 +19,16 @@ Wrap the public site in an element with the `nx-site` class (or pass another sel
 
 ## API
 
-| Export | Description |
-| --- | --- |
-| `THEMES` | Built-in themes: `default` (clean light), `editorial` (warm paper, serif headings), `midnight` (dark), `contrast` (high contrast). |
-| `getTheme(key)` | Theme by key; falls back to `default` for unknown, `null` or `undefined`. |
-| `validateOverrides(input)` | `{ ok: true, value }` or `{ ok: false, errors }`. Colors must be `#rgb` or `#rrggbb`. `fontHeading` is `sans`, `serif` or `mono`; `radius` is `none`, `small`, `medium` or `large`. Unknown keys are rejected. |
-| `themeCss(theme, overrides?, selector = ".nx-site")` | One CSS rule with every variable. Overrides are re-validated; an invalid override object is ignored as a whole. When `primary` is overridden, `primaryFg` becomes `readableForeground(primary)`. |
-| `readableForeground(hex)` | `#000000` or `#ffffff`, whichever has the higher WCAG contrast against `hex`. Throws `TypeError` for invalid hex. |
-| `contrastRatio(a, b)`, `relativeLuminance(hex)` | WCAG 2.x helpers. |
-| `resolveTokens(theme, overrides?)` | Final token values after overrides. |
-| `FONT_STACKS`, `RADIUS_SCALE`, `isHexColor` | The value tables behind the override enums. |
+| Export                                               | Description                                                                                                                                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `THEMES`                                             | Built-in themes: `default` (clean light), `editorial` (warm paper, serif headings), `midnight` (dark), `contrast` (high contrast).                                                                             |
+| `getTheme(key)`                                      | Theme by key; falls back to `default` for unknown, `null` or `undefined`.                                                                                                                                      |
+| `validateOverrides(input)`                           | `{ ok: true, value }` or `{ ok: false, errors }`. Colors must be `#rgb` or `#rrggbb`. `fontHeading` is `sans`, `serif` or `mono`; `radius` is `none`, `small`, `medium` or `large`. Unknown keys are rejected. |
+| `themeCss(theme, overrides?, selector = ".nx-site")` | One CSS rule with every variable. Overrides are re-validated; an invalid override object is ignored as a whole. When `primary` is overridden, `primaryFg` becomes `readableForeground(primary)`.               |
+| `readableForeground(hex)`                            | `#000000` or `#ffffff`, whichever has the higher WCAG contrast against `hex`. Throws `TypeError` for invalid hex.                                                                                              |
+| `contrastRatio(a, b)`, `relativeLuminance(hex)`      | WCAG 2.x helpers.                                                                                                                                                                                              |
+| `resolveTokens(theme, overrides?)`                   | Final token values after overrides.                                                                                                                                                                            |
+| `FONT_STACKS`, `RADIUS_SCALE`, `isHexColor`          | The value tables behind the override enums.                                                                                                                                                                    |
 
 ### Emitted variables
 

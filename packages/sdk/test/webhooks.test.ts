@@ -29,7 +29,16 @@ describe("verifyWebhookSignature", () => {
     assert.equal(verifyWebhookSignature(secret, sign(secret, body, now + 400), body, { now }), false);
   });
   it("rejects malformed headers", () => {
-    for (const h of [null, undefined, "", "t=abc,v1=00", `v1=${"a".repeat(64)}`, `t=${now}`, `t=${now},v1=${"z".repeat(64)}`, `t=${now},v1=${"a".repeat(63)}`]) {
+    for (const h of [
+      null,
+      undefined,
+      "",
+      "t=abc,v1=00",
+      `v1=${"a".repeat(64)}`,
+      `t=${now}`,
+      `t=${now},v1=${"z".repeat(64)}`,
+      `t=${now},v1=${"a".repeat(63)}`,
+    ]) {
       assert.equal(verifyWebhookSignature(secret, h, body, { now }), false, String(h));
     }
     assert.equal(verifyWebhookSignature("", sign("", body, now), body, { now }), false);

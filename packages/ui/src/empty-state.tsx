@@ -15,12 +15,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action, headingLevel = 2, className }: EmptyStateProps) {
   const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border p-10 text-center",
-        className,
-      )}
-    >
+    <div className={cn("flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border p-10 text-center", className)}>
       {icon ? (
         <div aria-hidden="true" className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-fg [&_svg]:size-6">
           {icon}

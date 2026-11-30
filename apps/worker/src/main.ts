@@ -53,11 +53,29 @@ async function main(): Promise<void> {
   const runSchedules = async (): Promise<void> => {
     const results = await runDueSchedules(db);
     for (const r of results) {
-      log({ level: r.outcome === "done" ? "info" : "warn", msg: `scheduled ${r.action} ${r.outcome}`, entryId: r.entryId, ...(r.error ? { error: r.error } : {}) });
+      log({
+        level: r.outcome === "done" ? "info" : "warn",
+        msg: `scheduled ${r.action} ${r.outcome}`,
+        entryId: r.entryId,
+        ...(r.error ? { error: r.error } : {}),
+      });
       if (r.outcome !== "done") continue;
-      const site = await db.asService((tx) => tx.query<{ site_id: string; path: string | null }>(`select e.site_id, v.path from public.content_entries e left join public.content_versions v on v.id = e.published_version_id where e.id = $1`, [r.entryId]));
+      const site = await db.asService((tx) =>
+        tx.query<{ site_id: string; path: string | null }>(
+          `select e.site_id, v.path from public.content_entries e left join public.content_versions v on v.id = e.published_version_id where e.id = $1`,
+          [r.entryId],
+        ),
+      );
       const row = site.rows[0];
-      if (row) await emitEvent({ db, queue }, { siteId: row.site_id, event: r.action === "publish" ? "entry.published" : "entry.unpublished", data: { entryId: r.entryId, path: row.path, scheduled: true } });
+      if (row)
+        await emitEvent(
+          { db, queue },
+          {
+            siteId: row.site_id,
+            event: r.action === "publish" ? "entry.published" : "entry.unpublished",
+            data: { entryId: r.entryId, path: row.path, scheduled: true },
+          },
+        );
     }
   };
 

@@ -8,7 +8,13 @@ import { requireUser } from "@/server/session";
 import { toResult, type ActionResult } from "./result";
 
 /** Creates (no `id`) or updates a reusable block. Data is validated against the block registry. */
-export async function saveReusableBlockAction(input: { siteId: string; id?: string; name: string; blockType: string; data: unknown }): Promise<ActionResult<{ id: string }>> {
+export async function saveReusableBlockAction(input: {
+  siteId: string;
+  id?: string;
+  name: string;
+  blockType: string;
+  data: unknown;
+}): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   const r = await saveReusableBlock(
     container().db,

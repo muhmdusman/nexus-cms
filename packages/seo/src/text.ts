@@ -1,7 +1,25 @@
 /** Text helpers shared by the analyzer and the slug tools. Deterministic and locale-independent. */
 
 // Letters that NFKD does not decompose into base letter + combining mark.
-const SPECIAL_FOLDS: Record<string, string> = { ß: "ss", ẞ: "ss", æ: "ae", Æ: "ae", œ: "oe", Œ: "oe", ø: "o", Ø: "o", đ: "d", Đ: "d", ł: "l", Ł: "l", þ: "th", Þ: "th", ð: "d", Ð: "d", ı: "i" };
+const SPECIAL_FOLDS: Record<string, string> = {
+  ß: "ss",
+  ẞ: "ss",
+  æ: "ae",
+  Æ: "ae",
+  œ: "oe",
+  Œ: "oe",
+  ø: "o",
+  Ø: "o",
+  đ: "d",
+  Đ: "d",
+  ł: "l",
+  Ł: "l",
+  þ: "th",
+  Þ: "th",
+  ð: "d",
+  Ð: "d",
+  ı: "i",
+};
 
 /** Lowercases and removes accents: "Crème Brûlée" -> "creme brulee". */
 export function foldText(s: string): string {

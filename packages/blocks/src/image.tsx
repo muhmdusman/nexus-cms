@@ -24,7 +24,7 @@ export function Img({ image, alt, className, loading = "lazy" }: ImgProps) {
   return (
     <img
       src={image.src}
-      alt={alt && alt.length > 0 ? alt : image.alt ?? ""}
+      alt={alt && alt.length > 0 ? alt : (image.alt ?? "")}
       {...(image.width !== undefined ? { width: image.width } : {})}
       {...(image.height !== undefined ? { height: image.height } : {})}
       {...(image.srcSet !== undefined ? { srcSet: image.srcSet } : {})}

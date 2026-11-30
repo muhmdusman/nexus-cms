@@ -73,7 +73,10 @@ test("invite a colleague by email, they join through the emailed link, roles cha
     await expect(owner.locator(`[data-email="${inviteeEmail}"]`).getByLabel(`Role for ${inviteeEmail}`)).toHaveValue("EDITOR");
     await expect(owner.getByTestId("invitation-list")).toHaveCount(0);
 
-    await owner.locator(`[data-email="${ownerEmail}"]`).getByRole("button", { name: `Remove ${ownerEmail}` }).click();
+    await owner
+      .locator(`[data-email="${ownerEmail}"]`)
+      .getByRole("button", { name: `Remove ${ownerEmail}` })
+      .click();
     await owner.reload();
     await expect(owner.locator(`[data-email="${ownerEmail}"]`)).toBeVisible(); // still a member: the last admin is protected
   });
@@ -93,7 +96,10 @@ test("invite a colleague by email, they join through the emailed link, roles cha
   });
 
   await test.step("removing a member ends their access immediately", async () => {
-    await owner.locator(`[data-email="${inviteeEmail}"]`).getByRole("button", { name: `Remove ${inviteeEmail}` }).click();
+    await owner
+      .locator(`[data-email="${inviteeEmail}"]`)
+      .getByRole("button", { name: `Remove ${inviteeEmail}` })
+      .click();
     await owner.reload();
     await expect(owner.locator(`[data-email="${inviteeEmail}"]`)).toHaveCount(0);
     await invitee.goto("/dashboard");

@@ -21,7 +21,12 @@ export type SiteSettingsPatch = Omit<Partial<SiteSettings>, "seo"> & { seo?: Par
  * Applies a partial change to the site's settings: the current settings are loaded, the patch is merged on top
  * and the service validates the whole object again (Zod, theme overrides, robots sanitizing, media ownership).
  */
-export async function updateSiteSettingsAction(input: { siteId: string; name?: string; settings?: SiteSettingsPatch; sitemapTypes?: string[] }): Promise<ActionResult<{ settings: SiteSettings }>> {
+export async function updateSiteSettingsAction(input: {
+  siteId: string;
+  name?: string;
+  settings?: SiteSettingsPatch;
+  sitemapTypes?: string[];
+}): Promise<ActionResult<{ settings: SiteSettings }>> {
   const user = await requireUser();
   const parsed = patchInput.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid_input", message: parsed.error.issues[0]?.message ?? "Invalid input" };

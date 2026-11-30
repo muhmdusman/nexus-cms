@@ -54,11 +54,20 @@ const listInput = z.object({
 });
 
 /** Ready media of a site for the picker dialog. Access is decided by the database for the signed-in user. */
-export async function listPickerMediaAction(input: z.input<typeof listInput>): Promise<ActionResult<{ items: PickerMedia[]; page: number; pageCount: number; total: number }>> {
+export async function listPickerMediaAction(
+  input: z.input<typeof listInput>,
+): Promise<ActionResult<{ items: PickerMedia[]; page: number; pageCount: number; total: number }>> {
   const user = await requireUser();
   const parsed = listInput.safeParse(input);
   if (!parsed.success) return invalid("Invalid media query");
-  const r = await listMedia(container().db, user.id, { siteId: parsed.data.siteId, kind: parsed.data.kind, q: parsed.data.q, status: "ready", page: parsed.data.page, pageSize: 24 });
+  const r = await listMedia(container().db, user.id, {
+    siteId: parsed.data.siteId,
+    kind: parsed.data.kind,
+    q: parsed.data.q,
+    status: "ready",
+    page: parsed.data.page,
+    pageSize: 24,
+  });
   if (!r.ok) return toAction(r);
   return { ok: true, value: { items: r.value.items.map(toPicker), page: r.value.page, pageCount: r.value.pageCount, total: r.value.total } };
 }
@@ -98,7 +107,10 @@ export async function deleteMediaAction(input: { siteId: string; assetId: string
   const r = await deleteMedia({ db: c.db, processed: c.processed, quarantine: c.quarantine }, user.id, input.assetId);
   if (!r.ok) return toAction(r);
   try {
-    await emitEvent({ db: c.db, queue: c.queue }, { siteId: input.siteId, event: "media.deleted", data: { assetId: input.assetId, filename: detail.value.filename } });
+    await emitEvent(
+      { db: c.db, queue: c.queue },
+      { siteId: input.siteId, event: "media.deleted", data: { assetId: input.assetId, filename: detail.value.filename } },
+    );
   } catch (e) {
     // The file is already gone; a webhook that cannot be queued must not turn that into an error.
     console.error("media.deleted webhook could not be queued", e instanceof Error ? e.message : e);

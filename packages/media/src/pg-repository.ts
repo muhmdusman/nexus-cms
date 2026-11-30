@@ -74,9 +74,20 @@ export class PostgresMediaRepository implements MediaRepository {
         `update public.media_assets
             set status = 'READY', kind = $9::public.media_kind, filename = $2, mime_type = $3, size_bytes = $4, width = $5, height = $6,
                 checksum_sha256 = $7, metadata = $8::jsonb, rejection_reason = null, duration_seconds = $10,
-                alt_text = coalesce(alt_text, case when $9 = 'image' then regexp_replace(regexp_replace($2, '\.[^.]+$', ''), '[-_]+', ' ', 'g') end)
+                alt_text = coalesce(alt_text, case when $9 = 'image' then regexp_replace(regexp_replace($2, '[.][^.]+$', ''), '[-_]+', ' ', 'g') end)
           where id = $1`,
-        [input.assetId, input.filename, input.mimeType, input.sizeBytes, input.width, input.height, input.checksumSha256, JSON.stringify(input.metadata), input.kind, input.durationSeconds],
+        [
+          input.assetId,
+          input.filename,
+          input.mimeType,
+          input.sizeBytes,
+          input.width,
+          input.height,
+          input.checksumSha256,
+          JSON.stringify(input.metadata),
+          input.kind,
+          input.durationSeconds,
+        ],
       );
       await tx.query(`delete from public.media_variants where asset_id = $1`, [input.assetId]);
       for (const v of input.variants) {
@@ -100,7 +111,11 @@ export class PostgresMediaRepository implements MediaRepository {
 
   #finish(status: "REJECTED" | "FAILED", assetId: string, uploadId: string, reason: string): Promise<void> {
     return this.#db.asService(async (tx) => {
-      await tx.query(`update public.media_assets set status = $2::public.media_status, rejection_reason = $3 where id = $1`, [assetId, status, reason.slice(0, 500)]);
+      await tx.query(`update public.media_assets set status = $2::public.media_status, rejection_reason = $3 where id = $1`, [
+        assetId,
+        status,
+        reason.slice(0, 500),
+      ]);
       await tx.query(`update public.media_uploads set status = $2::public.media_status where id = $1`, [uploadId, status]);
     });
   }

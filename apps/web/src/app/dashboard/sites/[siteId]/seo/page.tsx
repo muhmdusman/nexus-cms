@@ -1,7 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listContentTypes, listRedirects, listSiteMedia } from "@nexus-cms/content";
-import { Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, Input, Label, PageHeader, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Input,
+  Label,
+  PageHeader,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  buttonVariants,
+} from "@nexus-cms/ui";
 import { ExternalLink, Route, SearchX } from "lucide-react";
 import { DeleteRedirectButton } from "@/components/dashboard/delete-buttons";
 import { formatDate, pageParam, param, withParams } from "@/components/dashboard/format";
@@ -14,7 +35,13 @@ export const metadata: Metadata = { title: "SEO" };
 
 const PAGE_SIZE = 25;
 
-export default async function SeoPage({ params, searchParams }: { params: Promise<{ siteId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function SeoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ siteId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { siteId } = await params;
   const sp = await searchParams;
   const { user, site } = await loadSite(siteId);
@@ -58,7 +85,9 @@ export default async function SeoPage({ params, searchParams }: { params: Promis
             <h2 id="redirects-heading" className="text-lg font-semibold text-fg">
               Redirects
             </h2>
-            <p className="text-sm text-muted-fg">Republishing an entry under a new address adds a 301 redirect automatically. Add your own for moved or removed pages.</p>
+            <p className="text-sm text-muted-fg">
+              Republishing an entry under a new address adds a 301 redirect automatically. Add your own for moved or removed pages.
+            </p>
           </div>
           {canManageRedirects ? <RedirectDialog siteId={site.id} /> : null}
         </div>
@@ -77,9 +106,23 @@ export default async function SeoPage({ params, searchParams }: { params: Promis
           </Alert>
         ) : redirects.value.items.length === 0 ? (
           q ? (
-            <EmptyState icon={<SearchX />} headingLevel={3} title="No matching redirects" action={<Link href={base} className={buttonVariants("secondary")}>Clear search</Link>} />
+            <EmptyState
+              icon={<SearchX />}
+              headingLevel={3}
+              title="No matching redirects"
+              action={
+                <Link href={base} className={buttonVariants("secondary")}>
+                  Clear search
+                </Link>
+              }
+            />
           ) : (
-            <EmptyState icon={<Route />} headingLevel={3} title="No redirects yet" description="Redirects keep old links and search rankings working when addresses change." />
+            <EmptyState
+              icon={<Route />}
+              headingLevel={3}
+              title="No redirects yet"
+              description="Redirects keep old links and search rankings working when addresses change."
+            />
           )
         ) : (
           <>
@@ -115,7 +158,10 @@ export default async function SeoPage({ params, searchParams }: { params: Promis
                       <TableCell>
                         {canManageRedirects ? (
                           <div className="flex justify-end gap-1">
-                            <RedirectDialog siteId={site.id} redirect={{ id: r.id, sourcePath: r.sourcePath, destination: r.destination, type: r.type, isActive: r.isActive }} />
+                            <RedirectDialog
+                              siteId={site.id}
+                              redirect={{ id: r.id, sourcePath: r.sourcePath, destination: r.destination, type: r.type, isActive: r.isActive }}
+                            />
                             <DeleteRedirectButton siteId={site.id} id={r.id} source={r.sourcePath} />
                           </div>
                         ) : null}
@@ -125,7 +171,11 @@ export default async function SeoPage({ params, searchParams }: { params: Promis
                 </TableBody>
               </Table>
             </div>
-            <Pagination page={page} pageCount={redirects.value.pageCount} hrefForPage={(p) => withParams(base, { q, page: p === 1 ? undefined : p }) + "#redirects"} />
+            <Pagination
+              page={page}
+              pageCount={redirects.value.pageCount}
+              hrefForPage={(p) => withParams(base, { q, page: p === 1 ? undefined : p }) + "#redirects"}
+            />
           </>
         )}
       </section>
@@ -138,7 +188,12 @@ export default async function SeoPage({ params, searchParams }: { params: Promis
           <CardDescription>Defaults for titles, descriptions, social sharing and structured data.</CardDescription>
         </CardHeader>
         <CardContent>
-          <SeoSettingsForm siteId={site.id} initial={site.settings.seo} media={media.ok ? media.value.map((m) => ({ id: m.id, filename: m.filename })) : []} canManage={site.canManage} />
+          <SeoSettingsForm
+            siteId={site.id}
+            initial={site.settings.seo}
+            media={media.ok ? media.value.map((m) => ({ id: m.id, filename: m.filename })) : []}
+            canManage={site.canManage}
+          />
         </CardContent>
       </Card>
 
@@ -156,7 +211,12 @@ export default async function SeoPage({ params, searchParams }: { params: Promis
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <SitemapTypesForm siteId={site.id} types={types.ok ? types.value.map((t) => ({ key: t.key, name: t.name })) : []} selected={site.sitemapTypes} canManage={site.canManage && canManageRedirects} />
+          <SitemapTypesForm
+            siteId={site.id}
+            types={types.ok ? types.value.map((t) => ({ key: t.key, name: t.name })) : []}
+            selected={site.sitemapTypes}
+            canManage={site.canManage && canManageRedirects}
+          />
         </CardContent>
       </Card>
     </div>

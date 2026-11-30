@@ -5,7 +5,19 @@ import { Button, Dialog, DialogContent, DialogTrigger, type ButtonProps } from "
 import { CreateEntryForm } from "./create-forms";
 
 /** "New {type}" button opening a dialog that asks for the title, creates the entry and opens the editor. */
-export function NewEntryDialog({ siteId, typeKey, typeLabel, variant = "primary", size = "md" }: { siteId: string; typeKey: string; typeLabel: string; variant?: ButtonProps["variant"]; size?: ButtonProps["size"] }) {
+export function NewEntryDialog({
+  siteId,
+  typeKey,
+  typeLabel,
+  variant = "primary",
+  size = "md",
+}: {
+  siteId: string;
+  typeKey: string;
+  typeLabel: string;
+  variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
+}) {
   const lower = typeLabel.toLowerCase();
   return (
     <Dialog>

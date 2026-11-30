@@ -20,7 +20,24 @@ describe("normalizePath", () => {
     for (const [input, expected] of cases) assert.equal(normalizePath(input), expected, input);
   });
   it("rejects unsafe or invalid input", () => {
-    for (const input of ["", "?only=query", "//evil.com", "//evil.com/x", "/\\evil.com", "/a/../b", "..", "/a/%2E%2E/b", "/a/.%2e", "/a\nb", "/a\u0000", "http://a.co/x", "javascript:alert(1)", "/a%zz", "/a%2", `/${"a".repeat(2048)}`]) {
+    for (const input of [
+      "",
+      "?only=query",
+      "//evil.com",
+      "//evil.com/x",
+      "/\\evil.com",
+      "/a/../b",
+      "..",
+      "/a/%2E%2E/b",
+      "/a/.%2e",
+      "/a\nb",
+      "/a\u0000",
+      "http://a.co/x",
+      "javascript:alert(1)",
+      "/a%zz",
+      "/a%2",
+      `/${"a".repeat(2048)}`,
+    ]) {
       assert.equal(normalizePath(input), null, JSON.stringify(input));
     }
     assert.equal(normalizePath(`/${"a".repeat(2047)}`)?.length, 2048);
@@ -29,8 +46,14 @@ describe("normalizePath", () => {
 
 describe("validateRedirect", () => {
   it("accepts site paths and absolute URLs", () => {
-    assert.deepEqual(validateRedirect({ source: "/Old/", destination: "/new?utm=x", type: 301 }), { ok: true, value: { source: "/Old", destination: "/new", type: 301 } });
-    assert.deepEqual(validateRedirect({ source: "/old", destination: "https://other.example/x?y=1", type: "308" }), { ok: true, value: { source: "/old", destination: "https://other.example/x?y=1", type: 308 } });
+    assert.deepEqual(validateRedirect({ source: "/Old/", destination: "/new?utm=x", type: 301 }), {
+      ok: true,
+      value: { source: "/Old", destination: "/new", type: 301 },
+    });
+    assert.deepEqual(validateRedirect({ source: "/old", destination: "https://other.example/x?y=1", type: "308" }), {
+      ok: true,
+      value: { source: "/old", destination: "https://other.example/x?y=1", type: 308 },
+    });
   });
   it("rejects bad sources, destinations, types and self-redirects", () => {
     const err = (input: Parameters<typeof validateRedirect>[0]): string => {
@@ -59,7 +82,11 @@ describe("resolveRedirectChain", () => {
     assert.deepEqual(resolveRedirectChain("/a/", table({ "/a": ["/b/", 301], "/b": ["/c", 301] })), { destination: "/c", type: 301, hops: 2 });
   });
   it("stops at absolute URLs", () => {
-    assert.deepEqual(resolveRedirectChain("/a", table({ "/a": ["https://x.co/b", 302], "https://x.co/b": ["/c", 301] })), { destination: "https://x.co/b", type: 302, hops: 1 });
+    assert.deepEqual(resolveRedirectChain("/a", table({ "/a": ["https://x.co/b", 302], "https://x.co/b": ["/c", 301] })), {
+      destination: "https://x.co/b",
+      type: 302,
+      hops: 1,
+    });
   });
   it("combines types: mixed permanent is 301, any temporary is 302", () => {
     assert.equal((resolveRedirectChain("/a", table({ "/a": ["/b", 308], "/b": ["/c", 301] })) as { type: number }).type, 301);
@@ -82,7 +109,11 @@ describe("resolveRedirectChain", () => {
 
 describe("slugSuggestions", () => {
   it("removes stop words, folds accents and limits words", () => {
-    assert.deepEqual(slugSuggestions("The Ultimate Guide to Baking Crème Brûlée at Home in 2026"), ["ultimate-guide-baking-creme-brulee", "ultimate-guide-baking-creme", "ultimate-guide-baking"]);
+    assert.deepEqual(slugSuggestions("The Ultimate Guide to Baking Crème Brûlée at Home in 2026"), [
+      "ultimate-guide-baking-creme-brulee",
+      "ultimate-guide-baking-creme",
+      "ultimate-guide-baking",
+    ]);
   });
   it("deduplicates short titles", () => {
     assert.deepEqual(slugSuggestions("Hello, World!"), ["hello-world"]);

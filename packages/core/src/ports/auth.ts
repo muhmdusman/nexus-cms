@@ -11,12 +11,7 @@ export interface AuthSession {
   expiresAt: Date;
 }
 
-export type AuthErrorCode =
-  | "invalid_input"
-  | "email_taken"
-  | "invalid_credentials"
-  | "email_not_verified"
-  | "invalid_token";
+export type AuthErrorCode = "invalid_input" | "email_taken" | "invalid_credentials" | "email_not_verified" | "invalid_token";
 
 /**
  * Authentication port. Implementations: local (password + DB sessions), Supabase Auth, OIDC (optional).

@@ -52,7 +52,21 @@ describe("analyzeSeo: the good fixture", () => {
   });
 
   it("every non-good finding has a fix, and no message promises rankings", () => {
-    const bad = analyzeSeo({ title: "", slug: "", text: "", wordCount: 0, headings: [{ level: 1, text: "x" }, { level: 3, text: "y" }], images: [{ alt: null }], links: [{ href: "/a", text: "here" }], robotsIndex: false, focusKeyword: "kw", duplicates: { titles: 1, descriptions: 1 } });
+    const bad = analyzeSeo({
+      title: "",
+      slug: "",
+      text: "",
+      wordCount: 0,
+      headings: [
+        { level: 1, text: "x" },
+        { level: 3, text: "y" },
+      ],
+      images: [{ alt: null }],
+      links: [{ href: "/a", text: "here" }],
+      robotsIndex: false,
+      focusKeyword: "kw",
+      duplicates: { titles: 1, descriptions: 1 },
+    });
     for (const f of [...bad.findings, ...run().findings]) {
       if (f.severity !== "good") assert.ok(f.fix && f.fix.length > 10, f.id);
       assert.doesNotMatch(`${f.message} ${f.fix ?? ""}`, /rank|boost|guarantee|top of google|#1/i, f.id);
@@ -111,11 +125,28 @@ describe("analyzeSeo: headings", () => {
     assert.equal(sev(run(), "headings-h1"), "good");
   });
   it("headings-order", () => {
-    const a = run({ headings: [{ level: 2, text: "Intro" }, { level: 4, text: "Deep" }] });
+    const a = run({
+      headings: [
+        { level: 2, text: "Intro" },
+        { level: 4, text: "Deep" },
+      ],
+    });
     assert.equal(sev(a, "headings-order"), "improvement");
     assert.match(msg(a, "headings-order"), /H2 → H4/);
     assert.equal(sev(run({ headings: [{ level: 3, text: "Starts at three" }] }), "headings-order"), "improvement");
-    assert.equal(sev(run({ headings: [{ level: 2, text: "a" }, { level: 3, text: "b" }, { level: 2, text: "c" }] }), "headings-order"), "good");
+    assert.equal(
+      sev(
+        run({
+          headings: [
+            { level: 2, text: "a" },
+            { level: 3, text: "b" },
+            { level: 2, text: "c" },
+          ],
+        }),
+        "headings-order",
+      ),
+      "good",
+    );
   });
   it("headings-none only for content over 300 words", () => {
     assert.equal(sev(run({ headings: [] }), "headings-none"), "improvement");
@@ -148,7 +179,13 @@ describe("analyzeSeo: links", () => {
     const a = run({ links: [{ href: "https://other.org", text: "other" }] });
     assert.equal(sev(a, "links-internal"), "improvement");
     assert.equal(sev(a, "links-external"), "good");
-    const b = run({ links: [{ href: "/x", text: "x page" }, { href: "mailto:a@b.co", text: "mail" }, { href: "#top", text: "top" }] });
+    const b = run({
+      links: [
+        { href: "/x", text: "x page" },
+        { href: "mailto:a@b.co", text: "mail" },
+        { href: "#top", text: "top" },
+      ],
+    });
     assert.equal(sev(b, "links-external"), "improvement");
   });
   it("uses the host of url when siteHost is missing", () => {
@@ -180,7 +217,8 @@ describe("analyzeSeo: content length and content types", () => {
 
 describe("analyzeSeo: focus keyword", () => {
   it("all keyword checks pass on the good fixture", () => {
-    for (const id of ["keyword-title", "keyword-description", "keyword-intro", "keyword-headings", "keyword-slug", "keyword-density"]) assert.equal(sev(run(), id), "good", id);
+    for (const id of ["keyword-title", "keyword-description", "keyword-intro", "keyword-headings", "keyword-slug", "keyword-density"])
+      assert.equal(sev(run(), id), "good", id);
   });
   it("no keyword checks without a keyword", () => {
     assert.ok(!run({ focusKeyword: "  " }).findings.some((f) => f.id.startsWith("keyword-")));
@@ -244,7 +282,8 @@ describe("analyzeSeo: duplicates and noindex", () => {
 
 describe("analyzeSeo: readability", () => {
   it("flags texts where more than 25% of sentences are long", () => {
-    const longSentence = "This sentence keeps going and going with many extra words that add more and more detail about the process of baking a loaf of bread at home today. ";
+    const longSentence =
+      "This sentence keeps going and going with many extra words that add more and more detail about the process of baking a loaf of bread at home today. ";
     const a = run({ text: longSentence.repeat(3) + "Short one. " });
     assert.equal(sev(a, "readability-sentences"), "improvement");
     assert.equal(a.readability.longSentencesRatio, 0.75);
@@ -252,12 +291,19 @@ describe("analyzeSeo: readability", () => {
   });
   it("simple text reads easier than complex text", () => {
     const simple = run({ text: "The cat sat on the mat. The dog ran to the park. We had fun in the sun. It was a good day for all of us." });
-    const complex = run({ text: "Institutional characterization of epistemological considerations necessitates comprehensive methodological deliberation. Consequently, organizational responsibilities are fundamentally interdependent with the administrative infrastructure of the institution." });
+    const complex = run({
+      text: "Institutional characterization of epistemological considerations necessitates comprehensive methodological deliberation. Consequently, organizational responsibilities are fundamentally interdependent with the administrative infrastructure of the institution.",
+    });
     assert.ok(simple.readability.fleschReadingEase! > complex.readability.fleschReadingEase!);
     assert.ok(complex.readability.fleschReadingEase! >= 0 && simple.readability.fleschReadingEase! <= 100);
   });
   it("returns null readability and skips the check for non-English text", () => {
-    for (const text of ["Le pain au levain est facile à faire à la maison. Il faut de la farine, de l'eau et du sel.", "Хлеб на закваске легко испечь дома. Нужны мука, вода и соль.", "家でサワードウのパンを焼くのは簡単です。", ""]) {
+    for (const text of [
+      "Le pain au levain est facile à faire à la maison. Il faut de la farine, de l'eau et du sel.",
+      "Хлеб на закваске легко испечь дома. Нужны мука, вода и соль.",
+      "家でサワードウのパンを焼くのは簡単です。",
+      "",
+    ]) {
       const a = run({ text });
       assert.deepEqual(a.readability, { fleschReadingEase: null, averageSentenceLength: null, longSentencesRatio: null }, text);
       assert.equal(sev(a, "readability-sentences"), undefined);
@@ -273,7 +319,18 @@ describe("analyzeSeo: readability", () => {
 
 describe("analyzeSeo: score", () => {
   it("a good article scores higher than a bad one", () => {
-    const bad = analyzeSeo({ title: "Hi", slug: "123", text: "Click here.", wordCount: 2, headings: [{ level: 1, text: "Hi" }], images: [{ alt: null }], links: [{ href: "https://x.co", text: "here" }], focusKeyword: "bread", robotsIndex: false, duplicates: { titles: 3, descriptions: 0 } });
+    const bad = analyzeSeo({
+      title: "Hi",
+      slug: "123",
+      text: "Click here.",
+      wordCount: 2,
+      headings: [{ level: 1, text: "Hi" }],
+      images: [{ alt: null }],
+      links: [{ href: "https://x.co", text: "here" }],
+      focusKeyword: "bread",
+      robotsIndex: false,
+      duplicates: { titles: 3, descriptions: 0 },
+    });
     const medium = run({ metaDescription: null, images: [{ alt: null }], links: [] });
     assert.ok(run().score > medium.score && medium.score > bad.score, `${run().score} > ${medium.score} > ${bad.score}`);
     assert.ok(bad.score >= 0 && bad.score < 40, String(bad.score));

@@ -13,7 +13,11 @@ import { RelationPicker } from "./relation-picker";
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Normalizes typed slug text: lowercase, spaces and underscores become hyphens. Validation is separate. */
-export const normalizeSlugInput = (v: string): string => v.toLowerCase().replace(/[\s_]+/g, "-").slice(0, 80);
+export const normalizeSlugInput = (v: string): string =>
+  v
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-")
+    .slice(0, 80);
 
 export interface DocumentPanelProps {
   entryId: string;
@@ -48,8 +52,19 @@ export function DocumentPanel(p: DocumentPanelProps) {
   const url = `${p.publicBase}${entryPath(p.type.urlPrefix, p.slug || "…")}`;
   return (
     <div className="grid gap-5" data-testid="document-panel">
-      <Field label="Address (slug)" error={p.slugError ?? undefined} hint={p.published ? "Changing the address of a published entry keeps the old address working with a redirect after you publish." : undefined}>
-        <Input value={p.slug} onChange={(e) => p.onSlug(normalizeSlugInput(e.target.value))} disabled={p.readOnly} maxLength={80} spellCheck={false} data-testid="slug-input" />
+      <Field
+        label="Address (slug)"
+        error={p.slugError ?? undefined}
+        hint={p.published ? "Changing the address of a published entry keeps the old address working with a redirect after you publish." : undefined}
+      >
+        <Input
+          value={p.slug}
+          onChange={(e) => p.onSlug(normalizeSlugInput(e.target.value))}
+          disabled={p.readOnly}
+          maxLength={80}
+          spellCheck={false}
+          data-testid="slug-input"
+        />
       </Field>
       <p className="-mt-3 break-all text-xs text-muted-fg" data-testid="slug-path">
         {url}
@@ -74,10 +89,24 @@ export function DocumentPanel(p: DocumentPanelProps) {
           Featured image
         </h3>
         {p.featuredMediaId ? (
-          <RetryImage src={dashboardMediaUrl(p.featuredMediaId, "small")} alt="Featured image preview" className="w-full rounded-md border border-border" data-testid="featured-preview" />
+          <RetryImage
+            src={dashboardMediaUrl(p.featuredMediaId, "small")}
+            alt="Featured image preview"
+            className="w-full rounded-md border border-border"
+            data-testid="featured-preview"
+          />
         ) : null}
-        <MediaPicker siteId={p.siteId} kind="image" value={p.featuredMediaId} onChange={(id) => p.onFeatured(id)} disabled={p.readOnly} label={p.featuredMediaId ? "Change image" : "Choose from library"} />
-        {!p.featuredMediaId && !p.readOnly ? <MediaUploader siteId={p.siteId} multiple={false} kinds={["image"]} label="Upload featured image" onReady={(m) => p.onFeatured(m.assetId)} /> : null}
+        <MediaPicker
+          siteId={p.siteId}
+          kind="image"
+          value={p.featuredMediaId}
+          onChange={(id) => p.onFeatured(id)}
+          disabled={p.readOnly}
+          label={p.featuredMediaId ? "Change image" : "Choose from library"}
+        />
+        {!p.featuredMediaId && !p.readOnly ? (
+          <MediaUploader siteId={p.siteId} multiple={false} kinds={["image"]} label="Upload featured image" onReady={(m) => p.onFeatured(m.assetId)} />
+        ) : null}
       </section>
 
       {p.type.fields.length > 0 ? (
@@ -138,7 +167,16 @@ function CustomField({ def: f, ...p }: { def: FieldDefinition } & DocumentPanelP
     case "number":
       return (
         <Field label={label} required={required} error={error} hint={hint}>
-          <Input type="number" inputMode="decimal" value={text} onChange={(e) => p.onField(f.key, e.target.value)} {...(f.min !== undefined ? { min: f.min } : {})} {...(f.max !== undefined ? { max: f.max } : {})} step="any" {...common} />
+          <Input
+            type="number"
+            inputMode="decimal"
+            value={text}
+            onChange={(e) => p.onField(f.key, e.target.value)}
+            {...(f.min !== undefined ? { min: f.min } : {})}
+            {...(f.max !== undefined ? { max: f.max } : {})}
+            step="any"
+            {...common}
+          />
         </Field>
       );
     case "date":
@@ -150,7 +188,13 @@ function CustomField({ def: f, ...p }: { def: FieldDefinition } & DocumentPanelP
     case "select":
       return (
         <Field label={label} required={required} error={error} hint={hint}>
-          <Select value={text} onChange={(e) => p.onField(f.key, e.target.value)} placeholder="Choose…" options={(f.options ?? []).map((o) => ({ value: o, label: o }))} {...common} />
+          <Select
+            value={text}
+            onChange={(e) => p.onField(f.key, e.target.value)}
+            placeholder="Choose…"
+            options={(f.options ?? []).map((o) => ({ value: o, label: o }))}
+            {...common}
+          />
         </Field>
       );
     case "url":
@@ -164,7 +208,11 @@ function CustomField({ def: f, ...p }: { def: FieldDefinition } & DocumentPanelP
         <div className="grid gap-2">
           <span className="text-sm font-medium">
             {label}
-            {required ? <span className="ml-0.5 text-danger" aria-hidden>*</span> : null}
+            {required ? (
+              <span className="ml-0.5 text-danger" aria-hidden>
+                *
+              </span>
+            ) : null}
           </span>
           <MediaPicker siteId={p.siteId} value={text || null} onChange={(id) => p.onField(f.key, id ?? "")} disabled={p.readOnly} />
           {error ? <p className="text-xs text-danger">{error}</p> : hint ? <p className="text-xs text-muted-fg">{hint}</p> : null}

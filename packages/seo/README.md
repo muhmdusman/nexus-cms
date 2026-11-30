@@ -14,16 +14,16 @@ npm run typecheck # tsc -p .
 
 ## Layout
 
-| File | Contents |
-| --- | --- |
-| `src/core.ts` | `InvalidStructuredDataError`, `JsonLd`, `isAbsoluteHttpUrl`, `isSafeAbsoluteUrl`, `isIsoDate` |
-| `src/metadata.ts` | `buildPageMetadata` |
-| `src/jsonld.ts` | JSON-LD builders, `serializeJsonLd`, `validateJsonLd` |
-| `src/sitemap.ts` | `buildSitemapXml`, `buildSitemapIndexXml`, `splitSitemap` |
-| `src/robots.ts` | `buildRobotsTxt`, `sanitizeRobotsExtra` |
-| `src/redirects.ts` | `normalizePath`, `validateRedirect`, `resolveRedirectChain`, `slugSuggestions` |
-| `src/analyze.ts` | `analyzeSeo` and its helpers |
-| `src/text.ts` | internal text helpers (accent folding, tokenizing, stop words); not re-exported |
+| File               | Contents                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `src/core.ts`      | `InvalidStructuredDataError`, `JsonLd`, `isAbsoluteHttpUrl`, `isSafeAbsoluteUrl`, `isIsoDate` |
+| `src/metadata.ts`  | `buildPageMetadata`                                                                           |
+| `src/jsonld.ts`    | JSON-LD builders, `serializeJsonLd`, `validateJsonLd`                                         |
+| `src/sitemap.ts`   | `buildSitemapXml`, `buildSitemapIndexXml`, `splitSitemap`                                     |
+| `src/robots.ts`    | `buildRobotsTxt`, `sanitizeRobotsExtra`                                                       |
+| `src/redirects.ts` | `normalizePath`, `validateRedirect`, `resolveRedirectChain`, `slugSuggestions`                |
+| `src/analyze.ts`   | `analyzeSeo` and its helpers                                                                  |
+| `src/text.ts`      | internal text helpers (accent folding, tokenizing, stop words); not re-exported               |
 
 Everything is exported from `@nexus-cms/seo`.
 
@@ -36,10 +36,10 @@ Everything is exported from `@nexus-cms/seo`.
   `2026-02-31`.
 
 ```ts
-isAbsoluteHttpUrl("https://a.co");      // true
-isAbsoluteHttpUrl("//a.co");            // false
-isSafeAbsoluteUrl("https://a.co/\nx");  // false
-isIsoDate("2026-01-02T03:04:05Z");      // true
+isAbsoluteHttpUrl("https://a.co"); // true
+isAbsoluteHttpUrl("//a.co"); // false
+isSafeAbsoluteUrl("https://a.co/\nx"); // false
+isIsoDate("2026-01-02T03:04:05Z"); // true
 ```
 
 ## Page metadata
@@ -59,26 +59,35 @@ Supported types: `SUPPORTED_JSONLD_TYPES` = Article, BlogPosting, Organization, 
 WebSite, WebPage, CollectionPage, FAQPage. Every builder returns a `JsonLd` object with
 `"@context": "https://schema.org"`.
 
-| Builder | Required (throws) | Optional (omitted when unusable) |
-| --- | --- | --- |
-| `articleJsonLd(input: ArticleInput)` | `headline` (1-110 chars), absolute `url`, parseable `datePublished` / `dateModified` | `type` (`"BlogPosting"` default or `"Article"`), `description`, `imageUrls`, `authors: {name, url?}[]` or `authorName`, `publisherName` |
-| `blogPostingJsonLd(input: BlogPostingInput)` | as above | wrapper for `articleJsonLd({ ...input, type: "BlogPosting" })` |
-| `breadcrumbListJsonLd(items: {name, url}[])` | at least one item; every item has a name and absolute URL | |
-| `websiteJsonLd({ name, url, description?, inLanguage? })` | name, absolute url | description, BCP 47 `inLanguage` |
-| `organizationJsonLd({ name, url, logoUrl?, sameAs? })` | name, absolute url | absolute `logoUrl` (as `logo`), `sameAs` (non-absolute entries dropped, deduplicated) |
-| `personJsonLd({ name, url?, description?, imageUrl?, jobTitle?, sameAs? })` | name | the rest |
-| `webPageJsonLd({ name, url, description?, datePublished?, dateModified?, breadcrumbId?, inLanguage? })` | name, absolute url; dates must be strict ISO 8601 when given and `dateModified` must not be before `datePublished` | description, absolute `breadcrumbId` (as `breadcrumb: {"@id"}`), `inLanguage` |
-| `collectionPageJsonLd({ name, url, description? })` | name, absolute url | description |
-| `faqPageJsonLd(items: {question, answer}[])` | non-empty input with at least one item whose trimmed question and answer are non-empty | items are trimmed, empty ones dropped, at most `FAQ_MAX_ITEMS` (100) kept |
+| Builder                                                                                                 | Required (throws)                                                                                                  | Optional (omitted when unusable)                                                                                                        |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `articleJsonLd(input: ArticleInput)`                                                                    | `headline` (1-110 chars), absolute `url`, parseable `datePublished` / `dateModified`                               | `type` (`"BlogPosting"` default or `"Article"`), `description`, `imageUrls`, `authors: {name, url?}[]` or `authorName`, `publisherName` |
+| `blogPostingJsonLd(input: BlogPostingInput)`                                                            | as above                                                                                                           | wrapper for `articleJsonLd({ ...input, type: "BlogPosting" })`                                                                          |
+| `breadcrumbListJsonLd(items: {name, url}[])`                                                            | at least one item; every item has a name and absolute URL                                                          |                                                                                                                                         |
+| `websiteJsonLd({ name, url, description?, inLanguage? })`                                               | name, absolute url                                                                                                 | description, BCP 47 `inLanguage`                                                                                                        |
+| `organizationJsonLd({ name, url, logoUrl?, sameAs? })`                                                  | name, absolute url                                                                                                 | absolute `logoUrl` (as `logo`), `sameAs` (non-absolute entries dropped, deduplicated)                                                   |
+| `personJsonLd({ name, url?, description?, imageUrl?, jobTitle?, sameAs? })`                             | name                                                                                                               | the rest                                                                                                                                |
+| `webPageJsonLd({ name, url, description?, datePublished?, dateModified?, breadcrumbId?, inLanguage? })` | name, absolute url; dates must be strict ISO 8601 when given and `dateModified` must not be before `datePublished` | description, absolute `breadcrumbId` (as `breadcrumb: {"@id"}`), `inLanguage`                                                           |
+| `collectionPageJsonLd({ name, url, description? })`                                                     | name, absolute url                                                                                                 | description                                                                                                                             |
+| `faqPageJsonLd(items: {question, answer}[])`                                                            | non-empty input with at least one item whose trimmed question and answer are non-empty                             | items are trimmed, empty ones dropped, at most `FAQ_MAX_ITEMS` (100) kept                                                               |
 
 Article dates accept anything `Date.parse` understands (kept for compatibility) and are emitted as ISO 8601 UTC.
 With one author, `author` is a Person object; with several, an array. An empty `publisherName` omits `publisher`.
 
 ```ts
 const ld = [
-  articleJsonLd({ type: "Article", headline: "Sourdough at home", url: "https://a.co/p", datePublished: "2026-01-02T03:04:05Z",
-    authors: [{ name: "Ada", url: "https://a.co/authors/ada" }, { name: "Grace" }], publisherName: "Bakery" }),
-  breadcrumbListJsonLd([{ name: "Home", url: "https://a.co" }, { name: "Sourdough at home", url: "https://a.co/p" }]),
+  articleJsonLd({
+    type: "Article",
+    headline: "Sourdough at home",
+    url: "https://a.co/p",
+    datePublished: "2026-01-02T03:04:05Z",
+    authors: [{ name: "Ada", url: "https://a.co/authors/ada" }, { name: "Grace" }],
+    publisherName: "Bakery",
+  }),
+  breadcrumbListJsonLd([
+    { name: "Home", url: "https://a.co" },
+    { name: "Sourdough at home", url: "https://a.co/p" },
+  ]),
   faqPageJsonLd([{ question: "How long?", answer: "About 24 hours." }]),
 ];
 ```
@@ -169,7 +178,7 @@ sanitizeRobotsExtra("user-agent: GPTBot\ndisallow: /\n<script>");
   or digits after folding.
 
 ```ts
-normalizePath("/Blog//Post/?utm=x");  // "/Blog/Post"
+normalizePath("/Blog//Post/?utm=x"); // "/Blog/Post"
 validateRedirect({ source: "/old", destination: "/new", type: 301 }); // { ok: true, value: {...} }
 resolveRedirectChain("/a", (p) => rules.get(p) ?? null);
 slugSuggestions("The Ultimate Guide to Baking Crème Brûlée at Home");
@@ -182,26 +191,26 @@ slugSuggestions("The Ultimate Guide to Baking Crème Brûlée at Home");
 `{ id, severity: "problem" | "improvement" | "good", message, fix? }`; every non-good finding has a `fix`. Checks
 that do not apply produce no finding.
 
-| id | When | Severity |
-| --- | --- | --- |
-| `noindex` | `robotsIndex === false` | problem |
-| `title-missing` | effective title (`seoTitle` or `title`) empty | problem |
-| `title-length` | outside 30-60 characters | improvement |
-| `description-missing` | no meta description | improvement |
-| `description-length` | outside 70-160 characters | improvement |
-| `slug-quality` | > 75 chars, > 6 words, numbers only, stop words only, missing focus keyword words; empty slug | improvement; problem when empty |
-| `headings-h1` | an H1 in the body | problem |
-| `headings-order` | a skipped level (the page title counts as H1, so content starting at H3 is a skip) | improvement |
-| `headings-none` | more than 300 words and no headings | improvement |
-| `images-alt` | images with null or blank alt (counted) | improvement |
-| `images-none` | post over 600 words without images | improvement |
-| `links-internal` / `links-external` | no internal / external links (not for author, category, tag) | improvement |
-| `links-empty-text` | links with empty text, "here" or "click here" | improvement |
-| `content-length` | under 100 words problem, under 300 improvement (not for author, category, tag) | problem / improvement |
-| `keyword-title`, `keyword-description`, `keyword-intro`, `keyword-headings`, `keyword-slug` | focus keyword missing there | improvement |
-| `keyword-density` | below 0.5% improvement, above 3% problem (stuffing) | improvement / problem |
-| `duplicate-title`, `duplicate-description` | `duplicates.titles` / `.descriptions` > 0 | problem |
-| `readability-sentences` | English text with more than 25% of sentences over 25 words | improvement |
+| id                                                                                          | When                                                                                          | Severity                        |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------- |
+| `noindex`                                                                                   | `robotsIndex === false`                                                                       | problem                         |
+| `title-missing`                                                                             | effective title (`seoTitle` or `title`) empty                                                 | problem                         |
+| `title-length`                                                                              | outside 30-60 characters                                                                      | improvement                     |
+| `description-missing`                                                                       | no meta description                                                                           | improvement                     |
+| `description-length`                                                                        | outside 70-160 characters                                                                     | improvement                     |
+| `slug-quality`                                                                              | > 75 chars, > 6 words, numbers only, stop words only, missing focus keyword words; empty slug | improvement; problem when empty |
+| `headings-h1`                                                                               | an H1 in the body                                                                             | problem                         |
+| `headings-order`                                                                            | a skipped level (the page title counts as H1, so content starting at H3 is a skip)            | improvement                     |
+| `headings-none`                                                                             | more than 300 words and no headings                                                           | improvement                     |
+| `images-alt`                                                                                | images with null or blank alt (counted)                                                       | improvement                     |
+| `images-none`                                                                               | post over 600 words without images                                                            | improvement                     |
+| `links-internal` / `links-external`                                                         | no internal / external links (not for author, category, tag)                                  | improvement                     |
+| `links-empty-text`                                                                          | links with empty text, "here" or "click here"                                                 | improvement                     |
+| `content-length`                                                                            | under 100 words problem, under 300 improvement (not for author, category, tag)                | problem / improvement           |
+| `keyword-title`, `keyword-description`, `keyword-intro`, `keyword-headings`, `keyword-slug` | focus keyword missing there                                                                   | improvement                     |
+| `keyword-density`                                                                           | below 0.5% improvement, above 3% problem (stuffing)                                           | improvement / problem           |
+| `duplicate-title`, `duplicate-description`                                                  | `duplicates.titles` / `.descriptions` > 0                                                     | problem                         |
+| `readability-sentences`                                                                     | English text with more than 25% of sentences over 25 words                                    | improvement                     |
 
 Details:
 
@@ -219,13 +228,20 @@ Details:
 
 ```ts
 const result = analyzeSeo({
-  title: "Sourdough bread at home", metaDescription: "A practical guide…", slug: "sourdough-bread",
-  focusKeyword: "sourdough bread", siteHost: "a.co", text, wordCount: 850,
-  headings: [{ level: 2, text: "Making sourdough bread" }], images: [{ alt: "A loaf" }],
-  links: [{ href: "/flour", text: "choosing flour" }], duplicates: { titles: 0, descriptions: 0 },
+  title: "Sourdough bread at home",
+  metaDescription: "A practical guide…",
+  slug: "sourdough-bread",
+  focusKeyword: "sourdough bread",
+  siteHost: "a.co",
+  text,
+  wordCount: 850,
+  headings: [{ level: 2, text: "Making sourdough bread" }],
+  images: [{ alt: "A loaf" }],
+  links: [{ href: "/flour", text: "choosing flour" }],
+  duplicates: { titles: 0, descriptions: 0 },
 });
-result.score;                                            // 0-100
-result.findings.filter((f) => f.severity !== "good");    // what to fix
+result.score; // 0-100
+result.findings.filter((f) => f.severity !== "good"); // what to fix
 ```
 
 Also exported: `countSyllables(word)`, `looksEnglish(text)`, and the threshold constants (`TITLE_MIN`, `TITLE_MAX`,

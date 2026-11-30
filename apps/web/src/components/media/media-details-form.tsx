@@ -6,7 +6,21 @@ import { Alert, Button, ConfirmDialog, Field, Input, Textarea, toast } from "@ne
 import { deleteMediaAction, updateMediaAction } from "@/actions/media";
 
 /** Title and alt text editor for one asset. */
-export function MediaDetailsForm({ siteId, assetId, title, altText, kind, canManage }: { siteId: string; assetId: string; title: string | null; altText: string | null; kind: string; canManage: boolean }) {
+export function MediaDetailsForm({
+  siteId,
+  assetId,
+  title,
+  altText,
+  kind,
+  canManage,
+}: {
+  siteId: string;
+  assetId: string;
+  title: string | null;
+  altText: string | null;
+  kind: string;
+  canManage: boolean;
+}) {
   const router = useRouter();
   const [t, setT] = useState(title ?? "");
   const [alt, setAlt] = useState(altText ?? "");
@@ -34,7 +48,12 @@ export function MediaDetailsForm({ siteId, assetId, title, altText, kind, canMan
         <Input value={t} onChange={(e) => setT(e.target.value)} maxLength={200} disabled={!canManage} data-testid="media-title" />
       </Field>
       {kind === "image" || kind === "video" ? (
-        <Field label="Alt text" hint={kind === "image" ? "Describe the image for people who cannot see it. Leave empty only for decorative images." : "A short description of the video."}>
+        <Field
+          label="Alt text"
+          hint={
+            kind === "image" ? "Describe the image for people who cannot see it. Leave empty only for decorative images." : "A short description of the video."
+          }
+        >
           <Textarea value={alt} onChange={(e) => setAlt(e.target.value)} maxLength={300} rows={3} disabled={!canManage} data-testid="media-alt" />
         </Field>
       ) : null}
@@ -52,12 +71,26 @@ export function MediaDetailsForm({ siteId, assetId, title, altText, kind, canMan
 }
 
 /** Delete with confirmation. The service refuses while published content uses the file; its message is shown. */
-export function DeleteMediaButton({ siteId, assetId, filename, inPublishedUse }: { siteId: string; assetId: string; filename: string; inPublishedUse: boolean }) {
+export function DeleteMediaButton({
+  siteId,
+  assetId,
+  filename,
+  inPublishedUse,
+}: {
+  siteId: string;
+  assetId: string;
+  filename: string;
+  inPublishedUse: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="grid gap-3">
-      {error ? <Alert tone="danger" title="Not deleted">{error}</Alert> : null}
+      {error ? (
+        <Alert tone="danger" title="Not deleted">
+          {error}
+        </Alert>
+      ) : null}
       <ConfirmDialog
         trigger={
           <Button variant="danger" data-testid="media-delete">

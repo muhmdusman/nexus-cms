@@ -21,7 +21,7 @@ if (!checked.ok) throw new Error(checked.error);
 // Public site (server component): validates again, returns null for unknown/invalid blocks.
 renderBlock(node.attrs.blockType, node.attrs.data, {
   resolveImage: (assetId) => mediaLookup.get(assetId) ?? null, // { src, alt, width?, height?, srcSet?, sizes? }
-  recentEntries,                                                // used by article_list
+  recentEntries, // used by article_list
   siteName,
 });
 
@@ -29,46 +29,46 @@ renderBlock(node.attrs.blockType, node.attrs.data, {
 faqItems(node);
 ```
 
-| Export | Notes |
-| --- | --- |
-| `BLOCKS`, `getBlock(type)` | The registry. |
-| `validateBlockData(type, data)` | `{ ok: true, value }` (parsed: unknown keys stripped, defaults filled) or `{ ok: false, error }` with `path: message` pairs. |
-| `renderBlock(type, data, ctx)` | `ReactElement` or `null`. |
-| `schemaFromFields(fields)` | zod object schema from `FieldDef[]`. |
-| `isSafeUrl`, `isHttpsUrl`, `isAssetId` | Validators used by the schemas. |
-| `faqItems(data)` | `{ question, answer }[]`. |
-| `HeroData`, `CtaData`, ... | Data types for each block. |
+| Export                                 | Notes                                                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `BLOCKS`, `getBlock(type)`             | The registry.                                                                                                                |
+| `validateBlockData(type, data)`        | `{ ok: true, value }` (parsed: unknown keys stripped, defaults filled) or `{ ok: false, error }` with `path: message` pairs. |
+| `renderBlock(type, data, ctx)`         | `ReactElement` or `null`.                                                                                                    |
+| `schemaFromFields(fields)`             | zod object schema from `FieldDef[]`.                                                                                         |
+| `isSafeUrl`, `isHttpsUrl`, `isAssetId` | Validators used by the schemas.                                                                                              |
+| `faqItems(data)`                       | `{ question, answer }[]`.                                                                                                    |
+| `HeroData`, `CtaData`, ...             | Data types for each block.                                                                                                   |
 
 ## Blocks
 
-| Type | Category | Fields |
-| --- | --- | --- |
-| `hero` | marketing | heading*, subheading, image, imageAlt, primary CTA label/url, secondary CTA label/url, alignment (left/center) |
-| `cta` | marketing | heading*, text, buttonLabel*, buttonUrl*, tone (primary/muted/plain) |
-| `feature_grid` | marketing | heading, intro, items (icon from `ICON_NAMES`, title*, text; max 12), columns (2/3/4) |
-| `testimonials` | marketing | heading, items (quote*, author*, role, image; max 12) |
-| `pricing` | marketing | heading, plans (name*, price*, period, description, features one per line, ctaLabel, ctaUrl, highlighted; max 4) |
-| `faq` | content | heading, items (question*, answer*; max 30) |
-| `stats` | marketing | heading, items (value*, label*; max 8) |
-| `gallery` | media | heading, items (image*, caption; max 48), columns (2/3/4) |
-| `article_list` | content | heading, count (whole number 1 to 12), layout (grid/list). Renders `ctx.recentEntries`, with an empty state. |
-| `author_profile` | content | name*, role, bio, image, links (label*, url*; max 8) |
-| `newsletter` | marketing | heading, text, action* (https only), emailFieldName* (default `email`), buttonLabel*. Renders `<form method="post" action>` to the provider with a labelled email input. The default action is a placeholder (`https://example.com/subscribe`); editors must replace it. |
-| `logo_cloud` | media | heading, items (image*, name*, url) |
+| Type             | Category  | Fields                                                                                                                                                                                                                                                                   |
+| ---------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hero`           | marketing | heading*, subheading, image, imageAlt, primary CTA label/url, secondary CTA label/url, alignment (left/center)                                                                                                                                                           |
+| `cta`            | marketing | heading*, text, buttonLabel*, buttonUrl*, tone (primary/muted/plain)                                                                                                                                                                                                     |
+| `feature_grid`   | marketing | heading, intro, items (icon from `ICON_NAMES`, title*, text; max 12), columns (2/3/4)                                                                                                                                                                                    |
+| `testimonials`   | marketing | heading, items (quote*, author*, role, image; max 12)                                                                                                                                                                                                                    |
+| `pricing`        | marketing | heading, plans (name*, price*, period, description, features one per line, ctaLabel, ctaUrl, highlighted; max 4)                                                                                                                                                         |
+| `faq`            | content   | heading, items (question*, answer*; max 30)                                                                                                                                                                                                                              |
+| `stats`          | marketing | heading, items (value*, label*; max 8)                                                                                                                                                                                                                                   |
+| `gallery`        | media     | heading, items (image*, caption; max 48), columns (2/3/4)                                                                                                                                                                                                                |
+| `article_list`   | content   | heading, count (whole number 1 to 12), layout (grid/list). Renders `ctx.recentEntries`, with an empty state.                                                                                                                                                             |
+| `author_profile` | content   | name*, role, bio, image, links (label*, url*; max 8)                                                                                                                                                                                                                     |
+| `newsletter`     | marketing | heading, text, action* (https only), emailFieldName* (default `email`), buttonLabel*. Renders `<form method="post" action>` to the provider with a labelled email input. The default action is a placeholder (`https://example.com/subscribe`); editors must replace it. |
+| `logo_cloud`     | media     | heading, items (image*, name*, url)                                                                                                                                                                                                                                      |
 
 `*` = required.
 
 ## Field kinds and validation
 
-| Kind | Stored as | Rules |
-| --- | --- | --- |
-| `text` / `textarea` | string | trimmed; `maxLength` (default 300 / 5000); required means non-empty; optional defaults to `""` |
-| `url` | string | `https://`, `http://`, `mailto:`, `tel:` or a `/relative` path. Rejects `javascript:`, `data:`, any other scheme, `//host`, backslashes, whitespace and control characters. Max 2048. Optional defaults to `""` |
-| `image` | media asset uuid or `null` | required images cannot be `null` |
-| `select` | one of `options[].value` | optional defaults to the first option |
-| `number` | finite number within `min`/`max` | optional defaults to `min ?? 0` |
-| `boolean` | boolean | defaults to `false` |
-| `list` | array of objects built from `itemFields` | `maxItems` (default 50); required means at least one item; defaults to `[]` |
+| Kind                | Stored as                                | Rules                                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text` / `textarea` | string                                   | trimmed; `maxLength` (default 300 / 5000); required means non-empty; optional defaults to `""`                                                                                                                  |
+| `url`               | string                                   | `https://`, `http://`, `mailto:`, `tel:` or a `/relative` path. Rejects `javascript:`, `data:`, any other scheme, `//host`, backslashes, whitespace and control characters. Max 2048. Optional defaults to `""` |
+| `image`             | media asset uuid or `null`               | required images cannot be `null`                                                                                                                                                                                |
+| `select`            | one of `options[].value`                 | optional defaults to the first option                                                                                                                                                                           |
+| `number`            | finite number within `min`/`max`         | optional defaults to `min ?? 0`                                                                                                                                                                                 |
+| `boolean`           | boolean                                  | defaults to `false`                                                                                                                                                                                             |
+| `list`              | array of objects built from `itemFields` | `maxItems` (default 50); required means at least one item; defaults to `[]`                                                                                                                                     |
 
 ## Rendering rules
 
@@ -87,7 +87,10 @@ faqItems(node);
    import { s } from "../styles.ts";
    import type { BlockDefinition, FieldDef } from "../types.ts";
 
-   export interface QuoteData { text: string; source: string }
+   export interface QuoteData {
+     text: string;
+     source: string;
+   }
 
    const fields: FieldDef[] = [
      { name: "text", label: "Quote", kind: "textarea", required: true, maxLength: 600 },
@@ -105,7 +108,9 @@ faqItems(node);
      Render: ({ data }) => (
        <section className={s.section}>
          <figure className={s.container}>
-           <blockquote><p>{data.text}</p></blockquote>
+           <blockquote>
+             <p>{data.text}</p>
+           </blockquote>
            {data.source ? <figcaption>{data.source}</figcaption> : null}
          </figure>
        </section>

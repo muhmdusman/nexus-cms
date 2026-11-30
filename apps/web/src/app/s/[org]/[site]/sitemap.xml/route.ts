@@ -33,7 +33,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ org: string
   const chunks = splitSitemap(all);
 
   if (pageParam === null && chunks.length > 1) {
-    const xml = buildSitemapIndexXml(chunks.map((chunk, i) => ({ loc: `${siteUrl}/sitemap.xml?page=${i + 1}`, ...(chunk[0]?.lastmod ? { lastmod: newest(chunk) } : {}) })));
+    const xml = buildSitemapIndexXml(
+      chunks.map((chunk, i) => ({ loc: `${siteUrl}/sitemap.xml?page=${i + 1}`, ...(chunk[0]?.lastmod ? { lastmod: newest(chunk) } : {}) })),
+    );
     return new Response(xml, { headers: HEADERS });
   }
   const chunk = chunks[pageParam === null ? 0 : Number(pageParam) - 1] ?? (pageParam === null ? [] : null);

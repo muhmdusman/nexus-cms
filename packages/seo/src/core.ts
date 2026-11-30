@@ -22,7 +22,7 @@ export function isAbsoluteHttpUrl(value: unknown): value is string {
 
 // The WHATWG URL parser silently removes tabs and newlines, so "https://a.co/\nDisallow: /" parses. Text formats
 // (robots.txt, XML) must never receive such a value, so the stricter check also rejects whitespace and control chars.
-// eslint-disable-next-line no-control-regex
+
 const UNSAFE_URL_CHARS = /[\s\u0000-\u001f\u007f-\u009f]/;
 
 /** isAbsoluteHttpUrl plus: no whitespace or control characters anywhere in the string. */

@@ -33,9 +33,7 @@ export function DialogContent({ title, description, hideCloseButton = false, cla
       >
         <div className="grid gap-1.5 pr-8">
           <DialogPrimitive.Title className="text-lg font-semibold leading-tight">{title}</DialogPrimitive.Title>
-          {description ? (
-            <DialogPrimitive.Description className="text-sm text-muted-fg">{description}</DialogPrimitive.Description>
-          ) : null}
+          {description ? <DialogPrimitive.Description className="text-sm text-muted-fg">{description}</DialogPrimitive.Description> : null}
         </div>
         {children}
         {!hideCloseButton ? (

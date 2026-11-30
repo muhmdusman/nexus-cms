@@ -153,7 +153,11 @@ const usesBlocks = (doc: Document | null): boolean => {
 
 export type PublicEntryResult =
   | { redirect: { destination: string; status: 301 | 302 | 307 | 308 } }
-  | { entry: ReturnType<typeof serializeEntry>; related: Record<string, { entryId: string; typeKey: string; title: string; path: string; url: string }>; media: Record<string, PublicMedia> };
+  | {
+      entry: ReturnType<typeof serializeEntry>;
+      related: Record<string, { entryId: string; typeKey: string; title: string; path: string; url: string }>;
+      media: Record<string, PublicMedia>;
+    };
 
 function serializeEntry(org: string, site: string, e: PublishedEntry, relations: Record<string, string[]>, html: string | null | undefined) {
   const { relations: _r, ...fields } = e.fields;
@@ -193,12 +197,18 @@ export async function loadPublicEntry(org: string, site: string, segments: strin
   const [summaries, reusable, recent] = await Promise.all([
     getPublishedSummaries(c.db, { orgSlug: org, siteSlug: site, ids: relIds }),
     getPublicBlocks(c.db, { orgSlug: org, siteSlug: site, ids: collectReusableIds(e.document) }),
-    options.html && usesBlocks(e.document) ? listPublished(c.db, { orgSlug: org, siteSlug: site, type: "post", limit: 12 }) : Promise.resolve({ items: [] as PublishedListEntry[], total: 0 }),
+    options.html && usesBlocks(e.document)
+      ? listPublished(c.db, { orgSlug: org, siteSlug: site, type: "post", limit: 12 })
+      : Promise.resolve({ items: [] as PublishedListEntry[], total: 0 }),
   ]);
 
   const { relations: _r, ...fieldValues } = e.fields;
   const fieldIds = [...uuidsIn(fieldValues, new Set())];
-  const mediaIds = collectMediaIds(e.document, [e.featuredMediaId, e.seo.og_image_media_id ?? null, ...fieldIds, ...recent.items.map((r) => r.featuredMediaId)], reusable);
+  const mediaIds = collectMediaIds(
+    e.document,
+    [e.featuredMediaId, e.seo.og_image_media_id ?? null, ...fieldIds, ...recent.items.map((r) => r.featuredMediaId)],
+    reusable,
+  );
   const media = await publicMediaMap(s.siteId, mediaIds);
 
   let html: string | null | undefined;
@@ -215,10 +225,29 @@ export async function loadPublicEntry(org: string, site: string, segments: strin
             href: siteUrl(org, site, r.path),
             summary: r.summary ?? r.description,
             date: r.publishedAt,
-            image: img ? { src: img.src, alt: media.get(r.featuredMediaId!)?.alt ?? "", ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}) } : null,
+            image: img
+              ? {
+                  src: img.src,
+                  alt: media.get(r.featuredMediaId!)?.alt ?? "",
+                  ...(img.width ? { width: img.width } : {}),
+                  ...(img.height ? { height: img.height } : {}),
+                }
+              : null,
           };
         });
-      html = await renderHtml(renderDocument(e.document, buildRenderOptions({ media, urlFor: render, reusableBlocks: reusable, recentEntries, siteName: s.name, resolveHref: (h) => (h.startsWith("/") && !h.startsWith("//") ? siteUrl(org, site, h) : h) })));
+      html = await renderHtml(
+        renderDocument(
+          e.document,
+          buildRenderOptions({
+            media,
+            urlFor: render,
+            reusableBlocks: reusable,
+            recentEntries,
+            siteName: s.name,
+            resolveHref: (h) => (h.startsWith("/") && !h.startsWith("//") ? siteUrl(org, site, h) : h),
+          }),
+        ),
+      );
     }
   }
 

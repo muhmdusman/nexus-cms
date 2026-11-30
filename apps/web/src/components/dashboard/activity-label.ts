@@ -35,6 +35,13 @@ export const ACTIVITY_FILTERS = [
 export function describeActivity(a: Pick<ActivityItem, "action" | "metadata">): string {
   const base = LABELS[a.action] ?? a.action.replace(/[._]/g, " ");
   const meta = a.metadata ?? {};
-  const detail = typeof meta["title"] === "string" ? meta["title"] : typeof meta["name"] === "string" ? meta["name"] : typeof meta["path"] === "string" ? meta["path"] : null;
+  const detail =
+    typeof meta["title"] === "string"
+      ? meta["title"]
+      : typeof meta["name"] === "string"
+        ? meta["name"]
+        : typeof meta["path"] === "string"
+          ? meta["path"]
+          : null;
   return detail ? `${base}: ${detail}` : base;
 }

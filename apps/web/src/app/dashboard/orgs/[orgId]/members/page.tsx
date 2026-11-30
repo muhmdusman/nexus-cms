@@ -2,7 +2,23 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Mail, Users } from "lucide-react";
 import { ASSIGNABLE_ROLES, listMembers, listMyOrganizations, ROLE_DESCRIPTIONS } from "@nexus-cms/content";
-import { Alert, Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nexus-cms/ui";
 import { InviteForm } from "@/components/invite-form";
 import { MemberRowActions, RevokeInvitationButton } from "@/components/members/member-actions";
 import { container } from "@/server/container";
@@ -68,7 +84,14 @@ export default async function MembersPage({ params }: { params: Promise<{ orgId:
                 <TableCell className="whitespace-nowrap text-muted-fg">{date(m.joinedAt)}</TableCell>
                 <TableCell>
                   {canManage ? (
-                    <MemberRowActions organizationId={orgId} memberId={m.userId} email={m.email} role={m.role} roles={ASSIGNABLE_ROLES} isSelf={m.userId === user.id} />
+                    <MemberRowActions
+                      organizationId={orgId}
+                      memberId={m.userId}
+                      email={m.email}
+                      role={m.role}
+                      roles={ASSIGNABLE_ROLES}
+                      isSelf={m.userId === user.id}
+                    />
                   ) : (
                     <Badge tone={m.role === "ORGANIZATION_ADMIN" ? "primary" : "neutral"}>{label(m.role)}</Badge>
                   )}
@@ -85,7 +108,12 @@ export default async function MembersPage({ params }: { params: Promise<{ orgId:
             <Mail className="size-5 text-muted-fg" aria-hidden /> Pending invitations
           </h2>
           {invitations.length === 0 ? (
-            <EmptyState headingLevel={3} title="No pending invitations" description="Invitations you send appear here until they are accepted, revoked or expire." className="p-6" />
+            <EmptyState
+              headingLevel={3}
+              title="No pending invitations"
+              description="Invitations you send appear here until they are accepted, revoked or expire."
+              className="p-6"
+            />
           ) : (
             <Table scrollLabel="Pending invitations" data-testid="invitation-list">
               <TableHeader>

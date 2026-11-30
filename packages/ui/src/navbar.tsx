@@ -76,12 +76,7 @@ export function Navbar({ brand, links, actions, label = "Main", className }: Nav
           <ul className="grid gap-1">
             {links.map((l) => (
               <li key={l.href}>
-                <a
-                  href={l.href}
-                  aria-current={l.active ? "page" : undefined}
-                  className={cn(linkClass(l.active), "block")}
-                  onClick={() => setOpen(false)}
-                >
+                <a href={l.href} aria-current={l.active ? "page" : undefined} className={cn(linkClass(l.active), "block")} onClick={() => setOpen(false)}>
                   {l.label}
                 </a>
               </li>

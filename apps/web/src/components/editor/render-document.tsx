@@ -23,7 +23,12 @@ const usesBlock = (doc: Document, type: string, reusable: Map<string, { blockTyp
  * Renders a working-copy document for a signed-in member (draft preview, revision history): media through the
  * access-checked dashboard route, reusable blocks and recent entries the user may read.
  */
-export async function renderMemberDocument(input: { userId: string; site: SiteDetail; doc: Document; extraMediaIds?: Array<string | null> }): Promise<{ body: ReactNode; featured: (id: string | null) => ResolvedImage | null }> {
+export async function renderMemberDocument(input: {
+  userId: string;
+  site: SiteDetail;
+  doc: Document;
+  extraMediaIds?: Array<string | null>;
+}): Promise<{ body: ReactNode; featured: (id: string | null) => ResolvedImage | null }> {
   const db = container().db;
   const { site, doc, userId } = input;
   const reusable = await getReusableBlocks(db, userId, site.id, collectReusableIds(doc));

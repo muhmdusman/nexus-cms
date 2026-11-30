@@ -25,7 +25,18 @@ export async function listActivity(
   return db.asUser(userId, async (tx) => {
     const can = await tx.query<{ ok: boolean }>(`select private.has_permission($1, $2, 'audit.read') as ok`, [input.organizationId, input.siteId ?? null]);
     if (!can.rows[0]?.ok) return ok({ items: [], total: 0, pageCount: 1, canRead: false });
-    const r = await tx.query<{ id: string; action: string; resource_type: string; resource_id: string | null; site_id: string | null; site_name: string | null; actor: string | null; metadata: Record<string, unknown>; created_at: Date; total: string }>(
+    const r = await tx.query<{
+      id: string;
+      action: string;
+      resource_type: string;
+      resource_id: string | null;
+      site_id: string | null;
+      site_name: string | null;
+      actor: string | null;
+      metadata: Record<string, unknown>;
+      created_at: Date;
+      total: string;
+    }>(
       `select a.id::text, a.action, a.resource_type, a.resource_id, a.site_id, s.name as site_name, coalesce(p.display_name, p.email::text) as actor,
               a.metadata, a.created_at, count(*) over () as total
          from public.audit_logs a left join public.sites s on s.id = a.site_id left join public.profiles p on p.id = a.actor_id
@@ -38,7 +49,17 @@ export async function listActivity(
       canRead: true,
       total,
       pageCount: Math.max(1, Math.ceil(total / pageSize)),
-      items: r.rows.map((a) => ({ id: a.id, action: a.action, resourceType: a.resource_type, resourceId: a.resource_id, siteId: a.site_id, siteName: a.site_name, actor: a.actor, metadata: a.metadata, createdAt: a.created_at.toISOString() })),
+      items: r.rows.map((a) => ({
+        id: a.id,
+        action: a.action,
+        resourceType: a.resource_type,
+        resourceId: a.resource_id,
+        siteId: a.site_id,
+        siteName: a.site_name,
+        actor: a.actor,
+        metadata: a.metadata,
+        createdAt: a.created_at.toISOString(),
+      })),
     });
   });
 }
@@ -55,7 +76,16 @@ export interface DashboardSummary {
 /** Overview across every site the user can read. All counts respect Row Level Security. */
 export async function getDashboardSummary(db: Database, userId: string): Promise<DashboardSummary> {
   return db.asUser(userId, async (tx) => {
-    const counts = await tx.query<{ sites: string; drafts: string; published: string; scheduled: string; review: string; ready: string; processing: string; failed: string }>(
+    const counts = await tx.query<{
+      sites: string;
+      drafts: string;
+      published: string;
+      scheduled: string;
+      review: string;
+      ready: string;
+      processing: string;
+      failed: string;
+    }>(
       `select (select count(*) from public.sites) as sites,
               (select count(*) from public.content_entries where status = 'draft') as drafts,
               (select count(*) from public.content_entries where status = 'published') as published,
@@ -83,9 +113,29 @@ export async function getDashboardSummary(db: Database, userId: string): Promise
       sites: Number(c.sites),
       entries: { drafts: Number(c.drafts), published: Number(c.published), scheduled: Number(c.scheduled), review: Number(c.review) },
       media: { ready: Number(c.ready), processing: Number(c.processing), failed: Number(c.failed) },
-      awaitingReview: review.rows.map((r) => ({ id: r.id, title: r.title, siteId: r.site_id, siteName: r.site_name, requestedAt: r.review_requested_at?.toISOString() ?? null })),
-      scheduled: sched.rows.map((r) => ({ id: r.id, title: r.title, siteId: r.site_id, siteName: r.site_name, action: r.action, runAt: r.run_at.toISOString() })),
-      recentlyEdited: recent.rows.map((r) => ({ id: r.id, title: r.title, siteId: r.site_id, siteName: r.site_name, status: r.status, updatedAt: r.updated_at.toISOString() })),
+      awaitingReview: review.rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        siteId: r.site_id,
+        siteName: r.site_name,
+        requestedAt: r.review_requested_at?.toISOString() ?? null,
+      })),
+      scheduled: sched.rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        siteId: r.site_id,
+        siteName: r.site_name,
+        action: r.action,
+        runAt: r.run_at.toISOString(),
+      })),
+      recentlyEdited: recent.rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        siteId: r.site_id,
+        siteName: r.site_name,
+        status: r.status,
+        updatedAt: r.updated_at.toISOString(),
+      })),
     };
   });
 }

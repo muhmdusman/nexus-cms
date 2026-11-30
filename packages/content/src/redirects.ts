@@ -12,15 +12,30 @@ export interface RedirectItem {
   createdAt: string;
 }
 
-export async function listRedirects(db: Database, userId: string, input: { siteId: string; q?: string; page?: number; pageSize?: number }): Promise<ContentResult<{ items: RedirectItem[]; total: number; pageCount: number; canManage: boolean }>> {
+export async function listRedirects(
+  db: Database,
+  userId: string,
+  input: { siteId: string; q?: string; page?: number; pageSize?: number },
+): Promise<ContentResult<{ items: RedirectItem[]; total: number; pageCount: number; canManage: boolean }>> {
   if (!UUID_RE.test(input.siteId)) return fail("invalid_input", "siteId must be a uuid");
   const pageSize = Math.min(Math.max(input.pageSize ?? 50, 1), 200);
   const page = Math.max(input.page ?? 1, 1);
   const q = input.q?.trim() ? `%${input.q.trim().replace(/[%_\\]/g, (m) => `\\${m}`)}%` : null;
   return db.asUser(userId, async (tx) => {
-    const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'seo.manage') as ok from public.sites where id = $1`, [input.siteId]);
+    const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'seo.manage') as ok from public.sites where id = $1`, [
+      input.siteId,
+    ]);
     if (!can.rows[0]) return fail("not_found", "Site not found");
-    const r = await tx.query<{ id: string; source_path: string; destination: string; type: RedirectItem["type"]; hit_count: string; is_active: boolean; created_at: Date; total: string }>(
+    const r = await tx.query<{
+      id: string;
+      source_path: string;
+      destination: string;
+      type: RedirectItem["type"];
+      hit_count: string;
+      is_active: boolean;
+      created_at: Date;
+      total: string;
+    }>(
       `select id, source_path, destination, type::text as type, hit_count, is_active, created_at, count(*) over () as total from public.redirects
         where site_id = $1 and ($2::text is null or source_path ilike $2 or destination ilike $2)
         order by created_at desc limit $3 offset $4`,
@@ -31,7 +46,15 @@ export async function listRedirects(db: Database, userId: string, input: { siteI
       canManage: can.rows[0].ok,
       total,
       pageCount: Math.max(1, Math.ceil(total / pageSize)),
-      items: r.rows.map((x) => ({ id: x.id, sourcePath: x.source_path, destination: x.destination, type: x.type, hitCount: Number(x.hit_count), isActive: x.is_active, createdAt: x.created_at.toISOString() })),
+      items: r.rows.map((x) => ({
+        id: x.id,
+        sourcePath: x.source_path,
+        destination: x.destination,
+        type: x.type,
+        hitCount: Number(x.hit_count),
+        isActive: x.is_active,
+        createdAt: x.created_at.toISOString(),
+      })),
     });
   });
 }
@@ -52,19 +75,18 @@ export async function saveRedirect(
       let next: string | null = destination.startsWith("/") ? destination : null;
       for (let hops = 0; next && hops < 10; hops++) {
         if (next === source) return fail("invalid_input", "This redirect would create a loop");
-        const r: { rows: { destination: string }[] } = await tx.query(`select destination from public.redirects where site_id = $1 and source_path = $2 and is_active and ($3::uuid is null or id <> $3)`, [input.siteId, next, input.id ?? null]);
+        const r: { rows: { destination: string }[] } = await tx.query(
+          `select destination from public.redirects where site_id = $1 and source_path = $2 and is_active and ($3::uuid is null or id <> $3)`,
+          [input.siteId, next, input.id ?? null],
+        );
         const d: string | undefined = r.rows[0]?.destination;
         next = d && d.startsWith("/") ? d : null;
       }
       if (input.id) {
-        const u = await tx.query<{ id: string }>(`update public.redirects set source_path = $3, destination = $4, type = $5::public.redirect_type, is_active = $6 where id = $1 and site_id = $2 returning id`, [
-          input.id,
-          input.siteId,
-          source,
-          destination,
-          String(type),
-          input.isActive ?? true,
-        ]);
+        const u = await tx.query<{ id: string }>(
+          `update public.redirects set source_path = $3, destination = $4, type = $5::public.redirect_type, is_active = $6 where id = $1 and site_id = $2 returning id`,
+          [input.id, input.siteId, source, destination, String(type), input.isActive ?? true],
+        );
         return u.rows[0] ? ok({ id: u.rows[0].id }) : fail("forbidden", "You cannot manage redirects on this site");
       }
       const r = await tx.query<{ id: string }>(

@@ -1,7 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import { validateBlockData } from "@nexus-cms/blocks";
-import { getPublicBlocks, getPublicMedia, getPublicSite, getPublishedSummaries, listPublished, resolvePublicPath, type PublicSite, type PublishedEntry, type PublishedListEntry } from "@nexus-cms/content";
+import {
+  getPublicBlocks,
+  getPublicMedia,
+  getPublicSite,
+  getPublishedSummaries,
+  listPublished,
+  resolvePublicPath,
+  type PublicSite,
+  type PublishedEntry,
+  type PublishedListEntry,
+} from "@nexus-cms/content";
 import type { Document } from "@nexus-cms/editor";
 import type { BlockEntrySummary } from "@nexus-cms/blocks";
 import { container } from "@/server/container";
@@ -55,7 +65,9 @@ export const loadHomeEntry = cache(async (org: string, siteSlug: string): Promis
 });
 
 /** Media keyed by a sorted id list so metadata and page share the query. */
-const loadMediaKeyed = cache(async (siteId: string, key: string): Promise<MediaMap> => (key ? getPublicMedia(container().db, key.split(","), siteId) : new Map()));
+const loadMediaKeyed = cache(async (siteId: string, key: string): Promise<MediaMap> =>
+  key ? getPublicMedia(container().db, key.split(","), siteId) : new Map(),
+);
 export const loadMedia = (siteId: string, ids: Array<string | null | undefined>): Promise<MediaMap> =>
   loadMediaKeyed(siteId, [...new Set(ids.filter(isUuidString).map((i) => i.toLowerCase()))].sort().join(","));
 
@@ -150,22 +162,39 @@ export async function loadEntryPageData(ctx: SiteContext, entry: PublishedEntry,
       if (value) customFields.push({ key, value });
     }
   }
-  const refIds = customFields.flatMap((f) => (f.value.kind === "ref" ? [f.value.id] : f.value.kind === "list" ? f.value.items.flatMap((i) => (i.kind === "ref" ? [i.id] : [])) : []));
+  const refIds = customFields.flatMap((f) =>
+    f.value.kind === "ref" ? [f.value.id] : f.value.kind === "list" ? f.value.items.flatMap((i) => (i.kind === "ref" ? [i.id] : [])) : [],
+  );
   const relationIds = entry.typeKey === "post" ? Object.values(POST_RELATIONS).flatMap((k) => (entry.relations[k] ?? []).filter(isUuidString)) : [];
   const relation = LISTING_RELATION[entry.typeKey];
 
   const [summaries, listing, recent] = await Promise.all([
     getPublishedSummaries(db, { orgSlug: ctx.org, siteSlug: ctx.siteSlug, ids: [...new Set([...relationIds, ...refIds])] }),
     relation ? listPosts(ctx, page, { relation, target: entry.entryId }) : Promise.resolve(null),
-    containsBlockType(doc, reusable, "article_list") ? listPublished(db, { orgSlug: ctx.org, siteSlug: ctx.siteSlug, type: "post", limit: 12 }) : Promise.resolve(null),
+    containsBlockType(doc, reusable, "article_list")
+      ? listPublished(db, { orgSlug: ctx.org, siteSlug: ctx.siteSlug, type: "post", limit: 12 })
+      : Promise.resolve(null),
   ]);
 
   const avatar = entry.typeKey === "author" && isUuidString(entry.fields.avatar) ? entry.fields.avatar : null;
-  const extra = [entry.featuredMediaId, avatar, ...refIds, ...(listing?.items ?? []).map((i) => i.featuredMediaId), ...(recent?.items ?? []).map((i) => i.featuredMediaId)];
+  const extra = [
+    entry.featuredMediaId,
+    avatar,
+    ...refIds,
+    ...(listing?.items ?? []).map((i) => i.featuredMediaId),
+    ...(recent?.items ?? []).map((i) => i.featuredMediaId),
+  ];
   const media = await getPublicMedia(db, collectMediaIds(doc, extra, reusable), ctx.site.siteId);
 
   const recentEntries: BlockEntrySummary[] = (recent?.items ?? []).filter((i) => i.entryId !== entry.entryId).map((i) => toBlockEntry(ctx, media, i));
-  const renderOptions = buildRenderOptions({ media, urlFor, reusableBlocks: reusable, recentEntries, siteName: ctx.site.name, resolveHref: (h) => siteHref(ctx.base, h) ?? h });
+  const renderOptions = buildRenderOptions({
+    media,
+    urlFor,
+    reusableBlocks: reusable,
+    recentEntries,
+    siteName: ctx.site.name,
+    resolveHref: (h) => siteHref(ctx.base, h) ?? h,
+  });
   return { media, reusable, summaries, listing, customFields, renderOptions };
 }
 
@@ -183,7 +212,13 @@ function toBlockEntry(ctx: SiteContext, media: MediaMap, i: PublishedListEntry):
     summary: i.summary ?? i.description,
     date: i.publishedAt,
     image: img
-      ? { src: img.src, alt: media.get(i.featuredMediaId!)?.alt ?? "", ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}), ...(webp ? { srcSet: webp.srcSet, sizes: "(min-width: 1024px) 33vw, 100vw" } : {}) }
+      ? {
+          src: img.src,
+          alt: media.get(i.featuredMediaId!)?.alt ?? "",
+          ...(img.width ? { width: img.width } : {}),
+          ...(img.height ? { height: img.height } : {}),
+          ...(webp ? { srcSet: webp.srcSet, sizes: "(min-width: 1024px) 33vw, 100vw" } : {}),
+        }
       : null,
   };
 }

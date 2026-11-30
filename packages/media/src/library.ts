@@ -79,7 +79,14 @@ const SELECT = `select a.id, a.site_id, a.kind, a.status, a.filename, a.title, a
 export async function listMedia(
   db: Database,
   userId: string,
-  input: { siteId: string; q?: string | undefined; kind?: string | undefined; status?: string | undefined; page?: number | undefined; pageSize?: number | undefined },
+  input: {
+    siteId: string;
+    q?: string | undefined;
+    kind?: string | undefined;
+    status?: string | undefined;
+    page?: number | undefined;
+    pageSize?: number | undefined;
+  },
 ): Promise<Result<{ items: MediaListItem[]; total: number; page: number; pageCount: number }, LibraryErrorCode>> {
   if (!UUID_RE.test(input.siteId)) return err("invalid_input", "siteId must be a uuid");
   const pageSize = Math.min(Math.max(Math.trunc(input.pageSize ?? 48), 1), 200);
@@ -130,7 +137,14 @@ export async function getMediaDetail(db: Database, userId: string, assetId: stri
     siteId: data.row.site_id,
     checksum: data.row.checksum_sha256,
     metadata: data.row.metadata ?? {},
-    variants: data.variants.map((v) => ({ variant: v.variant, format: v.format, width: v.width, height: v.height, sizeBytes: Number(v.size_bytes), storageKey: v.storage_key })),
+    variants: data.variants.map((v) => ({
+      variant: v.variant,
+      format: v.format,
+      width: v.width,
+      height: v.height,
+      sizeBytes: Number(v.size_bytes),
+      storageKey: v.storage_key,
+    })),
     usage: data.usage.map((u) => ({ entryId: u.entry_id, title: u.title, status: u.status, field: u.field_path })),
     inPublishedUse: data.flags.in_use,
     canManage: data.flags.can_manage,
@@ -138,7 +152,11 @@ export async function getMediaDetail(db: Database, userId: string, assetId: stri
 }
 
 /** Edits the descriptive fields. Status, storage and visibility are server-owned and cannot be changed here. */
-export async function updateMedia(db: Database, userId: string, input: { assetId: string; title?: string | null; altText?: string | null }): Promise<Result<{ updated: true }, LibraryErrorCode>> {
+export async function updateMedia(
+  db: Database,
+  userId: string,
+  input: { assetId: string; title?: string | null; altText?: string | null },
+): Promise<Result<{ updated: true }, LibraryErrorCode>> {
   if (!UUID_RE.test(input.assetId)) return err("invalid_input", "assetId must be a uuid");
   const title = input.title === undefined ? undefined : input.title?.trim() || null;
   const alt = input.altText === undefined ? undefined : input.altText?.trim() || null;
@@ -157,20 +175,31 @@ export async function updateMedia(db: Database, userId: string, input: { assetId
  * Deletes an asset and its stored files. Refused while a live page or the site settings still use it, so a
  * deletion can never break the public site. Draft references are removed with the asset.
  */
-export async function deleteMedia(deps: { db: Database; processed: ObjectStorage; quarantine: ObjectStorage }, userId: string, assetId: string): Promise<Result<{ deleted: true; files: number }, LibraryErrorCode>> {
+export async function deleteMedia(
+  deps: { db: Database; processed: ObjectStorage; quarantine: ObjectStorage },
+  userId: string,
+  assetId: string,
+): Promise<Result<{ deleted: true; files: number }, LibraryErrorCode>> {
   const d = await getMediaDetail(deps.db, userId, assetId);
   if (!d.ok) return d;
   if (!d.value.canManage) return err("forbidden", "You cannot delete media on this site");
   if (d.value.inPublishedUse) return err("in_use", "This file is used by published content or the site settings. Remove it there first.");
   const quarantineKey = await deps.db.asService(async (tx) => {
-    const r = await tx.query<{ quarantine_key: string }>(`select u.quarantine_key from public.media_uploads u join public.media_assets a on a.upload_id = u.id where a.id = $1`, [assetId]);
+    const r = await tx.query<{ quarantine_key: string }>(
+      `select u.quarantine_key from public.media_uploads u join public.media_assets a on a.upload_id = u.id where a.id = $1`,
+      [assetId],
+    );
     return r.rows[0]?.quarantine_key ?? null;
   });
   const deleted = await deps.db.asUser(userId, async (tx) => {
     // Draft entries stop pointing at it; featured-image columns are cleared by the foreign key.
     const r = await tx.query(`delete from public.media_assets where id = $1`, [assetId]);
     if (r.rowCount === 1) {
-      await tx.query(`select public.record_audit(s.organization_id, s.id, 'media.delete', 'media_asset', $1, $3::jsonb) from public.sites s where s.id = $2`, [assetId, d.value.siteId, JSON.stringify({ filename: d.value.filename })]);
+      await tx.query(`select public.record_audit(s.organization_id, s.id, 'media.delete', 'media_asset', $1, $3::jsonb) from public.sites s where s.id = $2`, [
+        assetId,
+        d.value.siteId,
+        JSON.stringify({ filename: d.value.filename }),
+      ]);
     }
     return r.rowCount;
   });
@@ -185,12 +214,17 @@ export async function deleteMedia(deps: { db: Database; processed: ObjectStorage
 }
 
 /** Removes processed files that no asset references any more (left behind by crashes). Worker maintenance. */
-export async function cleanupOrphanedFiles(deps: { db: Database; processed: ObjectStorage }, options: { olderThanMs?: number; now?: Date } = {}): Promise<number> {
+export async function cleanupOrphanedFiles(
+  deps: { db: Database; processed: ObjectStorage },
+  options: { olderThanMs?: number; now?: Date } = {},
+): Promise<number> {
   const all = await deps.processed.list("processed/");
   const cutoff = (options.now ?? new Date()).getTime() - (options.olderThanMs ?? 24 * 3600 * 1000);
   const old = all.filter((o) => o.lastModified.getTime() < cutoff);
   if (old.length === 0) return 0;
-  const known = await deps.db.asService((tx) => tx.query<{ storage_key: string }>(`select storage_key from public.media_variants where storage_key = any($1::text[])`, [old.map((o) => o.key)]));
+  const known = await deps.db.asService((tx) =>
+    tx.query<{ storage_key: string }>(`select storage_key from public.media_variants where storage_key = any($1::text[])`, [old.map((o) => o.key)]),
+  );
   const keep = new Set(known.rows.map((r) => r.storage_key));
   let removed = 0;
   for (const o of old) {

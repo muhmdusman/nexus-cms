@@ -2,6 +2,7 @@
 name: seo-engine
 description: Implement metadata, JSON-LD, sitemap, robots, redirects, and the SEO analyzer in @nexus-cms/seo.
 ---
+
 # SEO engine
 
 - `@nexus-cms/seo` must work without database or auth packages: pure functions in, objects out.

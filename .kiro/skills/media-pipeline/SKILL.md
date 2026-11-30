@@ -2,6 +2,7 @@
 name: media-pipeline
 description: Work on uploads, storage adapters, the media worker, Sharp variants, scanning, and media status handling.
 ---
+
 # Media pipeline
 
 Read `docs/adr/0005-media-pipeline.md` and `docs/adr/0008-provider-independence.md` first.

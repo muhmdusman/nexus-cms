@@ -4,7 +4,16 @@ import { container } from "@/server/container";
 import { rangedResponse } from "@/app/api/media/range";
 
 export const dynamic = "force-dynamic";
-const MIME: Record<string, string> = { webp: "image/webp", avif: "image/avif", jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", gif: "image/gif", mp4: "video/mp4", pdf: "application/pdf" };
+const MIME: Record<string, string> = {
+  webp: "image/webp",
+  avif: "image/avif",
+  jpeg: "image/jpeg",
+  jpg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  pdf: "application/pdf",
+};
 
 /**
  * Public asset delivery for local mode. Serves a processed object only if the database says it is a

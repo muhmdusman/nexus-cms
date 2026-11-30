@@ -4,7 +4,23 @@ import { useState } from "react";
 import type { FieldType as ContentFieldType } from "@nexus-cms/content";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from "lucide-react";
-import { Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Field, Input, Label, Select, Switch, Textarea } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Field,
+  Input,
+  Label,
+  Select,
+  Switch,
+  Textarea,
+} from "@nexus-cms/ui";
 import { createContentTypeAction, updateContentTypeAction } from "@/actions/content-types";
 import { useAction } from "./use-action";
 
@@ -108,7 +124,11 @@ function cleanDef(row: Row): FieldDefinitionValue {
     if (d.min !== undefined && Number.isFinite(d.min)) out.min = d.min;
     if (d.max !== undefined && Number.isFinite(d.max)) out.max = d.max;
   }
-  if (d.type === "select") out.options = row.optionsText.split("\n").map((o) => o.trim()).filter(Boolean);
+  if (d.type === "select")
+    out.options = row.optionsText
+      .split("\n")
+      .map((o) => o.trim())
+      .filter(Boolean);
   if (d.type === "reference") {
     if (d.to) out.to = d.to;
     if (d.multiple) out.multiple = true;
@@ -130,7 +150,13 @@ export function TypeEditor({ siteId, mode, canManage, initial, targetTypes }: Ty
   const [prefixEdited, setPrefixEdited] = useState(mode === "edit");
   const [hasBody, setHasBody] = useState(initial?.hasBody ?? true);
   const [rows, setRows] = useState<Row[]>(() =>
-    (initial?.fields ?? []).map((def) => ({ uid: nextUid(), keyEdited: true, locked: lockedKeys.has(def.key), optionsText: (def.options ?? []).join("\n"), def })),
+    (initial?.fields ?? []).map((def) => ({
+      uid: nextUid(),
+      keyEdited: true,
+      locked: lockedKeys.has(def.key),
+      optionsText: (def.options ?? []).join("\n"),
+      def,
+    })),
   );
   const [localError, setLocalError] = useState<string | null>(null);
   const readOnly = !canManage;
@@ -214,7 +240,11 @@ export function TypeEditor({ siteId, mode, canManage, initial, targetTypes }: Ty
               }}
             />
           </Field>
-          <Field label="Key" required hint={mode === "create" ? "Used by the API. Lowercase letters, digits and underscores. Cannot change later." : "The key cannot be changed."}>
+          <Field
+            label="Key"
+            required
+            hint={mode === "create" ? "Used by the API. Lowercase letters, digits and underscores. Cannot change later." : "The key cannot be changed."}
+          >
             <Input
               value={key}
               maxLength={41}
@@ -227,7 +257,11 @@ export function TypeEditor({ siteId, mode, canManage, initial, targetTypes }: Ty
               }}
             />
           </Field>
-          <Field label="URL prefix" required={!isBuiltin} hint={isBuiltin ? "Fixed for built-in types." : `Public address: /${urlPrefix || "prefix"}/entry-slug`}>
+          <Field
+            label="URL prefix"
+            required={!isBuiltin}
+            hint={isBuiltin ? "Fixed for built-in types." : `Public address: /${urlPrefix || "prefix"}/entry-slug`}
+          >
             <Input
               value={urlPrefix}
               maxLength={40}
@@ -265,7 +299,9 @@ export function TypeEditor({ siteId, mode, canManage, initial, targetTypes }: Ty
               variant="secondary"
               size="sm"
               disabled={rows.length >= 40}
-              onClick={() => setRows((rs) => [...rs, { uid: nextUid(), keyEdited: false, locked: false, optionsText: "", def: { key: "", label: "", type: "text" } }])}
+              onClick={() =>
+                setRows((rs) => [...rs, { uid: nextUid(), keyEdited: false, locked: false, optionsText: "", def: { key: "", label: "", type: "text" } }])
+              }
             >
               <Plus aria-hidden="true" />
               Add field
@@ -274,7 +310,9 @@ export function TypeEditor({ siteId, mode, canManage, initial, targetTypes }: Ty
         </CardHeader>
         <CardContent>
           {rows.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-fg">No custom fields. Entries have a title, address{hasBody ? ", body" : ""} and SEO settings.</p>
+            <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-fg">
+              No custom fields. Entries have a title, address{hasBody ? ", body" : ""} and SEO settings.
+            </p>
           ) : (
             <ol className="grid gap-4" data-testid="field-list">
               {rows.map((row, i) => (
@@ -370,14 +408,27 @@ function FieldRow({
           />
         </Field>
         <Field label="Key" required hint="Lowercase letters, digits, underscores">
-          <Input value={d.key} maxLength={41} disabled={readOnly} spellCheck={false} onChange={(e) => onChange({ key: e.target.value.toLowerCase() }, { keyEdited: true })} />
+          <Input
+            value={d.key}
+            maxLength={41}
+            disabled={readOnly}
+            spellCheck={false}
+            onChange={(e) => onChange({ key: e.target.value.toLowerCase() }, { keyEdited: true })}
+          />
         </Field>
         <Field label="Type">
           <Select value={d.type} disabled={readOnly} options={FIELD_TYPE_OPTIONS} onChange={(e) => onChange({ type: e.target.value as FieldType })} />
         </Field>
         {d.type === "text" || d.type === "textarea" ? (
           <Field label="Maximum length" hint={d.type === "text" ? "Default 300" : "Default 5000"}>
-            <Input type="number" min={1} max={20000} value={d.maxLength ?? ""} disabled={readOnly} onChange={(e) => onChange({ maxLength: num(e.target.value) })} />
+            <Input
+              type="number"
+              min={1}
+              max={20000}
+              value={d.maxLength ?? ""}
+              disabled={readOnly}
+              onChange={(e) => onChange({ maxLength: num(e.target.value) })}
+            />
           </Field>
         ) : null}
         {d.type === "number" ? (
@@ -398,10 +449,21 @@ function FieldRow({
         {d.type === "reference" ? (
           <>
             <Field label="Target type" required>
-              <Select value={d.to ?? ""} disabled={readOnly} placeholder="Choose a type" options={targetTypes.map((t) => ({ value: t.key, label: t.name }))} onChange={(e) => onChange({ to: e.target.value || undefined })} />
+              <Select
+                value={d.to ?? ""}
+                disabled={readOnly}
+                placeholder="Choose a type"
+                options={targetTypes.map((t) => ({ value: t.key, label: t.name }))}
+                onChange={(e) => onChange({ to: e.target.value || undefined })}
+              />
             </Field>
             <div className="flex items-center gap-2 self-end pb-2">
-              <Checkbox id={`multiple-${row.uid}`} checked={d.multiple === true} disabled={readOnly} onCheckedChange={(c) => onChange({ multiple: c === true })} />
+              <Checkbox
+                id={`multiple-${row.uid}`}
+                checked={d.multiple === true}
+                disabled={readOnly}
+                onCheckedChange={(c) => onChange({ multiple: c === true })}
+              />
               <Label htmlFor={`multiple-${row.uid}`}>Allow several</Label>
             </div>
           </>

@@ -40,8 +40,18 @@ function ctx(overrides: Partial<BlockRenderContext> = {}): BlockRenderContext {
 }
 
 const EXPECTED_TYPES = [
-  "hero", "cta", "feature_grid", "testimonials", "pricing", "faq", "stats", "gallery",
-  "article_list", "author_profile", "newsletter", "logo_cloud",
+  "hero",
+  "cta",
+  "feature_grid",
+  "testimonials",
+  "pricing",
+  "faq",
+  "stats",
+  "gallery",
+  "article_list",
+  "author_profile",
+  "newsletter",
+  "logo_cloud",
 ];
 
 /** Realistic data for every block, including images, to exercise all render paths. */
@@ -76,11 +86,15 @@ const SAMPLES: Record<string, unknown> = {
   },
   pricing: {
     heading: "Plans",
-    plans: [
-      { name: "Team", price: "$9", period: "/mo", description: "d", features: "One\n\nTwo\n", ctaLabel: "Buy", ctaUrl: "/buy", highlighted: true },
+    plans: [{ name: "Team", price: "$9", period: "/mo", description: "d", features: "One\n\nTwo\n", ctaLabel: "Buy", ctaUrl: "/buy", highlighted: true }],
+  },
+  faq: {
+    heading: "FAQ",
+    items: [
+      { question: "Is it free?", answer: "Yes." },
+      { question: "Can I export?", answer: "Any time." },
     ],
   },
-  faq: { heading: "FAQ", items: [{ question: "Is it free?", answer: "Yes." }, { question: "Can I export?", answer: "Any time." }] },
   stats: { heading: "Numbers", items: [{ value: "42", label: "Answers" }] },
   gallery: {
     heading: "Photos",
@@ -214,9 +228,7 @@ describe("URL safety", () => {
       expect(isSafeUrl(url)).toBe(false);
       expect(validateBlockData("cta", { ...(SAMPLES["cta"] as object), buttonUrl: url }).ok).toBe(false);
       expect(validateBlockData("hero", { heading: "x", primaryCtaUrl: url }).ok).toBe(false);
-      expect(
-        validateBlockData("author_profile", { name: "x", links: [{ label: "l", url }] }).ok,
-      ).toBe(false);
+      expect(validateBlockData("author_profile", { name: "x", links: [{ label: "l", url }] }).ok).toBe(false);
     });
   }
 
@@ -257,7 +269,15 @@ describe("text limits and field kinds", () => {
       { name: "a", label: "A", kind: "textarea" },
       { name: "u", label: "U", kind: "url" },
       { name: "i", label: "I", kind: "image" },
-      { name: "s", label: "S", kind: "select", options: [{ value: "x", label: "X" }, { value: "y", label: "Y" }] },
+      {
+        name: "s",
+        label: "S",
+        kind: "select",
+        options: [
+          { value: "x", label: "X" },
+          { value: "y", label: "Y" },
+        ],
+      },
       { name: "n", label: "N", kind: "number", min: 2, max: 4 },
       { name: "b", label: "B", kind: "boolean" },
       { name: "l", label: "L", kind: "list", maxItems: 1, itemFields: [{ name: "v", label: "V", kind: "text", required: true }] },
@@ -305,7 +325,17 @@ describe("images", () => {
 
   it("survives a throwing resolver", () => {
     const html = renderToStaticMarkup(
-      <>{renderBlock("hero", SAMPLES["hero"], ctx({ resolveImage: () => { throw new Error("boom"); } }))}</>,
+      <>
+        {renderBlock(
+          "hero",
+          SAMPLES["hero"],
+          ctx({
+            resolveImage: () => {
+              throw new Error("boom");
+            },
+          }),
+        )}
+      </>,
     );
     expect(html).toContain("Build faster");
     expect(html).not.toContain("<img");
@@ -340,7 +370,16 @@ describe("article_list", () => {
   it("skips entries with unsafe hrefs", () => {
     render(
       <main>
-        {renderBlock("article_list", { count: 5 }, ctx({ recentEntries: [{ title: "Bad", href: "javascript:alert(1)" }, { title: "Good", href: "/good" }] }))}
+        {renderBlock(
+          "article_list",
+          { count: 5 },
+          ctx({
+            recentEntries: [
+              { title: "Bad", href: "javascript:alert(1)" },
+              { title: "Good", href: "/good" },
+            ],
+          }),
+        )}
       </main>,
     );
     expect(screen.queryByText("Bad")).toBeNull();

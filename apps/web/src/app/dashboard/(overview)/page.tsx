@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDashboardSummary, listActivity, listMyOrganizations, type DashboardSummary } from "@nexus-cms/content";
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, buttonVariants } from "@nexus-cms/ui";
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, buttonVariants } from "@nexus-cms/ui";
 import { Activity, CalendarClock, ExternalLink, FileText, Globe, ImageIcon, MessageSquareWarning, PenLine, Users } from "lucide-react";
 import { CreateOrganizationForm, CreateSiteForm } from "@/components/dashboard/create-forms";
 import { formatDateTime, timeAgo } from "@/components/dashboard/format";
@@ -60,14 +60,24 @@ export default async function DashboardPage() {
           icon={<MessageSquareWarning aria-hidden="true" className="size-4 text-warning" />}
           empty="Nothing is waiting for review."
           testId="awaiting-review"
-          items={summary.awaitingReview.map((e) => ({ id: e.id, title: e.title, siteName: e.siteName, meta: e.requestedAt ? `requested ${timeAgo(e.requestedAt, now)}` : "review requested" }))}
+          items={summary.awaitingReview.map((e) => ({
+            id: e.id,
+            title: e.title,
+            siteName: e.siteName,
+            meta: e.requestedAt ? `requested ${timeAgo(e.requestedAt, now)}` : "review requested",
+          }))}
         />
         <EntryListCard
           title="Scheduled"
           icon={<CalendarClock aria-hidden="true" className="size-4 text-primary" />}
           empty="No publishing is scheduled."
           testId="scheduled-items"
-          items={summary.scheduled.map((e) => ({ id: e.id, title: e.title, siteName: e.siteName, meta: `${e.action === "unpublish" ? "Unpublish" : "Publish"} ${formatDateTime(e.runAt)}` }))}
+          items={summary.scheduled.map((e) => ({
+            id: e.id,
+            title: e.title,
+            siteName: e.siteName,
+            meta: `${e.action === "unpublish" ? "Unpublish" : "Publish"} ${formatDateTime(e.runAt)}`,
+          }))}
         />
         <Card className="lg:col-span-1">
           <CardHeader>
@@ -130,7 +140,10 @@ export default async function DashboardPage() {
               {org.sites.map((site) => (
                 <Card key={site.id} className="relative flex flex-col justify-between transition-colors hover:border-primary/60">
                   <CardHeader>
-                    <Link href={`/dashboard/sites/${site.id}`} className="text-base font-semibold text-fg after:absolute after:inset-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link
+                      href={`/dashboard/sites/${site.id}`}
+                      className="text-base font-semibold text-fg after:absolute after:inset-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                       {site.name}
                     </Link>
                     <CardDescription className="truncate">
@@ -139,7 +152,12 @@ export default async function DashboardPage() {
                   </CardHeader>
                   <CardContent className="flex items-center gap-2 text-sm text-muted-fg">
                     <Globe aria-hidden="true" className="size-4" />
-                    <a href={`/s/${org.slug}/${site.slug}`} target="_blank" rel="noreferrer" className="relative z-10 inline-flex items-center gap-1 hover:text-primary hover:underline">
+                    <a
+                      href={`/s/${org.slug}/${site.slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="relative z-10 inline-flex items-center gap-1 hover:text-primary hover:underline"
+                    >
                       View site
                       <ExternalLink aria-hidden="true" className="size-3" />
                       <span className="sr-only">(opens in a new tab)</span>
@@ -206,7 +224,19 @@ function Stats({ summary }: { summary: DashboardSummary }) {
   );
 }
 
-function EntryListCard({ title, icon, empty, items, testId }: { title: string; icon: React.ReactNode; empty: string; testId: string; items: { id: string; title: string; siteName: string; meta: string }[] }) {
+function EntryListCard({
+  title,
+  icon,
+  empty,
+  items,
+  testId,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  empty: string;
+  testId: string;
+  items: { id: string; title: string; siteName: string; meta: string }[];
+}) {
   return (
     <Card>
       <CardHeader>

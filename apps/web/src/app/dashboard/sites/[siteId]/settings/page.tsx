@@ -30,7 +30,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ siteI
 
   return (
     <div className="grid gap-8">
-      <PageHeader title="Settings" description="Name, navigation, footer, theme and home page of this website." breadcrumbs={[{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: "Settings" }]} />
+      <PageHeader
+        title="Settings"
+        description="Name, navigation, footer, theme and home page of this website."
+        breadcrumbs={[{ label: site.name, href: `/dashboard/sites/${site.id}` }, { label: "Settings" }]}
+      />
       <nav aria-label="Settings sections" className="-mt-2 flex flex-wrap gap-2 text-sm">
         {[...SECTIONS, ...(site.canDelete ? [{ id: "danger", label: "Danger zone" }] : [])].map((x) => (
           <a key={x.id} href={`#${x.id}`} className="rounded-full border border-border px-3 py-1 text-muted-fg hover:bg-muted hover:text-fg">
@@ -45,7 +49,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ siteI
           <CardTitle as="h2">General</CardTitle>
         </CardHeader>
         <CardContent>
-          <GeneralSettingsForm siteId={site.id} initial={{ name: site.name, description: s.description, logoMediaId: s.logoMediaId }} media={mediaOptions} canManage={can} />
+          <GeneralSettingsForm
+            siteId={site.id}
+            initial={{ name: site.name, description: s.description, logoMediaId: s.logoMediaId }}
+            media={mediaOptions}
+            canManage={can}
+          />
         </CardContent>
       </Card>
 

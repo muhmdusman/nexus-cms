@@ -44,7 +44,16 @@ export {
   type SkeletonAspect,
 } from "./skeleton.tsx";
 export { PageHeader, type PageHeaderProps } from "./page-header.tsx";
-export { ThemeProvider, useTheme, ThemeToggle, type ThemePreference, type ResolvedTheme, type ThemeContextValue, type ThemeProviderProps, type ThemeToggleProps } from "./theme.tsx";
+export {
+  ThemeProvider,
+  useTheme,
+  ThemeToggle,
+  type ThemePreference,
+  type ResolvedTheme,
+  type ThemeContextValue,
+  type ThemeProviderProps,
+  type ThemeToggleProps,
+} from "./theme.tsx";
 export { themeInitScript, THEME_STORAGE_KEY } from "./theme-script.ts";
 export { Navbar, type NavbarProps, type NavLink } from "./navbar.tsx";
 export { Sidebar, type SidebarProps, type SidebarSection, type SidebarItem } from "./sidebar.tsx";

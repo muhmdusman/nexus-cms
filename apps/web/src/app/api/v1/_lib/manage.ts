@@ -29,7 +29,9 @@ export const serializeEntry = (e: EntryDetail) => ({
   summary: e.summary,
   document: e.type.hasBody ? e.document : null,
   fields: e.fields,
-  relations: Object.fromEntries(Object.entries(e.relations).map(([k, v]) => [k, v.map((r) => ({ id: r.id, title: r.title, typeKey: r.typeKey, status: r.status }))])),
+  relations: Object.fromEntries(
+    Object.entries(e.relations).map(([k, v]) => [k, v.map((r) => ({ id: r.id, title: r.title, typeKey: r.typeKey, status: r.status }))]),
+  ),
   featuredMediaId: e.featuredMediaId,
   seo: e.seo,
   reviewNote: e.reviewNote,

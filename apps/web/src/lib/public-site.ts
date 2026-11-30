@@ -145,7 +145,6 @@ export function buildAppRobotsTxt(appUrl: string, sites: readonly SiteRobots[]):
 
 // ------------------------------------------------------------------------------------------------- RSS 2.0
 
-// eslint-disable-next-line no-control-regex
 const XML_INVALID = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g;
 
 /** Escapes text for XML element content and attribute values; removes characters XML 1.0 does not allow. */
@@ -188,7 +187,10 @@ export function buildRssXml(ch: RssChannel): string {
       "    </item>",
     ].join("\n");
   });
-  const latest = ch.items.map((i) => Date.parse(i.publishedAt)).filter((t) => !Number.isNaN(t)).sort((a, b) => b - a)[0];
+  const latest = ch.items
+    .map((i) => Date.parse(i.publishedAt))
+    .filter((t) => !Number.isNaN(t))
+    .sort((a, b) => b - a)[0];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
@@ -224,7 +226,12 @@ export function humanizeKey(key: string): string {
   return words ? words[0]!.toUpperCase() + words.slice(1) : key;
 }
 
-export type FieldValue = { kind: "text"; value: string } | { kind: "url"; value: string } | { kind: "date"; value: string } | { kind: "ref"; id: string } | { kind: "list"; items: FieldValue[] };
+export type FieldValue =
+  | { kind: "text"; value: string }
+  | { kind: "url"; value: string }
+  | { kind: "date"; value: string }
+  | { kind: "ref"; id: string }
+  | { kind: "list"; items: FieldValue[] };
 
 /**
  * Classifies a stored custom field value for safe display. Strings, numbers and booleans become text (React escapes
@@ -243,7 +250,10 @@ export function classifyFieldValue(v: unknown, depth = 0): FieldValue | null {
   if (typeof v === "number") return Number.isFinite(v) ? { kind: "text", value: String(v) } : null;
   if (typeof v === "boolean") return { kind: "text", value: v ? "Yes" : "No" };
   if (Array.isArray(v) && depth === 0) {
-    const items = v.slice(0, 50).map((x) => classifyFieldValue(x, 1)).filter((x): x is FieldValue => x !== null);
+    const items = v
+      .slice(0, 50)
+      .map((x) => classifyFieldValue(x, 1))
+      .filter((x): x is FieldValue => x !== null);
     return items.length ? { kind: "list", items } : null;
   }
   return null;

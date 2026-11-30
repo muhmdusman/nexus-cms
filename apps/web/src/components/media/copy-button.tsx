@@ -5,7 +5,13 @@ import { useState } from "react";
 import { Button, toast, type ButtonProps } from "@nexus-cms/ui";
 
 /** Copies `value` to the clipboard and confirms it. */
-export function CopyButton({ value, label = "Copy", size = "sm", variant = "secondary", ...props }: { value: string; label?: string } & Omit<ButtonProps, "onClick" | "children">) {
+export function CopyButton({
+  value,
+  label = "Copy",
+  size = "sm",
+  variant = "secondary",
+  ...props
+}: { value: string; label?: string } & Omit<ButtonProps, "onClick" | "children">) {
   const [copied, setCopied] = useState(false);
   return (
     <Button

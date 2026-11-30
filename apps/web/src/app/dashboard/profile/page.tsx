@@ -2,7 +2,22 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Monitor, Smartphone } from "lucide-react";
 import { getProfile } from "@nexus-cms/content";
-import { Alert, Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nexus-cms/ui";
 import { ChangePasswordForm, DisplayNameForm, SignOutOthersButton } from "@/components/profile/profile-forms";
 import { container } from "@/server/container";
 import { requireUser, SESSION_COOKIE } from "@/server/session";
@@ -12,10 +27,30 @@ export const metadata: Metadata = { title: "Your profile", robots: { index: fals
 /** A readable summary of a User-Agent header ("Firefox on macOS"). Falls back to the raw value. */
 function describeAgent(ua: string | null): { label: string; mobile: boolean } {
   if (!ua) return { label: "Unknown device", mobile: false };
-  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : null;
-  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : null;
+  const browser = /Edg\//.test(ua)
+    ? "Edge"
+    : /OPR\//.test(ua)
+      ? "Opera"
+      : /Firefox\//.test(ua)
+        ? "Firefox"
+        : /Chrome\//.test(ua)
+          ? "Chrome"
+          : /Safari\//.test(ua)
+            ? "Safari"
+            : null;
+  const os = /iPhone|iPad/.test(ua)
+    ? "iOS"
+    : /Android/.test(ua)
+      ? "Android"
+      : /Mac OS X/.test(ua)
+        ? "macOS"
+        : /Windows/.test(ua)
+          ? "Windows"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : null;
   const mobile = /Mobile|iPhone|Android/.test(ua);
-  return { label: browser && os ? `${browser} on ${os}` : browser ?? os ?? ua.slice(0, 60), mobile };
+  return { label: browser && os ? `${browser} on ${os}` : (browser ?? os ?? ua.slice(0, 60)), mobile };
 }
 
 const when = (d: Date) => d.toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
@@ -39,7 +74,9 @@ export default async function ProfilePage() {
             {user.emailVerified ? null : " (email not verified)"}
           </CardDescription>
         </CardHeader>
-        <CardContent>{profile.ok ? <DisplayNameForm displayName={profile.value.displayName} /> : <Alert tone="danger">{profile.error.message}</Alert>}</CardContent>
+        <CardContent>
+          {profile.ok ? <DisplayNameForm displayName={profile.value.displayName} /> : <Alert tone="danger">{profile.error.message}</Alert>}
+        </CardContent>
       </Card>
 
       <Card>

@@ -63,12 +63,12 @@ values, and each key in `relations` replaces that relation.
 
 Every failure is a `NexusApiError`:
 
-| property | meaning |
-| --- | --- |
-| `status` | HTTP status, or `0` for transport failures |
-| `code` | API error code (`invalid_input`, `unauthorized`, `insufficient_scope`, `not_found`, `conflict`, `slug_taken`, `rate_limited`, ...) or `timeout`, `network_error`, `invalid_response`, `missing_api_key` |
-| `details` | validation messages (may be empty) |
-| `retryAfterSeconds` | from `Retry-After` on 429 |
+| property            | meaning                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`            | HTTP status, or `0` for transport failures                                                                                                                                                              |
+| `code`              | API error code (`invalid_input`, `unauthorized`, `insufficient_scope`, `not_found`, `conflict`, `slug_taken`, `rate_limited`, ...) or `timeout`, `network_error`, `invalid_response`, `missing_api_key` |
+| `details`           | validation messages (may be empty)                                                                                                                                                                      |
+| `retryAfterSeconds` | from `Retry-After` on 429                                                                                                                                                                               |
 
 ```ts
 import { isNexusApiError } from "@nexus-cms/sdk";

@@ -27,7 +27,8 @@ const entryImages = (e: SitemapEntry): string[] => [...new Set((e.images ?? []).
 function urlRow(e: SitemapEntry): string {
   let row = `  <url><loc>${xmlEscape(e.loc)}</loc>${lastmodTag(e.lastmod)}`;
   if (e.changefreq !== undefined && (CHANGEFREQ_VALUES as readonly string[]).includes(e.changefreq)) row += `<changefreq>${e.changefreq}</changefreq>`;
-  if (typeof e.priority === "number" && Number.isFinite(e.priority) && e.priority >= 0 && e.priority <= 1) row += `<priority>${(Math.round(e.priority * 10) / 10).toFixed(1)}</priority>`;
+  if (typeof e.priority === "number" && Number.isFinite(e.priority) && e.priority >= 0 && e.priority <= 1)
+    row += `<priority>${(Math.round(e.priority * 10) / 10).toFixed(1)}</priority>`;
   for (const img of entryImages(e)) row += `<image:image><image:loc>${xmlEscape(img)}</image:loc></image:image>`;
   return `${row}</url>`;
 }

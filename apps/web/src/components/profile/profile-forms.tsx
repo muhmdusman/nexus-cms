@@ -12,7 +12,14 @@ export function DisplayNameForm({ displayName }: { displayName: string | null })
       {state?.error ? <Alert tone="danger">{state.error}</Alert> : null}
       {state?.message ? <Alert tone="success">{state.message}</Alert> : null}
       <Field label="Display name" hint="Shown to other members and as the author name on content. Leave empty to show your email address.">
-        <Input name="displayName" defaultValue={state?.values?.displayName ?? displayName ?? ""} maxLength={80} autoComplete="name" data-testid="display-name" key={state?.values?.displayName ?? "initial"} />
+        <Input
+          name="displayName"
+          defaultValue={state?.values?.displayName ?? displayName ?? ""}
+          maxLength={80}
+          autoComplete="name"
+          data-testid="display-name"
+          key={state?.values?.displayName ?? "initial"}
+        />
       </Field>
       <div>
         <Button type="submit" loading={pending}>

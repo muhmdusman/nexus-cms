@@ -2,8 +2,7 @@
  * Shared size/shape classes. Components and their skeletons both import these
  * so the loading state has the same dimensions as the loaded state.
  */
-export const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+export const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 export const cardClasses = {
   root: "rounded-lg border border-border bg-surface text-fg shadow-sm",

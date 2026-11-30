@@ -1,11 +1,4 @@
-export type {
-  FieldKind,
-  FieldDef,
-  BlockImage,
-  BlockEntrySummary,
-  BlockRenderContext,
-  BlockDefinition,
-} from "./types.ts";
+export type { FieldKind, FieldDef, BlockImage, BlockEntrySummary, BlockRenderContext, BlockDefinition } from "./types.ts";
 export { schemaFromFields, isSafeUrl, isHttpsUrl, isAssetId, linkHref } from "./schema.ts";
 export { BLOCKS, getBlock, validateBlockData, renderBlock, faqItems } from "./registry.ts";
 export type { HeroData } from "./blocks/hero.tsx";

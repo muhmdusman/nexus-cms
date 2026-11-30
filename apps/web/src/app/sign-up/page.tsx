@@ -36,7 +36,13 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
           hidden={{ next }}
           fields={[
             { name: "email", label: "Email", type: "email", autoComplete: "email" },
-            { name: "password", label: "Password", type: "password", autoComplete: "new-password", hint: "At least 12 characters. A few random words work well." },
+            {
+              name: "password",
+              label: "Password",
+              type: "password",
+              autoComplete: "new-password",
+              hint: "At least 12 characters. A few random words work well.",
+            },
           ]}
         />
       </div>

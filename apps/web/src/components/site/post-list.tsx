@@ -10,11 +10,27 @@ export function formatDate(iso: string): string {
 }
 
 /** Responsive <picture> from processed variants (AVIF and WebP sources, intrinsic size against layout shift). */
-export function SitePicture({ image, alt, sizes, className, priority, testId }: { image: ResolvedImage; alt: string; sizes: string; className?: string; priority?: boolean; testId?: string }) {
+export function SitePicture({
+  image,
+  alt,
+  sizes,
+  className,
+  priority,
+  testId,
+}: {
+  image: ResolvedImage;
+  alt: string;
+  sizes: string;
+  className?: string;
+  priority?: boolean;
+  testId?: string;
+}) {
   return (
     <picture>
-      {image.sources?.map((s) => <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />)}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {image.sources?.map((s) => (
+        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+      ))}
+      {}
       <img
         src={image.src}
         alt={alt}
@@ -42,13 +58,22 @@ export function PostList({ items, media, base, headingLevel = 2 }: { items: Publ
           <li key={i.entryId}>
             <article className="group grid gap-4 sm:grid-cols-[minmax(0,14rem)_1fr] sm:items-start">
               {img ? (
-                <a href={href} tabIndex={-1} aria-hidden="true" className="block overflow-hidden rounded-[var(--site-radius)] border border-[var(--site-border)]">
+                <a
+                  href={href}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="block overflow-hidden rounded-[var(--site-radius)] border border-[var(--site-border)]"
+                >
                   <SitePicture image={img} alt="" sizes="(min-width: 640px) 14rem, 100vw" className="aspect-video h-auto w-full object-cover" />
                 </a>
               ) : null}
               <div className={img ? "" : "sm:col-span-2"}>
                 <H className="text-xl font-semibold tracking-tight">
-                  <a href={href} className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-[var(--site-primary)]" data-testid="post-link">
+                  <a
+                    href={href}
+                    className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-[var(--site-primary)]"
+                    data-testid="post-link"
+                  >
                     {i.title}
                   </a>
                 </H>
@@ -66,7 +91,18 @@ export function PostList({ items, media, base, headingLevel = 2 }: { items: Publ
 }
 
 /** A post list with its empty state and pagination. `path` is the site-relative URL of the listing page. */
-export function PostListing({ items, total, page, perPage, media, base, path, emptyTitle, emptyDescription, headingLevel }: {
+export function PostListing({
+  items,
+  total,
+  page,
+  perPage,
+  media,
+  base,
+  path,
+  emptyTitle,
+  emptyDescription,
+  headingLevel,
+}: {
   items: PublishedListEntry[];
   total: number;
   page: number;

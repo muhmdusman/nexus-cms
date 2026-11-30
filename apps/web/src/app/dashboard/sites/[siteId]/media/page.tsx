@@ -2,7 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, Film, ImageIcon, ImageOff } from "lucide-react";
 import { listMedia, type MediaListItem } from "@nexus-cms/media";
-import { Alert, Badge, buttonVariants, Card, EmptyState, PageHeader, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@nexus-cms/ui";
+import {
+  Alert,
+  Badge,
+  buttonVariants,
+  Card,
+  EmptyState,
+  PageHeader,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nexus-cms/ui";
 import { MediaToolbar } from "@/components/media/media-toolbar";
 import { formatDate, formatDimensions, formatDuration, formatSize, KIND_LABELS, mediaStatus } from "@/components/media/media-format";
 import { ProcessingRefresher } from "@/components/media/processing-refresher";
@@ -24,7 +38,8 @@ function Thumb({ item, className }: { item: MediaListItem; className: string }) 
       <img src={dashboardMediaUrl(item.id, item.thumbnail)} alt={item.altText ?? ""} loading="lazy" decoding="async" className={`${className} object-cover`} />
     );
   }
-  const Icon = item.status === "REJECTED" || item.status === "FAILED" ? ImageOff : item.kind === "video" ? Film : item.kind === "document" ? FileText : ImageIcon;
+  const Icon =
+    item.status === "REJECTED" || item.status === "FAILED" ? ImageOff : item.kind === "video" ? Film : item.kind === "document" ? FileText : ImageIcon;
   return (
     <div className={`${className} flex items-center justify-center bg-muted`}>
       <Icon className="size-8 text-muted-fg" aria-hidden />
@@ -106,7 +121,10 @@ export default async function MediaLibraryPage({ params, searchParams }: { param
                 const s = mediaStatus(item.status);
                 return (
                   <li key={item.id} data-testid="media-item" data-status={item.status}>
-                    <Link href={`${base}/${item.id}`} className="group block overflow-hidden rounded-lg border border-border bg-surface outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link
+                      href={`${base}/${item.id}`}
+                      className="group block overflow-hidden rounded-lg border border-border bg-surface outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                       <div className="relative">
                         <Thumb item={item} className="aspect-square w-full" />
                         {item.status !== "READY" ? (
@@ -115,7 +133,9 @@ export default async function MediaLibraryPage({ params, searchParams }: { param
                           </Badge>
                         ) : null}
                         {item.kind === "video" && item.durationSeconds !== null ? (
-                          <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">{formatDuration(item.durationSeconds)}</span>
+                          <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+                            {formatDuration(item.durationSeconds)}
+                          </span>
                         ) : null}
                       </div>
                       <div className="p-2">
@@ -166,7 +186,9 @@ export default async function MediaLibraryPage({ params, searchParams }: { param
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{formatSize(item.sizeBytes)}</TableCell>
-                      <TableCell className="whitespace-nowrap">{formatDimensions(item.width, item.height) ?? formatDuration(item.durationSeconds) ?? "\u2014"}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formatDimensions(item.width, item.height) ?? formatDuration(item.durationSeconds) ?? "\u2014"}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap">{formatDate(item.createdAt)}</TableCell>
                     </TableRow>
                   );

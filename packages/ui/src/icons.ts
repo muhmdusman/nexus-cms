@@ -3,8 +3,28 @@
  * not depend on lucide-react directly (e.g. @nexus-cms/blocks feature grids).
  */
 import {
-  BarChart3, Bell, Bolt, BookOpen, Check, Cloud, Code, Globe, Heart, Layers, Lock, Mail, MessageSquare,
-  Rocket, Search, Settings, Shield, Smartphone, Sparkles, Star, Users, Zap,
+  BarChart3,
+  Bell,
+  Bolt,
+  BookOpen,
+  Check,
+  Cloud,
+  Code,
+  Globe,
+  Heart,
+  Layers,
+  Lock,
+  Mail,
+  MessageSquare,
+  Rocket,
+  Search,
+  Settings,
+  Shield,
+  Smartphone,
+  Sparkles,
+  Star,
+  Users,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 

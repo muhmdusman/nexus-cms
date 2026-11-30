@@ -32,9 +32,21 @@ const TOKEN_RE = /^nxk_([a-z0-9]{8})_([A-Za-z0-9_-]{43})$/;
 export async function listApiKeys(db: Database, userId: string, siteId: string): Promise<ContentResult<{ keys: ApiKeyItem[]; canManage: boolean }>> {
   if (!UUID_RE.test(siteId)) return fail("invalid_input", "siteId must be a uuid");
   return db.asUser(userId, async (tx) => {
-    const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'apikeys.manage') as ok from public.sites where id = $1`, [siteId]);
+    const can = await tx.query<{ ok: boolean }>(`select private.has_permission(organization_id, id, 'apikeys.manage') as ok from public.sites where id = $1`, [
+      siteId,
+    ]);
     if (!can.rows[0]) return fail("not_found", "Site not found");
-    const r = await tx.query<{ id: string; name: string; key_prefix: string; scopes: ApiScope[]; created_at: Date; last_used_at: Date | null; expires_at: Date | null; revoked_at: Date | null; created_by_email: string | null }>(
+    const r = await tx.query<{
+      id: string;
+      name: string;
+      key_prefix: string;
+      scopes: ApiScope[];
+      created_at: Date;
+      last_used_at: Date | null;
+      expires_at: Date | null;
+      revoked_at: Date | null;
+      created_by_email: string | null;
+    }>(
       `select k.id, k.name, k.key_prefix, k.scopes, k.created_at, k.last_used_at, k.expires_at, k.revoked_at, p.email::text as created_by_email
          from public.api_keys k left join public.profiles p on p.id = k.created_by where k.site_id = $1 order by k.created_at desc`,
       [siteId],
@@ -67,8 +79,14 @@ export async function createApiKey(
   if (name.length < 1 || name.length > 80) return fail("invalid_input", "Name must be 1-80 characters");
   const scopes = [...new Set(input.scopes)].filter((s): s is ApiScope => (API_SCOPES as readonly string[]).includes(s));
   if (scopes.length === 0 || scopes.length !== new Set(input.scopes).size) return fail("invalid_input", "Choose at least one valid scope");
-  if (input.expiresInDays != null && (!Number.isInteger(input.expiresInDays) || input.expiresInDays < 1 || input.expiresInDays > 3650)) return fail("invalid_input", "Expiry must be 1-3650 days");
-  const prefix = randomBytes(6).toString("base64url").replace(/[^a-z0-9]/gi, "").toLowerCase().padEnd(8, "0").slice(0, 8);
+  if (input.expiresInDays != null && (!Number.isInteger(input.expiresInDays) || input.expiresInDays < 1 || input.expiresInDays > 3650))
+    return fail("invalid_input", "Expiry must be 1-3650 days");
+  const prefix = randomBytes(6)
+    .toString("base64url")
+    .replace(/[^a-z0-9]/gi, "")
+    .toLowerCase()
+    .padEnd(8, "0")
+    .slice(0, 8);
   const token = `nxk_${prefix}_${randomBytes(32).toString("base64url")}`;
   try {
     const r = await db.asUser(userId, (tx) =>
@@ -79,7 +97,12 @@ export async function createApiKey(
       ),
     );
     if (!r.rows[0]) return fail("not_found", "Site not found");
-    await db.asUser(userId, (tx) => tx.query(`select public.record_audit(organization_id, site_id, 'apikey.create', 'api_key', id::text, jsonb_build_object('name', name, 'scopes', scopes)) from public.api_keys where id = $1`, [r.rows[0]!.id]));
+    await db.asUser(userId, (tx) =>
+      tx.query(
+        `select public.record_audit(organization_id, site_id, 'apikey.create', 'api_key', id::text, jsonb_build_object('name', name, 'scopes', scopes)) from public.api_keys where id = $1`,
+        [r.rows[0]!.id],
+      ),
+    );
     return ok({ id: r.rows[0].id, token });
   } catch (e) {
     if (pgCode(e) === "42501") return fail("forbidden", "Only organization admins can create API keys");
@@ -90,9 +113,15 @@ export async function createApiKey(
 export async function revokeApiKey(db: Database, userId: string, input: { siteId: string; id: string }): Promise<ContentResult<{ revoked: true }>> {
   if (!UUID_RE.test(input.siteId) || !UUID_RE.test(input.id)) return fail("invalid_input", "invalid id");
   try {
-    const r = await db.asUser(userId, (tx) => tx.query(`update public.api_keys set revoked_at = now() where id = $1 and site_id = $2 and revoked_at is null`, [input.id, input.siteId]));
+    const r = await db.asUser(userId, (tx) =>
+      tx.query(`update public.api_keys set revoked_at = now() where id = $1 and site_id = $2 and revoked_at is null`, [input.id, input.siteId]),
+    );
     if (r.rowCount !== 1) return fail("forbidden", "Key not found or already revoked");
-    await db.asUser(userId, (tx) => tx.query(`select public.record_audit(organization_id, site_id, 'apikey.revoke', 'api_key', id::text, '{}'::jsonb) from public.api_keys where id = $1`, [input.id]));
+    await db.asUser(userId, (tx) =>
+      tx.query(`select public.record_audit(organization_id, site_id, 'apikey.revoke', 'api_key', id::text, '{}'::jsonb) from public.api_keys where id = $1`, [
+        input.id,
+      ]),
+    );
     return ok({ revoked: true as const });
   } catch (e) {
     if (pgCode(e) === "42501") return fail("forbidden", "Only organization admins can revoke API keys");

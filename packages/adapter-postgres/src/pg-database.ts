@@ -35,13 +35,10 @@ export class PgDatabase implements Database {
 
   asUser<T>(userId: string, fn: (tx: Transaction) => Promise<T>): Promise<T> {
     if (!UUID_RE.test(userId)) return Promise.reject(new Error("asUser requires a UUID user id"));
-    return this.#run(
-      async (c) => {
-        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
-        await c.query("set local role authenticated");
-      },
-      fn,
-    );
+    return this.#run(async (c) => {
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
+      await c.query("set local role authenticated");
+    }, fn);
   }
 
   asAnonymous<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {

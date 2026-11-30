@@ -45,7 +45,11 @@ export function Sidebar({ sections, label = "Sidebar", className }: SidebarProps
                       focusRing,
                     )}
                   >
-                    {item.icon ? <span aria-hidden="true" className="inline-flex">{item.icon}</span> : null}
+                    {item.icon ? (
+                      <span aria-hidden="true" className="inline-flex">
+                        {item.icon}
+                      </span>
+                    ) : null}
                     <span className="flex-1 truncate">{item.label}</span>
                     {item.badge !== undefined && item.badge !== null ? (
                       <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs text-fg">{item.badge}</span>

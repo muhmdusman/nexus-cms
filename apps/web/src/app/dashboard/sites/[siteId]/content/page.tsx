@@ -1,7 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listContentTypes, listEntries, listMembers, type ListEntriesInput } from "@nexus-cms/content";
-import { Alert, Button, EmptyState, Input, Label, PageHeader, Pagination, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants } from "@nexus-cms/ui";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Input,
+  Label,
+  PageHeader,
+  Pagination,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  buttonVariants,
+} from "@nexus-cms/ui";
 import { FileText, SearchX } from "lucide-react";
 import { EntryRowActions } from "@/components/dashboard/entry-row-actions";
 import { formatDateTime, pageParam, param, singular, timeAgo, withParams } from "@/components/dashboard/format";
@@ -54,7 +70,17 @@ export default async function ContentListPage({ params, searchParams }: { params
 
   const [types, entries, members] = await Promise.all([
     listContentTypes(db, user.id, site.id),
-    listEntries(db, user.id, { siteId: site.id, type: typeKey || undefined, status, q: q || undefined, authorId: author || undefined, sort, dir, page, pageSize: PAGE_SIZE }),
+    listEntries(db, user.id, {
+      siteId: site.id,
+      type: typeKey || undefined,
+      status,
+      q: q || undefined,
+      authorId: author || undefined,
+      sort,
+      dir,
+      page,
+      pageSize: PAGE_SIZE,
+    }),
     listMembers(db, user.id, site.organizationId),
   ]);
   const typeList = types.ok ? types.value : [];
@@ -80,7 +106,13 @@ export default async function ContentListPage({ params, searchParams }: { params
               {typeList
                 .filter((t) => t.key === "post" || t.key === "page")
                 .map((t) => (
-                  <NewEntryDialog key={t.key} siteId={site.id} typeKey={t.key} typeLabel={singular(t.name)} variant={t.key === "post" ? "primary" : "secondary"} />
+                  <NewEntryDialog
+                    key={t.key}
+                    siteId={site.id}
+                    typeKey={t.key}
+                    typeLabel={singular(t.name)}
+                    variant={t.key === "post" ? "primary" : "secondary"}
+                  />
                 ))}
             </>
           )
@@ -89,14 +121,26 @@ export default async function ContentListPage({ params, searchParams }: { params
 
       {typeKey && !type ? <Alert tone="warning" title="Unknown content type">{`This website has no content type "${typeKey}".`}</Alert> : null}
 
-      <form method="get" action={base} className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto]" role="search" aria-label="Filter content" data-testid="content-filters">
+      <form
+        method="get"
+        action={base}
+        className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto]"
+        role="search"
+        aria-label="Filter content"
+        data-testid="content-filters"
+      >
         <div className="grid gap-2">
           <Label htmlFor="content-q">Search</Label>
           <Input id="content-q" name="q" type="search" defaultValue={q} placeholder="Title or address" maxLength={200} />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="content-type">Type</Label>
-          <Select id="content-type" name="type" defaultValue={typeKey} options={[{ value: "", label: "All types" }, ...typeList.map((t) => ({ value: t.key, label: t.name }))]} />
+          <Select
+            id="content-type"
+            name="type"
+            defaultValue={typeKey}
+            options={[{ value: "", label: "All types" }, ...typeList.map((t) => ({ value: t.key, label: t.name }))]}
+          />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="content-status">Status</Label>
@@ -104,7 +148,12 @@ export default async function ContentListPage({ params, searchParams }: { params
         </div>
         <div className="grid gap-2">
           <Label htmlFor="content-author">Author</Label>
-          <Select id="content-author" name="author" defaultValue={author} options={[{ value: "", label: "Anyone" }, ...authors.map((m) => ({ value: m.userId, label: m.displayName || m.email }))]} />
+          <Select
+            id="content-author"
+            name="author"
+            defaultValue={author}
+            options={[{ value: "", label: "Anyone" }, ...authors.map((m) => ({ value: m.userId, label: m.displayName || m.email }))]}
+          />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="content-sort">Sort</Label>
@@ -177,7 +226,12 @@ export default async function ContentListPage({ params, searchParams }: { params
                     </TableCell>
                     {type ? null : <TableCell className="whitespace-nowrap text-muted-fg">{singular(e.typeName)}</TableCell>}
                     <TableCell>
-                      <EntryStatusBadges status={e.status} reviewStatus={e.reviewStatus} scheduledFor={e.scheduledFor} hasUnpublishedChanges={e.hasUnpublishedChanges} />
+                      <EntryStatusBadges
+                        status={e.status}
+                        reviewStatus={e.reviewStatus}
+                        scheduledFor={e.scheduledFor}
+                        hasUnpublishedChanges={e.hasUnpublishedChanges}
+                      />
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-fg">
                       <time dateTime={e.updatedAt} title={formatDateTime(e.updatedAt)}>
@@ -193,7 +247,11 @@ export default async function ContentListPage({ params, searchParams }: { params
               </TableBody>
             </Table>
           </div>
-          <Pagination page={entries.value.page} pageCount={entries.value.pageCount} hrefForPage={(p) => withParams(base, { ...current, page: p === 1 ? undefined : p })} />
+          <Pagination
+            page={entries.value.page}
+            pageCount={entries.value.pageCount}
+            hrefForPage={(p) => withParams(base, { ...current, page: p === 1 ? undefined : p })}
+          />
         </>
       )}
     </div>
