@@ -2,8 +2,10 @@ name: CI
 
 # CI validates the same local workflow a developer uses. It does not replace it.
 
+# Runs on pull requests, on main, and on pushes to ci/** branches. Routine feature-branch pushes do not run CI.
 on:
   push:
+    branches: [main, "ci/**"]
   pull_request:
   workflow_dispatch:
 
@@ -27,12 +29,10 @@ jobs:
           path: pnpm-lock.yaml
           if-no-files-found: warn
       - run: pnpm typecheck
-      - run: pnpm --filter @nexus-cms/core test
-      - run: pnpm --filter @nexus-cms/media test
-      - run: pnpm --filter @nexus-cms/editor test
-      - run: pnpm --filter @nexus-cms/content test
-      - run: pnpm --filter @nexus-cms/runtime test
-      - run: pnpm --filter @nexus-cms/seo test
+      - run: pnpm lint
+      - run: pnpm format:check
+      # Every package's unit tests (database, S3, SMTP and ffmpeg suites skip here; the local-stack job runs them).
+      - run: pnpm test
       - name: Build the web app
         run: |
           set -a; . ./.env.example; set +a
@@ -77,10 +77,13 @@ jobs:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
         run: pnpm --filter @nexus-cms/adapter-postgres test
-      - name: Media pipeline end-to-end (real database)
+      - name: Install ffmpeg (video transcoding)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Media pipeline end-to-end (real database and ffmpeg)
         env:
           DATABASE_URL: postgresql://nexus:nexus_dev_password@127.0.0.1:54322/nexus
           NEXUS_REQUIRE_DB: "1"
+          NEXUS_REQUIRE_FFMPEG: "1"
         run: pnpm --filter @nexus-cms/media test
       - name: Content services (real database)
         env:
@@ -146,11 +149,16 @@ jobs:
         run: |
           set -a; . ./.env.example; set +a
           pnpm --filter @nexus-cms/web build
+      - name: Install ffmpeg (the worker transcodes videos)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Start the media worker and the web app
         run: |
           set -a; . ./.env.example; set +a
           mkdir -p logs
-          export EMAIL_DRIVER=smtp SMTP_URL=smtp://127.0.0.1:1025
+          # The webhook e2e test delivers to a server it starts on 127.0.0.1 (refused unless insecure targets are allowed).
+          export EMAIL_DRIVER=smtp SMTP_URL=smtp://127.0.0.1:1025 WEBHOOK_ALLOW_INSECURE=true
+          # The OIDC e2e test runs a provider stub on 127.0.0.1:9417; the app fetches its discovery document lazily at sign-in.
+          export OIDC_ISSUER=http://127.0.0.1:9417 OIDC_CLIENT_ID=nexus-e2e OIDC_CLIENT_SECRET=e2e-secret OIDC_DISPLAY_NAME="Test SSO"
           nohup node apps/worker/src/main.ts > logs/worker.log 2>&1 &
           nohup pnpm --filter @nexus-cms/web start > logs/web.log 2>&1 &
           for i in $(seq 1 60); do
@@ -160,7 +168,7 @@ jobs:
           curl -fsS http://localhost:3000/api/health
       - name: Install browser
         run: pnpm --filter @nexus-cms/web exec playwright install --with-deps chromium
-      - name: Run the browser tests (acceptance flow, members and invitations, password reset)
+      - name: Run the browser tests
         env:
           MAILPIT_API_URL: http://127.0.0.1:8025
         run: |
@@ -237,7 +245,8 @@ jobs:
       - name: Acceptance test against the containers
         env:
           NEXUS_APP_URL: http://localhost:3000
-        run: pnpm --filter @nexus-cms/web e2e
+        # The other specs need Mailpit and local webhook targets; the e2e job runs them.
+        run: pnpm --filter @nexus-cms/web e2e e2e/acceptance.spec.ts
       - name: Container logs on failure
         if: failure()
         run: docker compose --profile app logs --no-color --tail 100 web worker

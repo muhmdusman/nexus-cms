@@ -12,12 +12,16 @@ export default function ForgotPasswordPage() {
       title="Reset your password"
       subtitle="We'll email you a link to choose a new one."
       footer={
-        <Link href="/sign-in" className="font-medium text-brand-700 hover:underline">
+        <Link href="/sign-in" className="font-medium text-primary hover:underline">
           Back to sign in
         </Link>
       }
     >
-      <AuthForm action={requestPasswordResetAction} submit="Send reset link" fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email" }]} />
+      <AuthForm
+        action={requestPasswordResetAction}
+        submit="Send reset link"
+        fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email" }]}
+      />
     </AuthShell>
   );
 }

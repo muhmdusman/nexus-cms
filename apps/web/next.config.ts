@@ -17,6 +17,12 @@ const config: NextConfig = {
     "@nexus-cms/seo",
     "@nexus-cms/adapter-postgres",
     "@nexus-cms/adapter-s3",
+    "@nexus-cms/adapter-smtp",
+    "@nexus-cms/adapter-oidc",
+    "@nexus-cms/ui",
+    "@nexus-cms/blocks",
+    "@nexus-cms/themes",
+    "@nexus-cms/sdk",
   ],
   // Native or driver packages stay external instead of being bundled.
   serverExternalPackages: ["pg", "sharp"],

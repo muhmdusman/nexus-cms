@@ -22,9 +22,15 @@ const schema = z.object({
 
   STORAGE_DRIVER: z.enum(["s3", "local-fs"]).default("s3"),
   LOCAL_STORAGE_DIR: z.string().default(".local-data/storage"),
-  S3_ENDPOINT: z.string().optional().transform((v) => (v === "" ? undefined : v)),
+  S3_ENDPOINT: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
   /** Origin browsers use to reach S3 when it differs from S3_ENDPOINT (e.g. Docker-internal hostnames). */
-  S3_PUBLIC_ENDPOINT: z.string().optional().transform((v) => (v === "" ? undefined : v)),
+  S3_PUBLIC_ENDPOINT: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
   S3_REGION: z.string().default("us-east-1"),
   S3_FORCE_PATH_STYLE: bool.default(false),
   S3_ACCESS_KEY_ID: z.string().optional(),
@@ -40,12 +46,60 @@ const schema = z.object({
   CLAMAV_PORT: z.coerce.number().int().default(3310),
 
   EMAIL_DRIVER: z.enum(["console", "smtp"]).default("console"),
-  SMTP_URL: z.string().optional().transform((v) => (v === "" ? undefined : v)),
+  SMTP_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
   EMAIL_FROM: z.string().default("NEXUS CMS <no-reply@localhost>"),
   DELIVERY_DRIVER: z.enum(["local"]).default("local"),
   CACHE_DRIVER: z.enum(["memory"]).default("memory"),
 
-  MAX_UPLOAD_BYTES: z.coerce.number().int().min(1024).default(25 * 1024 * 1024),
+  MAX_UPLOAD_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(25 * 1024 * 1024),
+  MAX_VIDEO_UPLOAD_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(200 * 1024 * 1024),
+  MAX_DOCUMENT_UPLOAD_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(25 * 1024 * 1024),
+  MAX_VIDEO_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(4 * 3600)
+    .default(15 * 60),
+
+  /** ffmpeg = local transcoding (default), disabled = refuse video uploads. */
+  VIDEO_DRIVER: z.enum(["ffmpeg", "disabled"]).default("ffmpeg"),
+  FFMPEG_PATH: z.string().default("ffmpeg"),
+  FFPROBE_PATH: z.string().default("ffprobe"),
+
+  RATE_LIMIT_DRIVER: z.enum(["postgres", "memory"]).default("postgres"),
+
+  /** Webhooks may target http:// and private addresses. Development and tests only; refused in production. */
+  WEBHOOK_ALLOW_INSECURE: bool.default(false),
+
+  /** Optional OpenID Connect sign-in (Google, Microsoft, Keycloak, ...). Enabled when all three are set. */
+  OIDC_ISSUER: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
+  OIDC_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
+  OIDC_CLIENT_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
+  OIDC_DISPLAY_NAME: z.string().max(40).default("single sign-on"),
 });
 
 export type NexusConfig = Omit<z.infer<typeof schema>, "NEXUS_ENV"> & { NEXUS_ENV: "development" | "production" };
@@ -77,8 +131,11 @@ export function loadConfig(env: Record<string, string | undefined>): NexusConfig
     problems.push("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required when STORAGE_DRIVER=s3");
   }
   if (cfg.EMAIL_DRIVER === "smtp" && !cfg.SMTP_URL) problems.push("SMTP_URL is required when EMAIL_DRIVER=smtp");
+  const oidcSet = [cfg.OIDC_ISSUER, cfg.OIDC_CLIENT_ID, cfg.OIDC_CLIENT_SECRET].filter(Boolean).length;
+  if (oidcSet > 0 && oidcSet < 3) problems.push("Set all of OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET to enable single sign-on, or none");
   if (cfg.NEXUS_ENV === "production") {
-    if (cfg.EMAIL_DRIVER === "console") problems.push("EMAIL_DRIVER=console only prints emails to the log; production needs smtp so people receive verification and invitation links");
+    if (cfg.EMAIL_DRIVER === "console")
+      problems.push("EMAIL_DRIVER=console only prints emails to the log; production needs smtp so people receive verification and invitation links");
     for (const [key, isPlaceholder, message] of PLACEHOLDER_CHECKS) {
       const v = cfg[key];
       if (typeof v === "string" && isPlaceholder(v)) problems.push(`${message}; generate your own for production`);
@@ -86,6 +143,7 @@ export function loadConfig(env: Record<string, string | undefined>): NexusConfig
     if (cfg.SCANNER_DRIVER === "noop") problems.push("SCANNER_DRIVER=noop scans nothing and is not allowed in production; use clamav");
     if (cfg.STORAGE_DRIVER === "local-fs") problems.push("STORAGE_DRIVER=local-fs is for development; use an S3-compatible store in production");
     if (!cfg.AUTH_REQUIRE_EMAIL_VERIFICATION) problems.push("AUTH_REQUIRE_EMAIL_VERIFICATION=false is for development; production must verify email addresses");
+    if (cfg.WEBHOOK_ALLOW_INSECURE) problems.push("WEBHOOK_ALLOW_INSECURE=true lets webhooks reach internal addresses; not allowed in production");
     if (!cfg.NEXUS_APP_URL.startsWith("https://")) problems.push("NEXUS_APP_URL must use https in production");
   }
   if (problems.length > 0) throw new ConfigError(problems);

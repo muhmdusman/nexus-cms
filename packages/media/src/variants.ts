@@ -73,8 +73,8 @@ export async function generateVariants(
     // Dimensions after EXIF orientation is applied (orientations 5-8 swap width and height).
     const meta = await sharp(bytes, input).metadata();
     const swap = (meta.orientation ?? 1) >= 5;
-    const srcW = (swap ? meta.pageHeight ?? meta.height : meta.width) ?? 0;
-    const srcH = (swap ? meta.width : meta.pageHeight ?? meta.height) ?? 0;
+    const srcW = (swap ? (meta.pageHeight ?? meta.height) : meta.width) ?? 0;
+    const srcH = (swap ? meta.width : (meta.pageHeight ?? meta.height)) ?? 0;
     for (const spec of specs) {
       for (const format of formats) {
         // "cover" produces a centered square crop, never larger than the source. (Sharp's

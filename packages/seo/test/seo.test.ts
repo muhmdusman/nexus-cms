@@ -24,7 +24,16 @@ describe("buildPageMetadata", () => {
   });
 
   it("uses SEO overrides, honors noindex, and trims long descriptions", () => {
-    const m = buildPageMetadata({ ...base, seoTitle: "  Custom  ", metaDescription: "d".repeat(500), canonicalUrl: "https://canonical.example/x", robotsIndex: false, robotsFollow: false, imageUrl: "https://cdn.example/i.webp", imageAlt: "Alt" });
+    const m = buildPageMetadata({
+      ...base,
+      seoTitle: "  Custom  ",
+      metaDescription: "d".repeat(500),
+      canonicalUrl: "https://canonical.example/x",
+      robotsIndex: false,
+      robotsFollow: false,
+      imageUrl: "https://cdn.example/i.webp",
+      imageAlt: "Alt",
+    });
     assert.equal(m.title, "Custom");
     assert.equal(m.canonical, "https://canonical.example/x");
     assert.deepEqual(m.robots, { index: false, follow: false });
@@ -62,8 +71,14 @@ describe("structured data", () => {
   });
 
   it("builds a numbered BreadcrumbList", () => {
-    const ld = breadcrumbListJsonLd([{ name: "Home", url: "https://a.co" }, { name: "Post", url: "https://a.co/p" }]);
-    assert.deepEqual((ld.itemListElement as Array<{ position: number }>).map((i) => i.position), [1, 2]);
+    const ld = breadcrumbListJsonLd([
+      { name: "Home", url: "https://a.co" },
+      { name: "Post", url: "https://a.co/p" },
+    ]);
+    assert.deepEqual(
+      (ld.itemListElement as Array<{ position: number }>).map((i) => i.position),
+      [1, 2],
+    );
   });
 
   it("serializeJsonLd cannot be broken out of a script element", () => {
@@ -77,7 +92,11 @@ describe("structured data", () => {
 
 describe("sitemap and robots", () => {
   it("escapes URLs, drops invalid ones, and formats lastmod", () => {
-    const xml = buildSitemapXml([{ loc: "https://a.co/p?x=1&y=2", lastmod: "2026-05-06T00:00:00Z" }, { loc: "javascript:alert(1)" }, { loc: "https://a.co/q" }]);
+    const xml = buildSitemapXml([
+      { loc: "https://a.co/p?x=1&y=2", lastmod: "2026-05-06T00:00:00Z" },
+      { loc: "javascript:alert(1)" },
+      { loc: "https://a.co/q" },
+    ]);
     assert.match(xml, /<loc>https:\/\/a\.co\/p\?x=1&amp;y=2<\/loc><lastmod>2026-05-06T00:00:00\.000Z<\/lastmod>/);
     assert.ok(!xml.includes("javascript"));
     assert.equal((xml.match(/<url>/g) ?? []).length, 2);

@@ -84,7 +84,9 @@ export class S3ObjectStorage implements ObjectStorage {
   async put(key: string, body: Uint8Array, options: PutOptions = {}): Promise<void> {
     assertSafeKey(key);
     await this.#run("PutObject", key, () =>
-      this.#client.send(new PutObjectCommand({ Bucket: this.#bucket, Key: key, Body: body, ...(options.contentType ? { ContentType: options.contentType } : {}) })),
+      this.#client.send(
+        new PutObjectCommand({ Bucket: this.#bucket, Key: key, Body: body, ...(options.contentType ? { ContentType: options.contentType } : {}) }),
+      ),
     );
   }
 
@@ -131,7 +133,9 @@ export class S3ObjectStorage implements ObjectStorage {
     assertSafeKey(fromKey);
     assertSafeKey(toKey);
     const source = `${this.#bucket}/${fromKey.split("/").map(encodeURIComponent).join("/")}`;
-    await this.#run("CopyObject", `${fromKey} -> ${toKey}`, () => this.#client.send(new CopyObjectCommand({ Bucket: this.#bucket, Key: toKey, CopySource: source })));
+    await this.#run("CopyObject", `${fromKey} -> ${toKey}`, () =>
+      this.#client.send(new CopyObjectCommand({ Bucket: this.#bucket, Key: toKey, CopySource: source })),
+    );
   }
 
   async list(prefix: string): Promise<ObjectInfo[]> {

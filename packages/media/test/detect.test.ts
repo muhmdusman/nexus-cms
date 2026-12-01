@@ -24,7 +24,7 @@ describe("detectType (by content, never by name)", () => {
     assert.equal(detectType(enc("<html><body><svg></svg></body></html>")), null);
     assert.equal(detectType(enc("<script>alert(1)</script>")), null);
     assert.equal(detectType(new Uint8Array([0x4d, 0x5a, 0x90, 0x00])), null); // MZ (Windows executable)
-    assert.equal(detectType(enc("%PDF-1.7")), null);
+    assert.equal(detectType(enc("%PDF-1.7"))?.kind, "document", "PDFs are documents, never images");
     assert.equal(detectType(new Uint8Array()), null);
     assert.equal(detectType(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null); // truncated PNG signature
   });

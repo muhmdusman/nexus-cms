@@ -24,7 +24,10 @@ export async function cleanupAbandonedUploads(
     await deps.quarantine.delete(u.quarantine_key);
     await deps.db.asService(async (tx) => {
       await tx.query(`update public.media_uploads set status = 'FAILED' where id = $1 and status in ('PENDING_UPLOAD', 'UPLOADED', 'PROCESSING')`, [u.id]);
-      await tx.query(`update public.media_assets set status = 'FAILED', rejection_reason = 'upload did not complete' where upload_id = $1 and status = 'PROCESSING'`, [u.id]);
+      await tx.query(
+        `update public.media_assets set status = 'FAILED', rejection_reason = 'upload did not complete' where upload_id = $1 and status = 'PROCESSING'`,
+        [u.id],
+      );
     });
     cleaned++;
   }

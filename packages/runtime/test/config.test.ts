@@ -86,6 +86,8 @@ describe("loadConfig", () => {
     assert.match(problems({ ...prod, NEXUS_APP_URL: "http://cms.example.com" }), /https/);
     assert.match(problems({ ...prod, AUTH_REQUIRE_EMAIL_VERIFICATION: "false" }), /verify email/);
     assert.match(problems({ ...prod, EMAIL_DRIVER: "console" }), /only prints emails/);
+    assert.match(problems({ ...prod, WEBHOOK_ALLOW_INSECURE: "true" }), /internal addresses/);
+    assert.match(problems({ ...dev, OIDC_ISSUER: "https://accounts.google.com" }), /Set all of OIDC/);
     assert.match(problems({ ...dev, EMAIL_DRIVER: "smtp" }), /SMTP_URL is required/);
   });
 });

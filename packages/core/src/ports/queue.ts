@@ -38,6 +38,11 @@ export interface JobQueue {
   enqueue<P>(request: EnqueueRequest<P>): Promise<EnqueueResult>;
   /** Leases up to `limit` due jobs. A leased job not completed within `leaseMs` becomes claimable again. */
   claim(limit: number, leaseMs: number): Promise<ClaimedJob[]>;
+  /**
+   * Extends the lease of a job that is still running (heartbeat for long handlers such as video transcoding).
+   * Returns false when the job is no longer leased by anyone (completed, failed, or its lease already expired).
+   */
+  extendLease(jobId: string, leaseMs: number): Promise<boolean>;
   complete(jobId: string): Promise<void>;
   fail(jobId: string, error: string, options?: FailOptions): Promise<void>;
 }

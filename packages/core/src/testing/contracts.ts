@@ -11,6 +11,9 @@ import type { Cache } from "../ports/cache.ts";
 import type { JobQueue } from "../ports/queue.ts";
 import type { MalwareScanner } from "../ports/scanner.ts";
 import type { ObjectStorage } from "../ports/storage.ts";
+import type { RateLimiter } from "../ports/rate-limit.ts";
+import { LocalAuthProvider, type AuthStore } from "../adapters/local-auth.ts";
+import { MemoryEmailSender } from "../adapters/email.ts";
 
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s);
 const text = (b: Uint8Array): string => new TextDecoder().decode(b);
@@ -79,8 +82,14 @@ export function storageContract(name: string, factory: () => Promise<{ storage: 
         await s.put("p/a", bytes("1"));
         await s.put("p/sub/c", bytes("1"));
         await s.put("q/z", bytes("1"));
-        assert.deepEqual((await s.list("p/")).map((o) => o.key), ["p/a", "p/b", "p/sub/c"]);
-        assert.deepEqual((await s.list("zzz/")).map((o) => o.key), []);
+        assert.deepEqual(
+          (await s.list("p/")).map((o) => o.key),
+          ["p/a", "p/b", "p/sub/c"],
+        );
+        assert.deepEqual(
+          (await s.list("zzz/")).map((o) => o.key),
+          [],
+        );
       }));
 
     it("rejects unsafe keys on every operation", () =>
@@ -103,10 +112,7 @@ export function storageContract(name: string, factory: () => Promise<{ storage: 
 }
 
 // ---------------------------------------------------------------- JobQueue
-export function queueContract(
-  name: string,
-  factory: (clock: { now: Date }) => Promise<{ queue: JobQueue; cleanup(): Promise<void> }>,
-): void {
+export function queueContract(name: string, factory: (clock: { now: Date }) => Promise<{ queue: JobQueue; cleanup(): Promise<void> }>): void {
   describe(`JobQueue contract: ${name}`, () => {
     const setup = async () => {
       const clock = { now: new Date("2026-01-01T00:00:00Z") };
@@ -149,6 +155,25 @@ export function queueContract(
         const again = await queue.claim(1, 1000);
         assert.equal(again.length, 1);
         assert.equal(again[0]?.attempt, 2);
+      } finally {
+        await cleanup();
+      }
+    });
+
+    it("extends a running lease, but not an expired or completed one", async () => {
+      const { queue, clock, cleanup } = await setup();
+      try {
+        await queue.enqueue({ name: "t", payload: 1 });
+        const [job] = await queue.claim(1, 1000);
+        clock.now = new Date(clock.now.getTime() + 800);
+        assert.equal(await queue.extendLease(job!.id, 1000), true);
+        clock.now = new Date(clock.now.getTime() + 800);
+        assert.equal((await queue.claim(1, 1000)).length, 0, "the extended lease is still held");
+        clock.now = new Date(clock.now.getTime() + 2000);
+        assert.equal(await queue.extendLease(job!.id, 1000), false, "an expired lease cannot be extended");
+        const [again] = await queue.claim(1, 1000);
+        await queue.complete(again!.id);
+        assert.equal(await queue.extendLease(again!.id, 1000), false);
       } finally {
         await cleanup();
       }
@@ -413,6 +438,24 @@ export function authContract(
       }
     });
 
+    it("resending verification sends a new link only to unverified accounts", async () => {
+      const { auth, lastToken, cleanup } = await setup();
+      try {
+        const mail = `resend-${Math.random().toString(36).slice(2, 10)}@example.com`;
+        await auth.signUp({ email: mail, password: PW });
+        const first = lastToken(mail);
+        await auth.resendVerification(mail);
+        const second = lastToken(mail);
+        assert.notEqual(second, first);
+        assert.ok((await auth.verifyEmail(second)).ok);
+        await auth.resendVerification(mail);
+        assert.equal(lastToken(mail), second, "verified accounts get no new link");
+        await auth.resendVerification("nobody@example.com"); // resolves without revealing anything
+      } finally {
+        await cleanup();
+      }
+    });
+
     it("verification tokens are single-use", async () => {
       const { auth, lastToken, cleanup } = await setup();
       try {
@@ -469,6 +512,124 @@ export function authContract(
       try {
         await auth.requestPasswordReset("ghost@example.com");
         await auth.requestPasswordReset("not an email");
+      } finally {
+        await cleanup();
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------- RateLimiter
+
+/** `usesInjectedClock: false` for limiters that use their backend's clock (e.g. Postgres now()): the window-reset check is skipped. */
+export function rateLimiterContract(
+  name: string,
+  factory: (clock: { now: number }) => Promise<{ limiter: RateLimiter; cleanup(): Promise<void>; usesInjectedClock?: boolean }>,
+): void {
+  describe(`RateLimiter contract: ${name}`, () => {
+    it("allows up to the limit in a window, then refuses; keys are independent; the window resets", async () => {
+      const clock = { now: 1_000_000 };
+      const { limiter, cleanup, usesInjectedClock = true } = await factory(clock);
+      const key = `k-${Math.random().toString(36).slice(2)}`;
+      try {
+        for (let i = 0; i < 3; i++) assert.equal(await limiter.hit(key, 3, 60), true, `attempt ${i + 1}`);
+        assert.equal(await limiter.hit(key, 3, 60), false);
+        assert.equal(await limiter.hit(`${key}-other`, 3, 60), true);
+        if (!usesInjectedClock) return;
+        clock.now += 61_000;
+        assert.equal(await limiter.hit(key, 3, 60), true, "a new window starts");
+      } finally {
+        await cleanup();
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------- LocalAuthProvider extras (any AuthStore)
+
+export function localAuthStoreContract(name: string, factory: () => Promise<{ store: AuthStore; cleanup(): Promise<void> }>): void {
+  describe(`LocalAuthProvider extras on ${name}`, () => {
+    const PW = "correct horse battery staple";
+    const setup = async () => {
+      const made = await factory();
+      const email = new MemoryEmailSender();
+      const auth = new LocalAuthProvider({ store: made.store, email, appBaseUrl: "http://localhost", scryptN: 2 ** 10, requireVerifiedEmail: false });
+      return { ...made, auth };
+    };
+    const unique = () => `x${Math.random().toString(36).slice(2, 10)}@example.com`;
+
+    it("external sign-in creates a verified account once, then finds it by subject", async () => {
+      const { auth, cleanup } = await setup();
+      try {
+        const mail = unique();
+        const sub = `sub-${Math.random()}`;
+        const a = await auth.signInExternal({ provider: "google", subject: sub, email: mail, emailVerified: true });
+        const b = await auth.signInExternal({ provider: "google", subject: sub, email: mail, emailVerified: true });
+        assert.ok(a.ok && b.ok);
+        assert.equal(a.value.session.user.id, b.value.session.user.id);
+        assert.equal(a.value.session.user.emailVerified, true);
+        const pw = await auth.signIn({ email: mail, password: PW });
+        assert.ok(!pw.ok, "external accounts have no local password");
+      } finally {
+        await cleanup();
+      }
+    });
+
+    it("external sign-in links an existing account with the same verified email; unverified emails are refused", async () => {
+      const { auth, cleanup } = await setup();
+      try {
+        const mail = unique();
+        const up = await auth.signUp({ email: mail, password: PW });
+        assert.ok(up.ok);
+        const linked = await auth.signInExternal({ provider: "oidc", subject: "s-1", email: mail.toUpperCase(), emailVerified: true });
+        assert.ok(linked.ok && linked.value.session.user.id === up.value.id);
+        if (!up.value.emailVerified) {
+          // Whoever registered an unverified address first loses the password: the provider proved the mailbox owner.
+          assert.ok(!(await auth.signIn({ email: mail, password: PW })).ok, "password of an unverified pre-registered account is revoked");
+        }
+        const other = await auth.signInExternal({ provider: "oidc", subject: "s-other", email: mail, emailVerified: true });
+        assert.ok(!other.ok, "an account linked to one identity is not re-linked to another by email");
+        assert.ok(!(await auth.signInExternal({ provider: "oidc", subject: "s-2", email: unique(), emailVerified: false })).ok);
+        assert.ok(!(await auth.signInExternal({ provider: "bad provider!", subject: "s", email: unique(), emailVerified: true })).ok);
+      } finally {
+        await cleanup();
+      }
+    });
+
+    it("password change requires the current password and signs out other sessions only", async () => {
+      const { auth, cleanup } = await setup();
+      try {
+        const mail = unique();
+        await auth.signUp({ email: mail, password: PW });
+        const a = await auth.signIn({ email: mail, password: PW, userAgent: "Browser A" });
+        const b = await auth.signIn({ email: mail, password: PW, userAgent: "Browser B" });
+        assert.ok(a.ok && b.ok);
+        const sessions = await auth.listSessions(a.value.token);
+        assert.equal(sessions.length, 2);
+        assert.equal(sessions.filter((s) => s.current).length, 1);
+        assert.ok(sessions.some((s) => s.userAgent === "Browser B"));
+        assert.ok(!(await auth.changePassword({ token: a.value.token, currentPassword: "wrong password!!", newPassword: "another passphrase" })).ok);
+        assert.ok(!(await auth.changePassword({ token: a.value.token, currentPassword: PW, newPassword: "short" })).ok);
+        assert.ok((await auth.changePassword({ token: a.value.token, currentPassword: PW, newPassword: "another passphrase" })).ok);
+        assert.ok(await auth.getSession(a.value.token), "current session survives");
+        assert.equal(await auth.getSession(b.value.token), null, "other sessions end");
+        assert.ok((await auth.signIn({ email: mail, password: "another passphrase" })).ok);
+      } finally {
+        await cleanup();
+      }
+    });
+
+    it("sign out other sessions keeps the current one", async () => {
+      const { auth, cleanup } = await setup();
+      try {
+        const mail = unique();
+        await auth.signUp({ email: mail, password: PW });
+        const a = await auth.signIn({ email: mail, password: PW });
+        const b = await auth.signIn({ email: mail, password: PW });
+        assert.ok(a.ok && b.ok);
+        await auth.signOutOtherSessions(b.value.token);
+        assert.equal(await auth.getSession(a.value.token), null);
+        assert.ok(await auth.getSession(b.value.token));
       } finally {
         await cleanup();
       }

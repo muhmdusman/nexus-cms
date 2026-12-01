@@ -9,9 +9,7 @@ export class ConsoleEmailSender implements EmailSender {
   }
 
   async send(message: EmailMessage): Promise<void> {
-    this.#write(
-      [`--- email (console adapter, not delivered) ---`, `To: ${message.to}`, `Subject: ${message.subject}`, "", message.text, `---`].join("\n"),
-    );
+    this.#write([`--- email (console adapter, not delivered) ---`, `To: ${message.to}`, `Subject: ${message.subject}`, "", message.text, `---`].join("\n"));
   }
 }
 

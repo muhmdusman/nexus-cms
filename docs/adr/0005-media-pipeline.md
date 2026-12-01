@@ -3,6 +3,7 @@
 Status: Generalized by ADR-0008 (ports for storage, queue, scanner). AWS S3/SQS/Lambda/GuardDuty are optional adapters. Scanner choice resolved: ClamAV default for self-hosting, GuardDuty optional, Noop dev-only.
 
 ## Flow
+
 1. Browser asks the web app for an upload session (Zod-validated: filename, MIME, size, site).
 2. Server checks `media.upload` via RLS by inserting a `media_uploads` row with the user's JWT. If the insert is denied, no URL is issued.
 3. Server returns a presigned **POST** (not PUT) for `quarantine/<org>/<upload>/<file>` with `content-length-range` and exact `Content-Type` conditions, expiry 15 minutes.
@@ -16,12 +17,15 @@ Status: Generalized by ADR-0008 (ports for storage, queue, scanner). AWS S3/SQS/
 7. Public delivery: CloudFront with Origin Access Control to the processed bucket; only variant prefixes of assets with `is_public` are routable (key layout carries no secrets; publish step flips `is_public`). Private media uses short-lived signed URLs.
 
 ## Abandoned uploads
+
 S3 lifecycle expires `quarantine/` after 1 day; a scheduled job marks `PENDING_UPLOAD` rows past `expires_at` as `FAILED`.
 
 ## Open decision: malware scanning
+
 - ClamAV in a container-image Lambda: self-hosted, you maintain signature refresh.
 - GuardDuty Malware Protection for S3: managed, results arrive as EventBridge events, adds an async step before processing.
-Either way, processing must not start until the scan verdict is clean. Decision requested from the owner.
+  Either way, processing must not start until the scan verdict is clean. Decision requested from the owner.
 
 ## Video
+
 Out of the first slice. Worker submits a MediaConvert job and returns; EventBridge completion event finalizes the asset. No long video work in Lambda.

@@ -4,15 +4,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import {
-  ClamAvScanner,
-  ConsoleEmailSender,
-  LocalAssetDelivery,
-  LocalFsStorage,
-  NoopScanner,
-  parseClamReply,
-  type UploadParams,
-} from "../src/index.ts";
+import { ClamAvScanner, ConsoleEmailSender, LocalAssetDelivery, LocalFsStorage, NoopScanner, parseClamReply, type UploadParams } from "../src/index.ts";
 import { scannerContract } from "../src/testing/index.ts";
 
 const SECRET = "s".repeat(40);
@@ -139,7 +131,8 @@ describe("ClamAV scanner (fake clamd speaking the INSTREAM protocol)", () => {
             const len = buf.readUInt32BE(off);
             if (len === 0) {
               received = Buffer.concat(parts);
-              const reply = mode === "garbage" ? "weird\0" : Buffer.concat(parts).includes(Buffer.from(EICAR)) ? "stream: Win.Test.EICAR_HDB-1 FOUND\0" : "stream: OK\0";
+              const reply =
+                mode === "garbage" ? "weird\0" : Buffer.concat(parts).includes(Buffer.from(EICAR)) ? "stream: Win.Test.EICAR_HDB-1 FOUND\0" : "stream: OK\0";
               socket.end(reply);
               return;
             }

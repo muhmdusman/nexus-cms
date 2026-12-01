@@ -45,7 +45,9 @@ if (!adminUrl) {
       const c = new pg.Client({ connectionString: url });
       await c.connect();
       try {
-        return (await c.query<{ table_name: string }>("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name);
+        return (await c.query<{ table_name: string }>("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map(
+          (r) => r.table_name,
+        );
       } finally {
         await c.end();
       }
@@ -77,7 +79,10 @@ if (!adminUrl) {
       const url = await freshDb();
       await runMigrations({ connectionString: url, directory: dir });
       await write("20260101000001_first.sql", "create table a (id int primary key, sneaky text);");
-      await assert.rejects(runMigrations({ connectionString: url, directory: dir }), (e: unknown) => e instanceof MigrationError && /immutable/.test(e.message));
+      await assert.rejects(
+        runMigrations({ connectionString: url, directory: dir }),
+        (e: unknown) => e instanceof MigrationError && /immutable/.test(e.message),
+      );
       await write("20260101000001_first.sql", "create table a (id int primary key);"); // restore for later tests
     });
 
@@ -96,7 +101,10 @@ if (!adminUrl) {
     it("rolls back a failing migration completely and does not record it", async () => {
       const url = await freshDb();
       await write("20260101000009_broken.sql", "create table half_done (id int); select 1/0;");
-      await assert.rejects(runMigrations({ connectionString: url, directory: dir }), (e: unknown) => e instanceof MigrationError && /rolled back/.test(e.message));
+      await assert.rejects(
+        runMigrations({ connectionString: url, directory: dir }),
+        (e: unknown) => e instanceof MigrationError && /rolled back/.test(e.message),
+      );
       assert.ok(!(await tables(url)).includes("half_done"), "partial changes are rolled back");
       const c = new pg.Client({ connectionString: url });
       await c.connect();
@@ -136,7 +144,8 @@ if (!adminUrl) {
       const r = await runMigrations({ connectionString: url, directory: real });
       assert.ok(r.applied.length >= 4);
       const t = await tables(url);
-      for (const expected of ["users", "organizations", "sites", "content_entries", "media_assets", "schema_migrations"]) assert.ok(t.includes(expected), expected);
+      for (const expected of ["users", "organizations", "sites", "content_entries", "media_assets", "schema_migrations"])
+        assert.ok(t.includes(expected), expected);
       assert.equal((await runMigrations({ connectionString: url, directory: real })).applied.length, 0);
     });
   });

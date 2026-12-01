@@ -1,4 +1,5 @@
 import type { Database } from "@nexus-cms/core";
+import { kindForMime } from "./detect.ts";
 import type { MediaRepository, ReadyInput, UploadRecord } from "./repository.ts";
 
 interface UploadRow {
@@ -49,10 +50,10 @@ export class PostgresMediaRepository implements MediaRepository {
     return this.#db.asService(async (tx) => {
       const r = await tx.query<{ id: string; status: string }>(
         `insert into public.media_assets (site_id, organization_id, upload_id, kind, status, filename, created_by)
-         values ($1, $2, $3, 'image', 'PROCESSING', $4, $5)
+         values ($1, $2, $3, $6::public.media_kind, 'PROCESSING', $4, $5)
          on conflict (upload_id) do update set updated_at = now()
          returning id, status`,
-        [upload.siteId, upload.organizationId, upload.id, upload.declaredFilename, upload.createdBy],
+        [upload.siteId, upload.organizationId, upload.id, upload.declaredFilename, upload.createdBy, kindForMime(upload.declaredMime) ?? "other"],
       );
       const row = r.rows[0];
       if (!row) throw new Error("ensureAsset returned no row");
@@ -71,10 +72,22 @@ export class PostgresMediaRepository implements MediaRepository {
     return this.#db.asService(async (tx) => {
       await tx.query(
         `update public.media_assets
-            set status = 'READY', kind = 'image', filename = $2, mime_type = $3, size_bytes = $4, width = $5, height = $6,
-                checksum_sha256 = $7, metadata = $8::jsonb, rejection_reason = null
+            set status = 'READY', kind = $9::public.media_kind, filename = $2, mime_type = $3, size_bytes = $4, width = $5, height = $6,
+                checksum_sha256 = $7, metadata = $8::jsonb, rejection_reason = null, duration_seconds = $10,
+                alt_text = coalesce(alt_text, case when $9 = 'image' then regexp_replace(regexp_replace($2, '[.][^.]+$', ''), '[-_]+', ' ', 'g') end)
           where id = $1`,
-        [input.assetId, input.filename, input.mimeType, input.sizeBytes, input.width, input.height, input.checksumSha256, JSON.stringify(input.metadata)],
+        [
+          input.assetId,
+          input.filename,
+          input.mimeType,
+          input.sizeBytes,
+          input.width,
+          input.height,
+          input.checksumSha256,
+          JSON.stringify(input.metadata),
+          input.kind,
+          input.durationSeconds,
+        ],
       );
       await tx.query(`delete from public.media_variants where asset_id = $1`, [input.assetId]);
       for (const v of input.variants) {
@@ -98,7 +111,11 @@ export class PostgresMediaRepository implements MediaRepository {
 
   #finish(status: "REJECTED" | "FAILED", assetId: string, uploadId: string, reason: string): Promise<void> {
     return this.#db.asService(async (tx) => {
-      await tx.query(`update public.media_assets set status = $2::public.media_status, rejection_reason = $3 where id = $1`, [assetId, status, reason.slice(0, 500)]);
+      await tx.query(`update public.media_assets set status = $2::public.media_status, rejection_reason = $3 where id = $1`, [
+        assetId,
+        status,
+        reason.slice(0, 500),
+      ]);
       await tx.query(`update public.media_uploads set status = $2::public.media_status where id = $1`, [uploadId, status]);
     });
   }

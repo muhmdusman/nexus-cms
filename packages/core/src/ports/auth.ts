@@ -11,12 +11,7 @@ export interface AuthSession {
   expiresAt: Date;
 }
 
-export type AuthErrorCode =
-  | "invalid_input"
-  | "email_taken"
-  | "invalid_credentials"
-  | "email_not_verified"
-  | "invalid_token";
+export type AuthErrorCode = "invalid_input" | "email_taken" | "invalid_credentials" | "email_not_verified" | "invalid_token";
 
 /**
  * Authentication port. Implementations: local (password + DB sessions), Supabase Auth, OIDC (optional).
@@ -29,6 +24,8 @@ export interface AuthProvider {
   signOut(token: string): Promise<void>;
   verifyEmail(token: string): Promise<Result<AuthUser, AuthErrorCode>>;
   /** Always resolves, whether or not the email exists, to avoid account enumeration. */
+  /** Sends a new verification link to an unverified account; resolves the same way for unknown emails. */
+  resendVerification(email: string): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   resetPassword(input: { token: string; newPassword: string }): Promise<Result<AuthUser, AuthErrorCode>>;
 }

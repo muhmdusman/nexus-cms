@@ -3,14 +3,7 @@ import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs
 import { dirname, join } from "node:path";
 import { assertSafeKey, QUARANTINE_PREFIX } from "../object-key.ts";
 import { err, ok, type Result } from "../result.ts";
-import type {
-  ObjectInfo,
-  ObjectStorage,
-  PutOptions,
-  StoredObject,
-  UploadTarget,
-  UploadTargetRequest,
-} from "../ports/storage.ts";
+import type { ObjectInfo, ObjectStorage, PutOptions, StoredObject, UploadTarget, UploadTargetRequest } from "../ports/storage.ts";
 
 export interface LocalFsStorageOptions {
   rootDir: string;
@@ -190,9 +183,7 @@ export class LocalFsStorage implements ObjectStorage {
   }
 
   #sign(p: Pick<UploadParams, "key" | "contentType" | "sizeBytes" | "exp">): string {
-    return createHmac("sha256", this.#opts.signingSecret)
-      .update(`${p.key}\n${p.contentType}\n${p.sizeBytes}\n${p.exp}`)
-      .digest("hex");
+    return createHmac("sha256", this.#opts.signingSecret).update(`${p.key}\n${p.contentType}\n${p.sizeBytes}\n${p.exp}`).digest("hex");
   }
 
   #verify(p: UploadParams): boolean {

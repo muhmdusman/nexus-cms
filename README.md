@@ -1,79 +1,78 @@
 # NEXUS CMS
 
-Open-source, developer-first, SEO-first content management system. It runs on your own machine with PostgreSQL and an S3-compatible store, needs no cloud account, and deploys to Docker, a VPS, Cloudflare, AWS or Supabase-backed infrastructure through provider interfaces (ports and adapters, see [ADR-0008](docs/adr/0008-provider-independence.md)).
+Open-source content management system for developers and SEO-focused sites. It runs on your own machine or servers with PostgreSQL and any S3-compatible object store, and needs no cloud account. Providers sit behind interfaces (ports and adapters, [ADR-0008](docs/adr/0008-provider-independence.md)), so storage, email, scanning and the database host can be swapped by configuration.
 
-**Status: early but working end to end.** You can create an account, a website and an article, upload an image that is validated, scanned and processed, preview the draft, and publish it. [PROJECT.md](PROJECT.md) says exactly what is verified and what is not.
+Status: pre-release. What has been verified is listed in [PROJECT.md](PROJECT.md).
+
+## Features
+
+- **Accounts and teams:** email and password sign-in, email verification, password reset, optional OpenID Connect single sign-on, organizations with invitations, organization roles and per-site roles. Tenant isolation is enforced by PostgreSQL Row Level Security.
+- **Content model:** posts, pages, landing pages, categories, tags and authors built in; custom content types with typed fields and references; one public address per entry with URL prefixes per type.
+- **Workflow:** drafts, review requests, publish and unpublish, scheduled publishing and unpublishing, archive and restore, duplicate, revision history with restore, immutable published versions, automatic 301 redirects when a published address changes.
+- **Editor:** Tiptap-based, with tables, callouts, code highlighting, images, video, file attachments, YouTube and Vimeo embeds, 12 marketing and content blocks, reusable blocks, a slash menu, Markdown import and export, autosave with conflict detection and local draft recovery.
+- **Media:** direct uploads to private quarantine storage, content-based type detection, SVG and PDF safety checks, ClamAV scanning, WebP and AVIF image variants, H.264 video transcoding with ffmpeg, originals never public.
+- **SEO:** content analyzer, metadata and Open Graph, JSON-LD (BlogPosting, WebPage, CollectionPage, Person, BreadcrumbList, FAQPage, WebSite, Organization), sitemaps, robots.txt with per-site rules, redirect manager, RSS feed.
+- **Developers:** REST API with OpenAPI 3.1 for delivery and management, site-scoped API keys with scopes, signed webhooks with retries, a TypeScript SDK, four public-site themes with overrides.
+
+Sites are served under `/s/<organization>/<website>`. Custom domains are not supported yet.
 
 ## Quick start
 
-Requirements: Node.js 22.18+, [pnpm](https://pnpm.io) (`corepack enable` selects the pinned version), Docker.
+Requirements: Node.js 22.18+, pnpm through Corepack, Docker (or your own PostgreSQL 15+ and S3-compatible storage).
 
 ```sh
 git clone https://github.com/muhmdusman/nexus-cms.git && cd nexus-cms
 corepack enable
 pnpm install
-cp .env.example .env          # local development defaults, no accounts or keys needed
-pnpm infra:up                 # PostgreSQL + S3-compatible storage (SeaweedFS), buckets created
-pnpm dev                      # web app on http://localhost:3000
-pnpm worker                   # second terminal: processes uploaded images
+cp .env.example .env    # local development defaults
+pnpm infra:up           # PostgreSQL + SeaweedFS, buckets, migrations
+pnpm dev                # web app on http://localhost:3000
+pnpm worker             # second terminal: media processing, webhooks, schedules
 ```
 
-Open http://localhost:3000, create an account (email verification is off in development, and emails print to the server log), then follow the prompts: organization, website, article.
+Open http://localhost:3000, create an account, then an organization, a website and a post. Emails (verification, invitations, password reset) are printed to the `pnpm dev` log until you configure SMTP. Details: [Installation](docs/installation.md).
 
-Optional services:
+## Documentation
 
-```sh
-docker compose --profile clamav up -d clamav   # malware scanning; then set SCANNER_DRIVER=clamav in .env
-docker compose --profile mail up -d mailpit    # local inbox at http://localhost:8025; set EMAIL_DRIVER=smtp, SMTP_URL=smtp://127.0.0.1:1025
-docker compose --profile app up -d --build     # run web + worker in containers instead of pnpm dev
-```
+- [Installation](docs/installation.md) · [Local development](docs/local-development.md) · [Configuration](docs/configuration.md)
+- [Content](docs/content.md) · [Editor](docs/editor.md) · [Media](docs/media.md) · [SEO](docs/seo.md) · [Authentication](docs/authentication.md)
+- [API](docs/api.md) · [Packages](docs/packages.md) · [Customization](docs/customization.md) · [Architecture](docs/architecture.md) · [Database](docs/database.md)
+- [Deployment](docs/deployment.md) · [Troubleshooting](docs/troubleshooting.md) · [Decisions](docs/adr)
 
-`pnpm infra:up` also applies database migrations. After pulling new migrations, run `pnpm db:migrate` (non-destructive; it records applied files with checksums and refuses to continue if an applied file was edited). `pnpm db:reset` deletes local data and starts clean.
-
-## What is implemented
-
-| Area | State |
-| --- | --- |
-| Accounts | Email and password, sessions, email verification, password reset (real SMTP supported), rate limiting. Google OAuth is not implemented yet. |
-| Multi-tenancy | Organizations, sites, roles and permissions, enforced by PostgreSQL Row Level Security. Members page with email invitations, role changes and removal; the last admin is protected. |
-| Content | Articles with a Tiptap editor, autosave, revisions, SEO fields, draft preview, publish and unpublish, immutable published snapshots. |
-| Media | Presigned uploads to private quarantine, content sniffing, size and pixel limits, SVG guard, malware scan gate, Sharp variants (WebP and AVIF), originals kept private. |
-| Public site | Server-rendered pages, canonical, Open Graph, JSON-LD (BlogPosting, BreadcrumbList), sitemap, robots.txt, responsive images. |
-| Providers | PostgreSQL, S3-compatible storage (SeaweedFS locally, AWS S3 and R2 by configuration), Postgres queue, ClamAV, console email, local delivery. |
-
-Not started: custom content types UI, tables and callouts in the editor, scheduled publishing, redirects manager, the `@nexus-cms/ui` package and block library, Cloudflare and AWS deployment code, SQS and GuardDuty adapters, documentation site. See the roadmap in [PROJECT.md](PROJECT.md).
+The full index is [docs/README.md](docs/README.md).
 
 ## Repository layout
 
 ```
-apps/web            Next.js app: dashboard, editor, preview, public site, API routes
-apps/worker         Background worker (media processing)
-packages/core       Ports (interfaces) and dependency-free local adapters, plus contract test suites
-packages/adapter-postgres, adapter-s3   Provider adapters
-packages/media      Upload sessions and the processing pipeline
-packages/content    Organizations, articles, publishing, public reads
-packages/editor     Document schema, safe renderer, Tiptap extensions
-packages/seo        Metadata, JSON-LD, sitemap, robots
-packages/runtime    Configuration and the composition root
-database/           Migrations and SQL tests
-deployments/        Optional provider-specific material (AWS plan, Supabase sync)
-docs/               Architecture, ADRs, deployment models
+apps/web                 Next.js app: dashboard, editor, public sites, HTTP API, media delivery
+apps/worker              Background worker: media processing, webhooks, schedules, cleanup
+packages/core            Ports, dependency-free adapters, job worker, contract test suites
+packages/adapter-*       PostgreSQL, S3, SMTP and OIDC adapters
+packages/runtime         Configuration and the composition root
+packages/content         Domain services (sites, members, content, workflow, API keys, webhooks)
+packages/media           Upload sessions and the processing pipeline
+packages/editor          Document schema, renderer, Tiptap extensions, Markdown
+packages/seo             Analyzer, metadata, JSON-LD, sitemap, robots, redirects
+packages/blocks          Content and marketing blocks
+packages/themes          Public-site themes
+packages/ui              React component library
+packages/sdk             TypeScript client and webhook verification
+database/                Migrations and SQL security tests
+deployments/             Provider-specific notes (AWS plan, Supabase draft)
+examples/                SDK and static export examples
+docs/                    Documentation and ADRs
 ```
 
 ## Testing
 
-CI runs five jobs on every push: unit and contract tests with strict type checking; PostgreSQL and S3 integration tests with the SQL security tests; a Playwright acceptance test against a production build; the ClamAV adapter against a real daemon; and the same acceptance test against the Docker images.
-
 ```sh
-pnpm typecheck && pnpm test       # unit tests (integration tests need the services from `pnpm infra:up`)
-pnpm test:db                      # SQL tenant-isolation tests against the running database
-pnpm e2e                          # browser acceptance test (app and worker must be running)
+pnpm typecheck && pnpm test   # integration suites skip unless their services are configured
+pnpm test:db                  # SQL tenant-isolation and permission tests
+pnpm e2e                      # Playwright browser tests (app and worker running)
 ```
 
-## Documentation
-
-[Architecture](docs/architecture.md) · [Decisions](docs/adr) · [Deployment models](docs/deployment.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+See [Local development](docs/local-development.md#tests) for running the database, S3, SMTP, ffmpeg and ClamAV suites.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Security reports: [SECURITY.md](SECURITY.md).

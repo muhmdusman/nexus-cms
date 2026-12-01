@@ -1,9 +1,19 @@
 import { assertSafeKey, PROCESSED_PREFIX } from "@nexus-cms/core";
 import { findPublicVariant } from "@nexus-cms/content";
 import { container } from "@/server/container";
+import { rangedResponse } from "@/app/api/media/range";
 
 export const dynamic = "force-dynamic";
-const MIME: Record<string, string> = { webp: "image/webp", avif: "image/avif", jpeg: "image/jpeg", png: "image/png" };
+const MIME: Record<string, string> = {
+  webp: "image/webp",
+  avif: "image/avif",
+  jpeg: "image/jpeg",
+  jpg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  pdf: "application/pdf",
+};
 
 /**
  * Public asset delivery for local mode. Serves a processed object only if the database says it is a
@@ -43,5 +53,6 @@ export async function GET(request: Request, ctx: { params: Promise<{ key: string
     headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800";
     if (variant?.checksum) headers.ETag = `"${variant.checksum}"`;
   }
-  return new Response(Buffer.from(object.body), { headers });
+  // Range requests let browsers seek in videos and resume PDF downloads.
+  return rangedResponse(object.body, request.headers.get("range"), headers);
 }

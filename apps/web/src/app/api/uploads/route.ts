@@ -24,7 +24,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) return Response.json({ error: "Invalid upload request" }, { status: 400 });
 
   const c = container();
-  const r = await createUploadSession({ db: c.db, quarantine: c.quarantine, maxBytes: c.config.MAX_UPLOAD_BYTES }, { userId: user.id, ...parsed.data });
+  // Per-kind limits and the video switch come from configuration (images, videos and PDFs have separate caps).
+  const r = await createUploadSession({ db: c.db, quarantine: c.quarantine, ...c.uploadLimits }, { userId: user.id, ...parsed.data });
   if (!r.ok) return Response.json({ error: r.error.message }, { status: UPLOAD_ERROR_STATUS[r.error.code] });
   return Response.json({ uploadId: r.value.uploadId, target: { url: r.value.target.url, method: r.value.target.method, headers: r.value.target.headers } });
 }

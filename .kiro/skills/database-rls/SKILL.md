@@ -2,6 +2,7 @@
 name: database-rls
 description: Add or change PostgreSQL tables, migrations, RLS policies, and permission logic in NEXUS CMS.
 ---
+
 # Database and RLS
 
 1. Read `docs/adr/0004-tenancy-and-rls.md`, `docs/adr/0008-provider-independence.md`, and existing migrations in `database/migrations/`.

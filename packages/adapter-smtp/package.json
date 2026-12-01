@@ -4,8 +4,12 @@
   "description": "SMTP EmailSender adapter for NEXUS CMS",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=22.18" },
-  "exports": { ".": "./src/index.ts" },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "typecheck": "tsc -p ."

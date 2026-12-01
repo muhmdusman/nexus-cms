@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import pg from "pg";
 import { LocalAuthProvider, MemoryEmailSender } from "@nexus-cms/core";
-import { authContract, queueContract } from "@nexus-cms/core/testing";
-import { PgDatabase, PostgresAuthStore, PostgresJobQueue } from "../src/index.ts";
+import { authContract, localAuthStoreContract, queueContract, rateLimiterContract } from "@nexus-cms/core/testing";
+import { PgDatabase, PostgresAuthStore, PostgresJobQueue, PostgresRateLimiter } from "../src/index.ts";
 
 const url = process.env.DATABASE_URL;
 
@@ -22,7 +22,9 @@ if (!url) {
     });
 
     it("asAnonymous has no identity and the anon role", async () => {
-      const r = await db.asAnonymous((tx) => tx.query<{ uid: string | null; role: string }>("select private.current_user_id()::text as uid, current_user as role"));
+      const r = await db.asAnonymous((tx) =>
+        tx.query<{ uid: string | null; role: string }>("select private.current_user_id()::text as uid, current_user as role"),
+      );
       assert.deepEqual(r.rows[0], { uid: null, role: "anon" });
     });
 
@@ -53,7 +55,10 @@ if (!url) {
       );
       const r = await db.asService((tx) => tx.query("select 1 from public.roles where key = 'TMP_ROLE'"));
       assert.equal(r.rowCount, 0);
-      await assert.rejects(db.asUser("1; drop table users", async () => {}), /UUID/);
+      await assert.rejects(
+        db.asUser("1; drop table users", async () => {}),
+        /UUID/,
+      );
     });
 
     it("RLS applies to asUser: an anonymous-looking user sees no organizations", async () => {
@@ -100,6 +105,19 @@ if (!url) {
       await db.asService((tx) => tx.query("delete from public.users where id = $1", [id]));
     });
 
+    it("findSession records when a session was last used", async () => {
+      const store = new PostgresAuthStore({ db });
+      const id = "00000000-0000-0000-0000-0000000000b3";
+      await store.createUser({ id, email: "seen@example.com", emailVerifiedAt: null, passwordHash: "x" });
+      await store.createSession({ tokenHash: "s1", userId: id, expiresAt: new Date(Date.now() + 60_000), userAgent: "Test/1.0" });
+      assert.equal((await store.listSessions(id))[0]?.lastSeenAt, null);
+      assert.equal((await store.findSession("s1"))?.userId, id);
+      const [s] = await store.listSessions(id);
+      assert.ok(s?.lastSeenAt instanceof Date);
+      assert.equal(s.userAgent, "Test/1.0");
+      await db.asService((tx) => tx.query("delete from public.users where id = $1", [id]));
+    });
+
     it("rejects tokens used for a different purpose or after expiry", async () => {
       const store = new PostgresAuthStore({ db });
       const id = "00000000-0000-0000-0000-0000000000b2";
@@ -130,6 +148,23 @@ if (!url) {
       assert.equal(ids.length, 20);
       assert.equal(new Set(ids).size, 20);
       await db.asService((tx) => tx.query("delete from public.background_jobs"));
+    });
+  });
+
+  localAuthStoreContract("postgres store", async () => ({ store: new PostgresAuthStore({ db }), cleanup: async () => {} }));
+
+  rateLimiterContract("postgres", async () => ({ limiter: new PostgresRateLimiter({ db }), cleanup: async () => {}, usesInjectedClock: false }));
+
+  describe("PostgresRateLimiter", () => {
+    it("is shared: two limiter instances count against the same budget", async () => {
+      const a = new PostgresRateLimiter({ db });
+      const b = new PostgresRateLimiter({ db });
+      const key = `shared-${Date.now()}`;
+      assert.equal(await a.hit(key, 2, 60), true);
+      assert.equal(await b.hit(key, 2, 60), true);
+      assert.equal(await a.hit(key, 2, 60), false);
+      const results = await Promise.all(Array.from({ length: 10 }, () => b.hit(`${key}-c`, 5, 60)));
+      assert.equal(results.filter(Boolean).length, 5, "concurrent hits never exceed the limit");
     });
   });
 

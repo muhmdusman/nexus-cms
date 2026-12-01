@@ -35,13 +35,10 @@ export class PgDatabase implements Database {
 
   asUser<T>(userId: string, fn: (tx: Transaction) => Promise<T>): Promise<T> {
     if (!UUID_RE.test(userId)) return Promise.reject(new Error("asUser requires a UUID user id"));
-    return this.#run(
-      async (c) => {
-        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
-        await c.query("set local role authenticated");
-      },
-      fn,
-    );
+    return this.#run(async (c) => {
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
+      await c.query("set local role authenticated");
+    }, fn);
   }
 
   asAnonymous<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
@@ -58,6 +55,7 @@ export class PgDatabase implements Database {
 
   async #run<T>(setup: (client: pg.PoolClient) => Promise<void>, fn: (tx: Transaction) => Promise<T>): Promise<T> {
     const client = await this.#pool.connect();
+    let broken: Error | undefined;
     try {
       await client.query("begin");
       await setup(client);
@@ -73,12 +71,13 @@ export class PgDatabase implements Database {
     } catch (e) {
       try {
         await client.query("rollback");
-      } catch {
-        // the connection is unusable; release(err) below discards it
+      } catch (rollbackError) {
+        // The connection is unusable: release(err) discards it instead of returning it to the pool.
+        broken = rollbackError instanceof Error ? rollbackError : new Error(String(rollbackError));
       }
       throw e;
     } finally {
-      client.release();
+      client.release(broken);
     }
   }
 }

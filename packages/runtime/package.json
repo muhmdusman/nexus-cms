@@ -15,6 +15,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@nexus-cms/adapter-oidc": "workspace:*",
     "@nexus-cms/adapter-postgres": "workspace:*",
     "@nexus-cms/adapter-s3": "workspace:*",
     "@nexus-cms/adapter-smtp": "workspace:*",

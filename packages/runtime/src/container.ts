@@ -1,5 +1,6 @@
 import { join, resolve } from "node:path";
-import { PgDatabase, PostgresAuthStore, PostgresJobQueue } from "@nexus-cms/adapter-postgres";
+import { PgDatabase, PostgresAuthStore, PostgresJobQueue, PostgresRateLimiter } from "@nexus-cms/adapter-postgres";
+import { OidcClient } from "@nexus-cms/adapter-oidc";
 import { S3ObjectStorage } from "@nexus-cms/adapter-s3";
 import { SmtpEmailSender } from "@nexus-cms/adapter-smtp";
 import {
@@ -9,7 +10,10 @@ import {
   LocalAuthProvider,
   LocalFsStorage,
   MemoryCache,
+  MemoryRateLimiter,
   NoopScanner,
+  SecretBox,
+  type RateLimiter,
   type AssetDelivery,
   type AuthProvider,
   type Cache,
@@ -19,13 +23,13 @@ import {
   type MalwareScanner,
   type ObjectStorage,
 } from "@nexus-cms/core";
-import { PostgresMediaRepository, type MediaDeps } from "@nexus-cms/media";
+import { DisabledVideoProcessor, FfmpegVideoProcessor, PostgresMediaRepository, type MediaDeps, type VideoProcessor } from "@nexus-cms/media";
 import { loadConfig, type NexusConfig } from "./config.ts";
 
 export interface Container {
   config: NexusConfig;
   db: Database;
-  auth: AuthProvider;
+  auth: LocalAuthProvider & AuthProvider;
   email: EmailSender;
   /** Private, unscanned uploads. */
   quarantine: ObjectStorage;
@@ -35,7 +39,15 @@ export interface Container {
   scanner: MalwareScanner;
   delivery: LocalAssetDelivery & AssetDelivery;
   cache: Cache;
+  rateLimiter: RateLimiter;
+  secrets: SecretBox;
+  video: VideoProcessor;
+  webhookPolicy: { allowInsecure: boolean };
+  /** Null unless OpenID Connect sign-in is configured. */
+  oidc: { client: OidcClient; displayName: string } | null;
   mediaDeps: MediaDeps;
+  /** Upload limits for the web app's upload sessions. */
+  uploadLimits: { maxBytes: number; maxVideoBytes: number; maxDocumentBytes: number; videoEnabled: boolean };
   /** Set only for STORAGE_DRIVER=local-fs: the web app exposes its signed upload endpoint. */
   localUploads: LocalFsStorage | null;
   close(): Promise<void>;
@@ -47,7 +59,8 @@ export interface Container {
  */
 export function createContainer(config: NexusConfig): Container {
   const db = new PgDatabase({ connectionString: config.DATABASE_URL, max: 10 });
-  const email: EmailSender = config.EMAIL_DRIVER === "smtp" ? new SmtpEmailSender({ url: config.SMTP_URL!, from: config.EMAIL_FROM }) : new ConsoleEmailSender();
+  const email: EmailSender =
+    config.EMAIL_DRIVER === "smtp" ? new SmtpEmailSender({ url: config.SMTP_URL!, from: config.EMAIL_FROM }) : new ConsoleEmailSender();
   const auth = new LocalAuthProvider({
     store: new PostgresAuthStore({ db }),
     email,
@@ -79,9 +92,29 @@ export function createContainer(config: NexusConfig): Container {
   const queue = new PostgresJobQueue({ db });
   const scanner: MalwareScanner =
     config.SCANNER_DRIVER === "clamav"
-      ? new ClamAvScanner({ host: config.CLAMAV_HOST, port: config.CLAMAV_PORT, maxBytes: config.MAX_UPLOAD_BYTES })
+      ? new ClamAvScanner({
+          host: config.CLAMAV_HOST,
+          port: config.CLAMAV_PORT,
+          maxBytes: Math.max(config.MAX_UPLOAD_BYTES, config.MAX_VIDEO_UPLOAD_BYTES, config.MAX_DOCUMENT_UPLOAD_BYTES),
+        })
       : new NoopScanner({ iUnderstandThisDoesNotScan: true }, { NODE_ENV: config.NEXUS_ENV });
   const delivery = new LocalAssetDelivery({ publicBaseUrl: config.NEXUS_APP_URL, signingSecret: config.NEXUS_SIGNING_SECRET });
+  const video: VideoProcessor =
+    config.VIDEO_DRIVER === "ffmpeg"
+      ? new FfmpegVideoProcessor({ ffmpegPath: config.FFMPEG_PATH, ffprobePath: config.FFPROBE_PATH })
+      : new DisabledVideoProcessor();
+  const oidc =
+    config.OIDC_ISSUER && config.OIDC_CLIENT_ID && config.OIDC_CLIENT_SECRET
+      ? {
+          client: new OidcClient({
+            issuer: config.OIDC_ISSUER,
+            clientId: config.OIDC_CLIENT_ID,
+            clientSecret: config.OIDC_CLIENT_SECRET,
+            redirectUri: `${config.NEXUS_APP_URL.replace(/\/$/, "")}/auth/oidc/callback`,
+          }),
+          displayName: config.OIDC_DISPLAY_NAME,
+        }
+      : null;
 
   return {
     config,
@@ -94,7 +127,30 @@ export function createContainer(config: NexusConfig): Container {
     scanner,
     delivery,
     cache: new MemoryCache(),
-    mediaDeps: { quarantine, processed, scanner, repo: new PostgresMediaRepository({ db }), policy: { maxBytes: config.MAX_UPLOAD_BYTES } },
+    rateLimiter: config.RATE_LIMIT_DRIVER === "postgres" ? new PostgresRateLimiter({ db }) : new MemoryRateLimiter(),
+    secrets: new SecretBox(config.NEXUS_SECRETS_KEY),
+    video,
+    webhookPolicy: { allowInsecure: config.WEBHOOK_ALLOW_INSECURE },
+    oidc,
+    uploadLimits: {
+      maxBytes: config.MAX_UPLOAD_BYTES,
+      maxVideoBytes: config.MAX_VIDEO_UPLOAD_BYTES,
+      maxDocumentBytes: config.MAX_DOCUMENT_UPLOAD_BYTES,
+      videoEnabled: config.VIDEO_DRIVER !== "disabled",
+    },
+    mediaDeps: {
+      quarantine,
+      processed,
+      scanner,
+      video,
+      repo: new PostgresMediaRepository({ db }),
+      policy: {
+        maxBytes: config.MAX_UPLOAD_BYTES,
+        maxVideoBytes: config.MAX_VIDEO_UPLOAD_BYTES,
+        maxDocumentBytes: config.MAX_DOCUMENT_UPLOAD_BYTES,
+        maxVideoSeconds: config.MAX_VIDEO_SECONDS,
+      },
+    },
     localUploads,
     close: () => db.close(),
   };

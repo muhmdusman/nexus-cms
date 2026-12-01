@@ -15,27 +15,34 @@ Guidance for AI agents and humans working in this repository. Read `PROJECT.md` 
 
 ## Ownership (logical agents)
 
-| Agent | Owns | Skill file |
-| --- | --- | --- |
-| Architect | ADRs, package boundaries, PROJECT.md | n/a |
-| Data | `database/`, `packages/database`, RLS tests | `.kiro/skills/database-rls/SKILL.md` |
-| Auth | auth adapters, auth flows in `apps/web` | `.kiro/skills/database-rls/SKILL.md` |
-| Editor | `packages/editor`, `packages/blocks` | `.kiro/skills/editor/SKILL.md` |
-| Media | `packages/media`, `deployments/aws` | `.kiro/skills/media-pipeline/SKILL.md` |
-| SEO | `packages/seo` | `.kiro/skills/seo-engine/SKILL.md` |
-| UI | `packages/ui`, `packages/themes` | `.kiro/skills/ui-components/SKILL.md` |
-| QA | Vitest, Playwright, CI | n/a |
+| Agent     | Owns                                                | Skill file                             |
+| --------- | --------------------------------------------------- | -------------------------------------- |
+| Architect | ADRs, package boundaries, PROJECT.md                | n/a                                    |
+| Data      | `database/`, `packages/adapter-postgres`, RLS tests | `.kiro/skills/database-rls/SKILL.md`   |
+| Auth      | auth adapters, auth flows in `apps/web`             | `.kiro/skills/database-rls/SKILL.md`   |
+| Editor    | `packages/editor`, `packages/blocks`                | `.kiro/skills/editor/SKILL.md`         |
+| Media     | `packages/media`, `deployments/aws`                 | `.kiro/skills/media-pipeline/SKILL.md` |
+| SEO       | `packages/seo`                                      | `.kiro/skills/seo-engine/SKILL.md`     |
+| UI        | `packages/ui`, `packages/themes`                    | `.kiro/skills/ui-components/SKILL.md`  |
+| QA        | node:test, Vitest, Playwright, CI                   | n/a                                    |
+| Docs      | `docs/`, README files                               | n/a                                    |
 
 ## Definition of done
 
 Implementation exists, types pass, tests pass (including authorization-failure cases), error states handled, security implications noted, docs updated, integration verified. State which of these were actually run.
 
-## Commands (once the toolchain is installed)
+## Commands
 
 ```
 pnpm install
-pnpm typecheck && pnpm test
-pnpm infra:up      # starts services and applies migrations
+pnpm typecheck && pnpm lint && pnpm test
+pnpm infra:up      # starts Postgres and S3, creates buckets, applies migrations
 pnpm db:migrate    # apply new migrations (non-destructive)
 pnpm db:reset      # DESTROYS local data, then migrates
+pnpm test:db       # SQL security tests
+pnpm dev           # web app
+pnpm worker        # background worker
+pnpm e2e           # browser tests (app and worker running)
 ```
+
+Documentation is in `docs/` (index: `docs/README.md`). Integration test variables (`NEXUS_REQUIRE_*`) are in `docs/local-development.md`.

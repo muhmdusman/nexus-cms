@@ -4,7 +4,16 @@ import { after, before, describe, it } from "node:test";
 import pg from "pg";
 import { PgDatabase } from "@nexus-cms/adapter-postgres";
 import { MemoryEmailSender, type Database } from "@nexus-cms/core";
-import { acceptInvitation, changeMemberRole, createOrganization, inviteMember, listMembers, listMyOrganizations, removeMember, revokeInvitation } from "../src/index.ts";
+import {
+  acceptInvitation,
+  changeMemberRole,
+  createOrganization,
+  inviteMember,
+  listMembers,
+  listMyOrganizations,
+  removeMember,
+  revokeInvitation,
+} from "../src/index.ts";
 
 const url = process.env.DATABASE_URL;
 

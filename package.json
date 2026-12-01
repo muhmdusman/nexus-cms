@@ -17,7 +17,21 @@
     "build": "pnpm --filter @nexus-cms/web build",
     "e2e": "pnpm --filter @nexus-cms/web e2e",
     "test:db": "docker compose exec -T postgres psql -U nexus -d nexus -v ON_ERROR_STOP=1 < database/tests/rls.sql",
-    "db:migrate": "pnpm --filter @nexus-cms/adapter-postgres migrate"
+    "db:migrate": "pnpm --filter @nexus-cms/adapter-postgres migrate",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
-  "packageManager": "pnpm@10.34.9"
+  "packageManager": "pnpm@10.34.9",
+  "devDependencies": {
+    "@eslint/js": "^9.30.0",
+    "@next/eslint-plugin-next": "^16.4.6",
+    "@types/node": "^22.18.0",
+    "eslint": "^9.30.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.3.0",
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.35.0"
+  }
 }

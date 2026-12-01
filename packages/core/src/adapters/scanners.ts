@@ -1,4 +1,4 @@
-import { connect } from "node:net";
+import { connect, type Socket } from "node:net";
 import type { MalwareScanner, ScanInput, ScanVerdict } from "../ports/scanner.ts";
 
 /**
@@ -67,7 +67,7 @@ export class ClamAvScanner implements MalwareScanner {
     }
   }
 
-  #exchange(send: (socket: import("node:net").Socket) => void): Promise<string> {
+  #exchange(send: (socket: Socket) => void): Promise<string> {
     return new Promise((resolve, reject) => {
       const socket = connect({ host: this.#o.host, port: this.#o.port });
       const chunks: Buffer[] = [];
@@ -85,10 +85,13 @@ export class ClamAvScanner implements MalwareScanner {
         if (d.includes(0)) finish(() => resolve(Buffer.concat(chunks).toString("utf8").replace(/\0.*$/s, "").trim()));
       });
       socket.once("error", (e) => finish(() => reject(e)));
-      socket.once("end", () => finish(() => {
-        const text = Buffer.concat(chunks).toString("utf8").replace(/\0/g, "").trim();
-        text ? resolve(text) : reject(new Error("clamd closed the connection without a reply"));
-      }));
+      socket.once("end", () =>
+        finish(() => {
+          const text = Buffer.concat(chunks).toString("utf8").replace(/\0/g, "").trim();
+          if (text) resolve(text);
+          else reject(new Error("clamd closed the connection without a reply"));
+        }),
+      );
     });
   }
 }

@@ -19,6 +19,11 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @nexus-cms/web build
 
 FROM build AS worker
+# ffmpeg/ffprobe transcode uploaded videos (VIDEO_DRIVER=ffmpeg, the default). Debian's build is LGPL/GPL-licensed
+# system software installed from the distribution, not bundled with NEXUS.
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+USER node
 ENV NODE_ENV=production
 CMD ["node", "apps/worker/src/main.ts"]
 

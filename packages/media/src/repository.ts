@@ -23,11 +23,13 @@ export interface VariantRecord {
 export interface ReadyInput {
   assetId: string;
   uploadId: string;
+  kind: "image" | "video" | "document";
   filename: string;
   mimeType: string;
   sizeBytes: number;
-  width: number;
-  height: number;
+  width: number | null;
+  height: number | null;
+  durationSeconds: number | null;
   checksumSha256: string;
   metadata: Record<string, unknown>;
   variants: VariantRecord[];

@@ -1,0 +1,18 @@
+{
+  "name": "@nexus-cms/example-sdk-node",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Uses @nexus-cms/sdk from a Node script: list, create a draft, publish",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nexus-cms/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.2"
+  }
+}

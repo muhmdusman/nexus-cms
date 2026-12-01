@@ -50,7 +50,8 @@ if (!url) {
 
     before(async () => {
       await db.asService(async (tx) => {
-        for (const [name, id] of Object.entries(ids)) await tx.query(`insert into public.users (id, email, email_verified_at) values ($1, $2, now())`, [id, `${name}-${suffix}@example.com`]);
+        for (const [name, id] of Object.entries(ids))
+          await tx.query(`insert into public.users (id, email, email_verified_at) values ($1, $2, now())`, [id, `${name}-${suffix}@example.com`]);
       });
       const org = await createOrganization(db, ids.owner, { name: `Content Org ${suffix}` });
       assert.ok(org.ok);
@@ -60,7 +61,9 @@ if (!url) {
       assert.ok(site.ok);
       siteId = site.value.id;
       siteSlug = site.value.slug;
-      await db.asService((tx) => tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, 'CONTRIBUTOR')`, [orgId, ids.contributor]));
+      await db.asService((tx) =>
+        tx.query(`insert into public.organization_members (organization_id, user_id, role_key) values ($1, $2, 'CONTRIBUTOR')`, [orgId, ids.contributor]),
+      );
     });
 
     after(async () => {
@@ -73,14 +76,20 @@ if (!url) {
 
     const readyAsset = (filename = "pic.png") =>
       db.asService(async (tx) => {
-        const a = await tx.query<{ id: string }>(`insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', $3) returning id`, [siteId, orgId, filename]);
+        const a = await tx.query<{ id: string }>(
+          `insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', $3) returning id`,
+          [siteId, orgId, filename],
+        );
         return a.rows[0]!.id;
       });
 
     describe("organizations and sites", () => {
       it("lists only what the user belongs to; auto-generates unique slugs", async () => {
         const mine = await listMyOrganizations(db, ids.owner);
-        assert.deepEqual(mine.map((o) => o.id), [orgId]);
+        assert.deepEqual(
+          mine.map((o) => o.id),
+          [orgId],
+        );
         assert.equal(mine[0]!.sites[0]?.slug, siteSlug);
         assert.deepEqual(await listMyOrganizations(db, ids.outsider), []);
 
@@ -138,8 +147,13 @@ if (!url) {
         assert.equal(got.value.document.content.length, 2);
         assert.equal(got.value.orgSlug, orgSlug);
 
-        const usage = await db.asService((tx) => tx.query<{ field_path: string }>(`select field_path from public.media_usage where entry_id = $1 order by field_path`, [created.value.id]));
-        assert.deepEqual(usage.rows.map((r) => r.field_path), ["body", "featured"]);
+        const usage = await db.asService((tx) =>
+          tx.query<{ field_path: string }>(`select field_path from public.media_usage where entry_id = $1 order by field_path`, [created.value.id]),
+        );
+        assert.deepEqual(
+          usage.rows.map((r) => r.field_path),
+          ["body", "featured"],
+        );
 
         // A second save within the checkpoint window does not add another revision.
         await saveDraft(db, ids.owner, { entryId: created.value.id, title: "Round trip (edited)", document: doc(para("Body text v2")), featuredMediaId: null });
@@ -171,9 +185,19 @@ if (!url) {
         assert.ok(created.ok);
         const first = await saveDraft(db, ids.owner, { entryId: created.value.id, title: "Conflict", document: doc(para("one")) });
         assert.ok(first.ok);
-        const okSave = await saveDraft(db, ids.owner, { entryId: created.value.id, title: "Conflict", document: doc(para("two")), baseUpdatedAt: first.value.updatedAt });
+        const okSave = await saveDraft(db, ids.owner, {
+          entryId: created.value.id,
+          title: "Conflict",
+          document: doc(para("two")),
+          baseUpdatedAt: first.value.updatedAt,
+        });
         assert.ok(okSave.ok);
-        const stale = await saveDraft(db, ids.owner, { entryId: created.value.id, title: "Conflict", document: doc(para("stale")), baseUpdatedAt: first.value.updatedAt });
+        const stale = await saveDraft(db, ids.owner, {
+          entryId: created.value.id,
+          title: "Conflict",
+          document: doc(para("stale")),
+          baseUpdatedAt: first.value.updatedAt,
+        });
         assert.ok(!stale.ok && stale.error.code === "conflict");
         const got = await getArticle(db, ids.owner, created.value.id);
         assert.ok(got.ok);
@@ -206,7 +230,12 @@ if (!url) {
       it("a contributor can write their own drafts but cannot publish or edit others'", async () => {
         const mine = await createArticle(db, ids.contributor, { siteId, title: "Contributor draft" });
         assert.ok(mine.ok);
-        const save = await saveDraft(db, ids.contributor, { entryId: mine.value.id, title: "Contributor draft", document: doc(para("hello")), seo: { seoTitle: "t" } });
+        const save = await saveDraft(db, ids.contributor, {
+          entryId: mine.value.id,
+          title: "Contributor draft",
+          document: doc(para("hello")),
+          seo: { seoTitle: "t" },
+        });
         assert.ok(save.ok);
         const pub = await publishArticle(db, ids.contributor, mine.value.id);
         assert.ok(!pub.ok && pub.error.code === "forbidden");
@@ -275,15 +304,31 @@ if (!url) {
       it("publishing is blocked while an image is not READY, and succeeds once it is", async () => {
         const created = await createArticle(db, ids.owner, { siteId, title: "With image" });
         assert.ok(created.ok);
-        const assetId = await db.asService(async (tx) => (await tx.query<{ id: string }>(`insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'PROCESSING', 'later.png') returning id`, [siteId, orgId])).rows[0]!.id);
-        await saveDraft(db, ids.owner, { entryId: created.value.id, title: "With image", document: doc(para("text"), { type: "image", attrs: { assetId, alt: "later" } }), featuredMediaId: assetId });
+        const assetId = await db.asService(
+          async (tx) =>
+            (
+              await tx.query<{ id: string }>(
+                `insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'PROCESSING', 'later.png') returning id`,
+                [siteId, orgId],
+              )
+            ).rows[0]!.id,
+        );
+        await saveDraft(db, ids.owner, {
+          entryId: created.value.id,
+          title: "With image",
+          document: doc(para("text"), { type: "image", attrs: { assetId, alt: "later" } }),
+          featuredMediaId: assetId,
+        });
         const blocked = await publishArticle(db, ids.owner, created.value.id);
         assert.ok(!blocked.ok && blocked.error.code === "media_not_ready");
         assert.equal(await getPublishedArticle(db, { orgSlug, siteSlug, slug: created.value.slug }), null);
 
         await db.asService(async (tx) => {
           await tx.query(`update public.media_assets set status = 'READY' where id = $1`, [assetId]);
-          await tx.query(`insert into public.media_variants (asset_id, site_id, organization_id, variant, format, width, height, size_bytes, storage_key) values ($1, $2, $3, 'medium', 'webp', 10, 10, 1, $4), ($1, $2, $3, 'original', 'png', 10, 10, 1, $5)`, [assetId, siteId, orgId, `processed/${orgId}/${siteId}/${assetId}/medium/image.webp`, `processed/${orgId}/${siteId}/${assetId}/original/later.png`]);
+          await tx.query(
+            `insert into public.media_variants (asset_id, site_id, organization_id, variant, format, width, height, size_bytes, storage_key) values ($1, $2, $3, 'medium', 'webp', 10, 10, 1, $4), ($1, $2, $3, 'original', 'png', 10, 10, 1, $5)`,
+            [assetId, siteId, orgId, `processed/${orgId}/${siteId}/${assetId}/medium/image.webp`, `processed/${orgId}/${siteId}/${assetId}/original/later.png`],
+          );
         });
         assert.equal(await findPublicVariant(db, `processed/${orgId}/${siteId}/${assetId}/medium/image.webp`), null, "not public before publishing");
         assert.ok((await publishArticle(db, ids.owner, created.value.id)).ok);
@@ -296,10 +341,22 @@ if (!url) {
       it("an article cannot reference another site's image", async () => {
         const other = await createSite(db, ids.owner, { organizationId: orgId, name: "Second Site" });
         assert.ok(other.ok);
-        const foreign = await db.asService(async (tx) => (await tx.query<{ id: string }>(`insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', 'foreign.png') returning id`, [other.value.id, orgId])).rows[0]!.id);
+        const foreign = await db.asService(
+          async (tx) =>
+            (
+              await tx.query<{ id: string }>(
+                `insert into public.media_assets (site_id, organization_id, kind, status, filename) values ($1, $2, 'image', 'READY', 'foreign.png') returning id`,
+                [other.value.id, orgId],
+              )
+            ).rows[0]!.id,
+        );
         const created = await createArticle(db, ids.owner, { siteId, title: "Borrowing" });
         assert.ok(created.ok);
-        const r = await saveDraft(db, ids.owner, { entryId: created.value.id, title: "Borrowing", document: doc({ type: "image", attrs: { assetId: foreign } }) });
+        const r = await saveDraft(db, ids.owner, {
+          entryId: created.value.id,
+          title: "Borrowing",
+          document: doc({ type: "image", attrs: { assetId: foreign } }),
+        });
         assert.ok(!r.ok && r.error.code === "invalid_input");
       });
     });

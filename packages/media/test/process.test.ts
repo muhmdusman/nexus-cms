@@ -56,7 +56,10 @@ describe("media pipeline", () => {
   }
 
   const deps = (over: Partial<MediaDeps> = {}): MediaDeps => ({ quarantine, processed, scanner: scannerReturning(CLEAN), repo, ...over });
-  const png = (w = 200, h = 100, alpha = 1) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 200, g: 30, b: 30, alpha } } }).png().toBuffer();
+  const png = (w = 200, h = 100, alpha = 1) =>
+    sharp({ create: { width: w, height: h, channels: 4, background: { r: 200, g: 30, b: 30, alpha } } })
+      .png()
+      .toBuffer();
   const processedKeys = async () => (await processed.list("")).map((o) => o.key);
 
   it("turns a valid PNG into original + thumbnail/small/medium/large in WebP and AVIF, then READY", async () => {
@@ -171,7 +174,7 @@ describe("media pipeline", () => {
 
     it("file larger than the policy limit", async () => {
       const rec = await upload(await png());
-      await expectRejected(rec, deps({ policy: { maxBytes: 100 } }), /larger than/);
+      await expectRejected(rec, deps({ policy: { maxBytes: 100 } }), /at most 100 bytes/);
     });
 
     it("decompression bomb: too many pixels", async () => {

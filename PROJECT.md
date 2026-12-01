@@ -1,65 +1,89 @@
 # NEXUS CMS: Project Plan and Status
 
-Last updated: 2026-11-29. "Verified" means executed, with the stated result, in CI on this branch (GitHub Actions: real PostgreSQL 17, SeaweedFS, ClamAV, Chromium) or locally where noted. "Written" means the code exists but has not been executed.
+Last updated: 2026-11-29. "Verified" means executed, with the stated result, in CI (GitHub Actions: real PostgreSQL 17, SeaweedFS, ClamAV, Chromium) or locally where noted. "Implemented" means the code exists on the branch; whether it has been run is stated per item. Task-level tracking for the current branch is in [PROJECT_COMPLETION.md](PROJECT_COMPLETION.md).
 
 ## 1. Direction
 
 Provider-independent (ADR-0008). Local default: PostgreSQL, an S3-compatible store (SeaweedFS), Sharp, a Postgres-backed worker, console email. AWS, Cloudflare and Supabase are optional deployment targets behind ports. License: Apache-2.0.
 
-## 2. Verified status
+## 2. Status
 
-| Area | Evidence |
-| --- | --- |
-| Acceptance flow: sign up, organization, website, article, image upload and processing, SEO, preview, publish, public page with optimized assets, unpublish | Playwright, production build, real worker: passes on the host and against the Docker images |
-| Security properties in that flow: anonymous users cannot reach drafts, originals or quarantine; another tenant gets 404; a disguised HTML file named `.png` is rejected | Same Playwright test |
-| Database: schema applies on PostgreSQL 17; RLS on every table; tenant isolation, role escalation, publish and unpublish permissions, public snapshot reads, media visibility, cross-site media references | `database/tests/rls.sql`, about 60 assertions, plus a CI check that every public table has RLS |
-| Ports and local adapters | `@nexus-cms/core`: 43 tests (1 skipped by design), strict `tsc` |
-| PostgreSQL adapters (Database with RLS identity, job queue, auth store) | 26 tests against real Postgres, including concurrent claiming and atomic token use |
-| S3-compatible adapter | 16 tests against SeaweedFS, including browser-style presigned PUT rejecting wrong size, type, key and expiry, and multi-MB objects |
-| Media pipeline | 51 tests: magic bytes, size, pixels, corrupt and truncated files, SVG active content, scanner gate, duplicate jobs, partial failure and retry, abandoned-upload cleanup, end to end on Postgres |
-| ClamAV adapter | Contract suite plus EICAR detection against a real clamd |
-| Editor document model | 36 tests: XSS vectors, link protocols, limits, Tiptap schema equals the allow-list |
-| Content services | 14 tests on Postgres: autosave conflicts, revisions, SEO, media usage, publish snapshots, tenant isolation |
-| SEO package | 11 tests: metadata, JSON-LD validity and script-safe serialization, sitemap, robots |
-| Configuration guards | 8 tests: production refuses example secrets, noop scanner, local files, plain HTTP, unverified email, console email |
-| Migration runner | 8 tests on throwaway databases: ordering, idempotency, edited-file detection, missing file, rollback, concurrency, real migrations on an empty database |
-| SMTP adapter | 4 tests against real Mailpit, including header-injection attempts |
-| Members and invitations | 6 service tests on Postgres plus SQL tests for last-admin protection and rank rules; browser test: invite, accept via the emailed link (through sign-up), role change, removal, link reuse |
-| Password reset | Browser test through real SMTP: single-use link, old sessions ended, old password refused |
+### 2.1 Verified on `main` (first phase)
 
-Not verified: running `pnpm dev` on a developer laptop (CI runs the production build and the containers), Windows and macOS, real browsers other than Chromium, load and performance, accessibility audit beyond semantic markup.
+| Area                                                                                                                                                                                                      | Evidence                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Acceptance flow: sign up, organization, website, article, image upload and processing, SEO, preview, publish, public page with optimized assets, unpublish                                                | Playwright, production build, real worker: passes on the host and against the Docker images |
+| Security properties in that flow: anonymous users cannot reach drafts, originals or quarantine; another tenant gets 404; a disguised HTML file named `.png` is rejected                                   | Same Playwright test                                                                        |
+| Database: schema applies on PostgreSQL 17; RLS on every table; tenant isolation, role escalation, publish and unpublish permissions, public snapshot reads, media visibility, cross-site media references | `database/tests/rls.sql`, plus a CI check that every public table has RLS                   |
+| Ports and local adapters, Postgres adapters, S3 adapter against SeaweedFS, ClamAV with EICAR, SMTP against Mailpit                                                                                        | Package test suites in CI                                                                   |
+| Media pipeline (images), editor document model, content services, SEO package, configuration guards, migration runner                                                                                     | Package test suites in CI                                                                   |
+| Members and invitations, password reset                                                                                                                                                                   | Service tests on Postgres and browser tests through real SMTP                               |
+
+### 2.2 Implemented on `feature/complete-cms` (verified locally and in CI)
+
+Before this branch, CI on `main` had run the first-phase features above. The branch adds the features below.
+
+**Verified locally on this branch** (sandbox with the toolchain bundle: PostgreSQL 17, SeaweedFS, Mailpit, ffmpeg, Chromium). All of these passed:
+
+- `pnpm typecheck` for every package, app and example; ESLint (`pnpm lint`); Prettier (`pnpm format:check`).
+- Unit tests of every package: ui 63, blocks 92, themes 29, editor 131, seo 95, core 52, sdk 21, web 56, runtime 7, oidc 4.
+- Suites against real services: adapter-postgres 43, content 51, media 64 (including video with ffmpeg), adapter-s3 16 (SeaweedFS), adapter-smtp 4 (Mailpit).
+- SQL security tests (`database/tests/rls.sql`).
+- `next build` of the web app.
+- The 11 Playwright spec files (16 tests) against the production build with the real worker: acceptance, api-sdk, content-model, editor, media-library, members, oidc, password-reset, profile-security, roles-workflow, seo-redirects.
+
+**Remote CI:** [run 46335789582](https://github.com/muhmdusman/nexus-cms/actions/runs/46335789582) on commit `cd2c744` passed all five jobs on the first attempt: core (typecheck, lint, format check, all unit tests, web build), local stack (migrations, RLS checks, database, S3, SMTP and ffmpeg suites), end-to-end (16 Playwright tests passed), ClamAV with a real clamd, and Docker images with the acceptance spec.
+
+| Area          | What exists in code                                                                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content model | Built-in post, page, landing page, category, tag and author types; custom types with typed fields and references; URL prefixes and one address per entry (migration 0006, ADR-0009)                                        |
+| Workflow      | Review requests and requested changes, scheduled publish and unpublish run by the worker, archive, restore, duplicate, permanent delete, revision history and restore, automatic 301 redirects on path change              |
+| Editor        | Tables, callouts, code highlighting, video, file attachments, YouTube and Vimeo embeds, blocks and reusable blocks, slash menu, block move shortcuts, Markdown import and export, conflict detection, local draft recovery |
+| Media         | Library with search and filters, details, title and alt text, usage, deletion rules, orphan cleanup; video transcoding with ffmpeg; PDF checks and downloads                                                               |
+| SEO           | Analyzer in the editor, site SEO settings, JSON-LD per page type, sitemap with images, app-wide robots.txt with per-site rules, redirect manager, RSS feed                                                                 |
+| UI            | `@nexus-cms/ui`, `@nexus-cms/blocks` (12 blocks), `@nexus-cms/themes` (4 themes with overrides), dashboard overview, activity log, settings, profile with sessions, dark mode                                              |
+| Auth and API  | OIDC single sign-on, site roles UI, Postgres-backed shared rate limiting, CSP with per-request nonces, API keys with scopes, REST API v1 with OpenAPI, signed webhooks, `@nexus-cms/sdk`, examples                         |
+| Docs          | `docs/` covers installation through troubleshooting; package READMEs for every package and app                                                                                                                             |
+
+Not verified at all: Windows and macOS, browsers other than Chromium, load and performance, an accessibility audit beyond the axe checks in the UI and blocks packages.
+
+Fixed on this branch and covered by the runs above: OIDC account linking (only accounts without an external identity are linked; linking an unverified account removes its password and sessions), automatic resend of the verification link on sign-in, media in reusable blocks made public and protected from deletion, webhook delivery pinned to the checked address with IPv4-mapped IPv6 ranges blocked and `media.deleted` emitted, worker lease renewal for long jobs, case-insensitive and encoding-independent redirect matching, a 60-second minimum lead time and 366-day cap for both schedule actions, sitemap types requiring `seo.manage` (the whole settings save is rolled back otherwise), session last activity on the profile page, site-relative links rendered with the site base path, and the ESLint and Prettier configuration.
 
 ## 3. Decisions
 
-ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
+ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
+
 - **MinIO replaced by SeaweedFS** for local S3. MinIO stopped publishing images (October 2025) and archived its repository. SeaweedFS is Apache-2.0 with an official image. The app only uses the S3 API, so any S3-compatible server works.
 - **Presigned PUT with exact size** replaces presigned POST with a size range, because PUT can sign `Content-Length`. The server re-checks size after upload.
 - **`NEXUS_ENV`** separates "production rules" from `NODE_ENV`, so a production build can run against local services in CI.
+- **Content types as data with URL prefixes** and database-generated redirects on publish (ADR-0009).
+- **Redirect status mapping:** Next.js server components emit only 307/308, so stored 301/302 are served as 308/307 (ADR-0009).
+- **API keys act as their creator, limited by scopes; webhooks go through the job queue** with HMAC signatures (ADR-0010).
+- **Rate limits in PostgreSQL** (`rate_limits` table) instead of Redis, so several web instances share limits without another service.
+- **Published pages render per request** from the stored document; `content_versions.rendered_html` is not filled.
 
 ## 4. Known gaps and risks
 
-| Item | Notes |
-| --- | --- |
-| Rate limiting is per process | Add a Redis cache adapter before running several web instances. |
-| No Content-Security-Policy with nonces | Hardening headers exist; strict CSP needs a proxy/middleware step. |
-| Google OAuth | Not implemented. |
-| Site-level role assignments | Schema supports them; the UI assigns organization roles only. |
-| Editor | No tables, callouts, slash menu, drag handles, Markdown import/export, video or embeds yet. |
-| Scheduled publishing | Schema exists; no scheduler job. |
-| Published pages are rendered per request | ISR and tag revalidation planned; interacts with the Cloudflare decision. |
-| Cloudflare target | vinext spike not run (ADR-0002). |
-| AWS target | CDK plan only; SQS and GuardDuty adapters not written. |
-| No accessibility or performance audits | Planned before a release. |
-| `@nexus-cms/ui`, blocks, themes, hooks, sdk, docs site | Not started. |
+| Item                                 | Notes                                                                                                                                                                                        |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom domains                       | `site_domains` and `resolve_site()` exist; sites are only served under `/s/<org>/<site>`.                                                                                                    |
+| Locales                              | Only `en` entries are routed publicly; listings, sitemap and feed do not filter by locale.                                                                                                   |
+| Rendered HTML                        | `content_versions.rendered_html` is not filled; published pages and the API render from the stored document on each request.                                                                 |
+| Redirect status codes                | Next.js server components send only 307 and 308, so stored 301 and 302 redirects are served as 308 and 307 (ADR-0009).                                                                       |
+| API key last use                     | `last_used_at` is updated when the key authenticates, before scope checks, so a request refused for a missing scope still counts as use.                                                     |
+| Editor validator and Tiptap schema   | The server validator and the Tiptap schema are separate definitions. A test checks that their node and mark sets match and that a sample document round-trips; other rules can still differ. |
+| ClamAV and large videos              | clamd's default 25 MB stream limit (`StreamMaxLength`) is below the 200 MiB `MAX_VIDEO_UPLOAD_BYTES` default; larger videos fail processing until the clamd limit is raised.                 |
+| Docker image test                    | The CI job that runs the Docker images runs only the acceptance spec, not the other 10 Playwright spec files.                                                                                |
+| Public page caching                  | Pages render per request; no ISR or tag revalidation.                                                                                                                                        |
+| Cloudflare and AWS targets           | Not started (ADR-0002 spike; `deployments/aws` is a plan).                                                                                                                                   |
+| Accessibility and performance audits | Planned before a release.                                                                                                                                                                    |
 
 ## 5. Roadmap
 
-1. **Hardening**: CSP with nonces, shared rate limiting (Redis adapter), Google OAuth, site-level roles UI.
-2. **Editor**: slash menu, tables, callouts, Markdown import and export, drag and drop, embeds.
-3. **Content engine**: custom content types and fields UI, relationships, scheduling, search, redirects manager, sitemap index.
-4. **UI ecosystem**: extract `@nexus-cms/ui`, skeletons, block library, themes, Fumadocs site.
-5. **Deployment targets**: Cloudflare spike, AWS CDK stack with SQS and GuardDuty adapters, VPS guide, release process.
-6. **Release**: performance budget, accessibility audit, threat-model review, example sites.
+1. **Finish this branch:** review and merge the pull request.
+2. **Sites:** custom domains, multi-locale routing, ISR or cache tags for published pages.
+3. **Deployment targets:** VPS guide with systemd units, Cloudflare spike, AWS stack with SQS and GuardDuty adapters, release process.
+4. **Release:** performance budget, accessibility audit, threat-model review.
 
 ## 6. Development log
 
@@ -67,3 +91,5 @@ ADRs 0001-0008 in `docs/adr`. Notable changes during implementation:
 - **2026-11-29 (2)**: Provider-independence rework: Apache-2.0, provider-neutral schema, `@nexus-cms/core` ports and adapters with contract tests.
 - **2026-11-29 (3)**: Used GitHub Actions as the execution environment (the authoring sandbox cannot install packages or run services). Built and verified: SQL security tests, Postgres and S3 adapters, media pipeline, editor and content packages, Next.js app, worker, Docker images, Playwright acceptance flow, real ClamAV. Bugs found by real execution rather than review: citext broken by a blanket function revoke; SeaweedFS unable to store real objects with default volume sizing; React server actions rejecting ProseMirror's null-prototype attrs; `NODE_ENV` in `.env.example` breaking `next build`; corepack selecting pnpm 12 for `pnpm@10`.
 - **2026-11-29 (4)**: Merged the first PR. Migration runner (found and tested edited-file detection), SMTP adapter, member management and invitations with migration 0005 (last-admin protection, rank rules, accepting an invitation verifies the mailbox). New bugs found by running it: Next's route announcer is also `role=alert` (selector), React 19 wipes the email field after a failed action (fixed by echoing non-secret values).
+- **2026-11-29 (5)**: Branch `feature/complete-cms`: CMS content model (migration 0006), editor, media, SEO, UI packages, API, webhooks, SDK, OIDC. Local toolchain bundle (`toolchain.yml`). Documentation rewritten against the code (docs/, ADR-0009, ADR-0010, package READMEs).
+- **2026-11-29 (6)**: Fixes on `feature/complete-cms` for the gaps found while documenting: OIDC linking, verification resend, reusable block media, webhook address pinning and IPv6 checks, `media.deleted`, job lease renewal, redirect matching, schedule limits, sitemap permission, session last activity, site-relative links, ESLint and Prettier configuration. Full local run with the toolchain bundle passed, then remote CI passed (see section 2.2).

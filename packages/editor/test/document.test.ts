@@ -28,7 +28,15 @@ describe("validateDocument: accepts normal content", () => {
       doc(
         { type: "heading", attrs: { level: 2 }, content: [text("Title")] },
         p(text("Hello "), text("bold", [{ type: "bold" }]), text(" and "), text("link", [{ type: "link", attrs: { href: "https://example.com/a?b=1" } }])),
-        { type: "bulletList", content: [{ type: "listItem", content: [p(text("one")), { type: "orderedList", attrs: { start: 3 }, content: [{ type: "listItem", content: [p(text("nested"))] }] }] }] },
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [p(text("one")), { type: "orderedList", attrs: { start: 3 }, content: [{ type: "listItem", content: [p(text("nested"))] }] }],
+            },
+          ],
+        },
         { type: "blockquote", content: [p(text("quote"))] },
         { type: "codeBlock", attrs: { language: "ts" }, content: [text("const a = 1;")] },
         { type: "horizontalRule" },
@@ -49,7 +57,11 @@ describe("validateDocument: accepts normal content", () => {
 describe("validateDocument: normalization drops everything not allow-listed", () => {
   it("drops unknown attributes and keeps only the link href", () => {
     const value = ok(
-      doc({ type: "paragraph", attrs: { class: "x", style: "color:red", onclick: "alert(1)" }, content: [text("a", [{ type: "link", attrs: { href: "https://a.co", target: "_blank", rel: "opener", class: "big" } }])] }),
+      doc({
+        type: "paragraph",
+        attrs: { class: "x", style: "color:red", onclick: "alert(1)" },
+        content: [text("a", [{ type: "link", attrs: { href: "https://a.co", target: "_blank", rel: "opener", class: "big" } }])],
+      }),
     );
     const para = value.content[0]!;
     assert.equal(para.attrs, undefined);
@@ -83,7 +95,9 @@ describe("validateDocument: XSS and structure attacks are rejected", () => {
 
   it("rejects a link mark without href", () => bad(doc(p(text("x", [{ type: "link" }])))));
   it("rejects unknown node types (script, iframe, html)", () => {
-    for (const type of ["script", "iframe", "html", "rawHtml", "style", "embed"]) bad(doc({ type, content: [] }), /not allowed/);
+    for (const type of ["script", "iframe", "html", "rawHtml", "style", "object"]) bad(doc({ type, content: [] }), /not allowed/);
+    // "embed" is an allow-listed node since v1 gained embeds, but only with a valid provider and id.
+    bad(doc({ type: "embed", content: [] }), /attrs/);
   });
   it("rejects unknown marks", () => bad(doc(p(text("x", [{ type: "highlightWithStyle", attrs: { style: "x" } }]))), /unknown mark/));
   it("treats HTML inside text as plain data (the renderer escapes it)", () => {
@@ -110,10 +124,23 @@ describe("validateDocument: XSS and structure attacks are rejected", () => {
     bad(doc(p({ type: "heading", attrs: { level: 1 } })));
   });
   it("rejects wrong envelopes", () => {
-    for (const v of [null, [], "x", 1, {}, { version: 2, type: "doc", content: [] }, { version: 1, type: "page", content: [] }, { version: 1, type: "doc" }, { version: 1, type: "doc", content: {} }]) bad(v);
+    for (const v of [
+      null,
+      [],
+      "x",
+      1,
+      {},
+      { version: 2, type: "doc", content: [] },
+      { version: 1, type: "page", content: [] },
+      { version: 1, type: "doc" },
+      { version: 1, type: "doc", content: {} },
+    ])
+      bad(v);
   });
   it("rejects prototype-pollution style payloads without mutating Object.prototype", () => {
-    const payload = JSON.parse('{"version":1,"type":"doc","content":[{"type":"paragraph","attrs":{"__proto__":{"polluted":true}},"content":[{"type":"text","text":"x"}]}]}');
+    const payload = JSON.parse(
+      '{"version":1,"type":"doc","content":[{"type":"paragraph","attrs":{"__proto__":{"polluted":true}},"content":[{"type":"text","text":"x"}]}]}',
+    );
     ok(payload);
     assert.equal(({} as Record<string, unknown>).polluted, undefined);
   });

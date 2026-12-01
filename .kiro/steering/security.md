@@ -1,6 +1,7 @@
 ---
 inclusion: always
 ---
+
 # NEXUS CMS: security rules
 
 - Authorization is enforced in Postgres (RLS) first; server policies mirror it; the UI only hides things.
