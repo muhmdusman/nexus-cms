@@ -1,6 +1,6 @@
 # NEXUS CMS: Project Plan and Status
 
-Last updated: 2026-11-29. "Verified" means executed, with the stated result, in CI (GitHub Actions: real PostgreSQL 17, SeaweedFS, ClamAV, Chromium) or locally where noted. "Implemented" means the code exists on the branch; whether it has been run is stated per item. Task-level tracking for the current branch is in [PROJECT_COMPLETION.md](PROJECT_COMPLETION.md).
+Last updated: 2026-12-01. "Verified" means executed, with the stated result, in CI (GitHub Actions: real PostgreSQL 17, SeaweedFS, ClamAV, Chromium) or locally where noted. "Implemented" means the code exists on `main`; whether it has been run is stated per item. Task-level tracking for the completed `feature/complete-cms` phase is in [PROJECT_COMPLETION.md](PROJECT_COMPLETION.md). Rules, repository map and task routing for agents are in [AGENTS.md](AGENTS.md).
 
 ## 1. Direction
 
@@ -8,7 +8,7 @@ Provider-independent (ADR-0008). Local default: PostgreSQL, an S3-compatible sto
 
 ## 2. Status
 
-### 2.1 Verified on `main` (first phase)
+### 2.1 First phase (merged in PRs #1 and #5)
 
 | Area                                                                                                                                                                                                      | Evidence                                                                                    |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -19,9 +19,9 @@ Provider-independent (ADR-0008). Local default: PostgreSQL, an S3-compatible sto
 | Media pipeline (images), editor document model, content services, SEO package, configuration guards, migration runner                                                                                     | Package test suites in CI                                                                   |
 | Members and invitations, password reset                                                                                                                                                                   | Service tests on Postgres and browser tests through real SMTP                               |
 
-### 2.2 Implemented on `feature/complete-cms` (verified locally and in CI)
+### 2.2 CMS phase (`feature/complete-cms`, merged into `main` in PR #6 on 2026-12-01)
 
-Before this branch, CI on `main` had run the first-phase features above. The branch adds the features below.
+Before this phase, CI on `main` had run the first-phase features above. The phase added the features below. The verification described here was run on the branch before the merge; the checks repeated on `main` after the merge are in section 2.3.
 
 **Verified locally on this branch** (sandbox with the toolchain bundle: PostgreSQL 17, SeaweedFS, Mailpit, ffmpeg, Chromium). All of these passed:
 
@@ -48,6 +48,10 @@ Before this branch, CI on `main` had run the first-phase features above. The bra
 Not verified at all: Windows and macOS, browsers other than Chromium, load and performance, an accessibility audit beyond the axe checks in the UI and blocks packages.
 
 Fixed on this branch and covered by the runs above: OIDC account linking (only accounts without an external identity are linked; linking an unverified account removes its password and sessions), automatic resend of the verification link on sign-in, media in reusable blocks made public and protected from deletion, webhook delivery pinned to the checked address with IPv4-mapped IPv6 ranges blocked and `media.deleted` emitted, worker lease renewal for long jobs, case-insensitive and encoding-independent redirect matching, a 60-second minimum lead time and 366-day cap for both schedule actions, sitemap types requiring `seo.manage` (the whole settings save is rolled back otherwise), session last activity on the profile page, site-relative links rendered with the site base path, and the ESLint and Prettier configuration.
+
+### 2.3 Checked on `main` after the merge (2026-12-01, commit `3595e56`)
+
+Run locally in an agent sandbox without Docker services (Node 24, pnpm 10.34.9): `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (603 passed, 0 failed, 12 skipped because their PostgreSQL, S3, SMTP or ClamAV service was not configured) and `pnpm build` all passed. Not run in that session: `pnpm test:db`, the service-backed suites and `pnpm e2e`.
 
 ## 3. Decisions
 
@@ -80,12 +84,26 @@ ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
 
 ## 5. Roadmap
 
-1. **Finish this branch:** review and merge the pull request.
+1. ~~**Finish the CMS phase:** review and merge the pull request.~~ Done: PR #6 merged on 2026-12-01.
 2. **Sites:** custom domains, multi-locale routing, ISR or cache tags for published pages.
 3. **Deployment targets:** VPS guide with systemd units, Cloudflare spike, AWS stack with SQS and GuardDuty adapters, release process.
 4. **Release:** performance budget, accessibility audit, threat-model review.
 
-## 6. Development log
+## 6. Branches
+
+`main` holds all merged work. Every other remote branch is finished and fully contained in `main` (checked file by file on 2026-12-01). Some show as "ahead of `main`" in git only because PRs #1 and #5 were squash-merged, so their original commits are not ancestors of `main`.
+
+| Branch                                | Last commit | How it reached `main`                                                                 | Merge it again?                       |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
+| `feature/migration-runner`            | `5f1cd10`   | Squash-merged as `5553937` (PR #1); tree identical to that commit                     | No: older snapshot, would delete code |
+| `feature/smtp-and-members`            | `a2b2b64`   | Squash-merged as `f69971c` (PR #5); tree identical to that commit                     | No: older snapshot, would delete code |
+| `architecture/provider-agnostic-core` | `fbb457b`   | Integration branch for PRs #2, #3 and #4; tree identical to `f69971c`                 | No: older snapshot, would delete code |
+| `toolchain/bundle`                    | `7634c06`   | Ancestor of `main` (built on by `feature/complete-cms`); only used by `toolchain.yml` | No: nothing to merge                  |
+| `feature/complete-cms`                | `dd0fe5f`   | Merged with a merge commit as `3595e56` (PR #6)                                       | No: nothing to merge                  |
+
+The older branches contain nine web files that `main` no longer has (`app/dashboard/page.tsx`, `app/dashboard/sites/[siteId]/page.tsx`, `app/robots.ts`, `app/s/[org]/[site]/page.tsx`, `app/s/[org]/[site]/[slug]/page.tsx`, `components/article-editor.tsx`, `components/simple-form.tsx`, `components/ui.tsx`, `lib/images.ts`, all under `apps/web/src/`). They were replaced on purpose in commits `0e3009e` and `2e1a735` by the `(overview)` dashboard routes, `app/robots.txt/route.ts`, the `(home)` and `[...path]` site routes, `components/editor/entry-editor.tsx`, `@nexus-cms/ui`, and `lib/media-url.ts` with `lib/render.tsx`. Do not restore them.
+
+## 7. Development log
 
 - **2026-11-29 (1)**: Environment inspection, ADRs, first schema draft.
 - **2026-11-29 (2)**: Provider-independence rework: Apache-2.0, provider-neutral schema, `@nexus-cms/core` ports and adapters with contract tests.
@@ -93,3 +111,4 @@ ADRs 0001-0010 in `docs/adr`. Notable changes during implementation:
 - **2026-11-29 (4)**: Merged the first PR. Migration runner (found and tested edited-file detection), SMTP adapter, member management and invitations with migration 0005 (last-admin protection, rank rules, accepting an invitation verifies the mailbox). New bugs found by running it: Next's route announcer is also `role=alert` (selector), React 19 wipes the email field after a failed action (fixed by echoing non-secret values).
 - **2026-11-29 (5)**: Branch `feature/complete-cms`: CMS content model (migration 0006), editor, media, SEO, UI packages, API, webhooks, SDK, OIDC. Local toolchain bundle (`toolchain.yml`). Documentation rewritten against the code (docs/, ADR-0009, ADR-0010, package READMEs).
 - **2026-11-29 (6)**: Fixes on `feature/complete-cms` for the gaps found while documenting: OIDC linking, verification resend, reusable block media, webhook address pinning and IPv6 checks, `media.deleted`, job lease renewal, redirect matching, schedule limits, sitemap permission, session last activity, site-relative links, ESLint and Prettier configuration. Full local run with the toolchain bundle passed, then remote CI passed (see section 2.2).
+- **2026-12-01**: Merged PR #6 (`feature/complete-cms`) into `main`. Audited every remote branch against `main` (all contained, see section 6) and repeated the local checks on `main` (section 2.3). Restructured the agent documentation: `AGENTS.md` gained a reading order, repository map, task routing, sandbox notes and branch rules; steering and skill files were corrected against the code.
