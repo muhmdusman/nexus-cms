@@ -44,4 +44,11 @@ Architecture decision records are in [adr/](adr):
 | [0009](adr/0009-cms-content-model-and-routing.md) | Content model, routing and workflow                    |
 | [0010](adr/0010-api-keys-and-webhooks.md)         | HTTP API keys and webhooks                             |
 
+## For contributors and AI agents
+
+- [AGENTS.md](../AGENTS.md): reading order, ground rules, repository map, task routing, verification commands, branch rules
+- [PROJECT.md](../PROJECT.md): verified status, decisions, known gaps, roadmap, branch state, development log
+- `.kiro/steering/`: stack, conventions and security rules that apply to every change
+- `.kiro/skills/`: checklists for database and RLS, editor, media pipeline, SEO and UI work
+
 Project status and known gaps: [PROJECT.md](../PROJECT.md). Security policy: [SECURITY.md](../SECURITY.md). Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md).

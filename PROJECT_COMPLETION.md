@@ -1,5 +1,7 @@
 # NEXUS CMS: Project Completion Tracker
 
+> **Completed and merged.** This phase was merged into `main` in PR #6 on 2026-12-01. This file is kept as a record of what was verified in the phase; do not reuse it for new work. Current status is in [PROJECT.md](PROJECT.md).
+
 Branch: `feature/complete-cms` (from `main` at `f69971c`). Statuses: `[ ]` not started, `[-]` in progress, `[x]` done and verified, `[!]` blocked.
 "Verified" names the check that was actually run. Remote CI runs once at the end (section 9).
 

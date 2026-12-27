@@ -7,7 +7,7 @@ description: Work on uploads, storage adapters, the media worker, Sharp variants
 
 Read `docs/adr/0005-media-pipeline.md` and `docs/adr/0008-provider-independence.md` first.
 
-- Logic lives in `packages/media` behind ports from `@nexus-cms/core` (`ObjectStorage`, `JobQueue`, `MalwareScanner`). Lambda, container, and local-process entry points are thin wrappers.
+- Logic lives in `packages/media` behind ports from `@nexus-cms/core` (`ObjectStorage`, `JobQueue`, `MalwareScanner`). The worker (`apps/worker`) is a thin entry point; any future Lambda or container entry point must be one too.
 - Job `media.process` is idempotent. Key: upload id plus object version or etag. Duplicate and late deliveries must be safe.
 - Order: size, extension allow-list, magic bytes, declared-vs-detected MIME, container checks (zip ratio), pixel limit, scan, then process.
 - Only a `clean` verdict continues. `infected` and `error` never produce a deliverable asset.
